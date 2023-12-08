@@ -57,4 +57,5 @@ add_custom_target("install-profile" COMMAND ${CMAKE_COMMAND} ARGS -DCOMPONENT=Pr
 enable_testing()
 add_subdirectory(conf)
 add_subdirectory(vendor)
+add_subdirectory(deps)
 add_subdirectory(src)
