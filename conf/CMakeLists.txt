@@ -1,0 +1,1 @@
+install(FILES stellar.conf DESTINATION conf COMPONENT Profile)

@@ -1,0 +1,2 @@
+%systemd_post stellar.service
+/sbin/ldconfig
