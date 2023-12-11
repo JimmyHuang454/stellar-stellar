@@ -5,6 +5,7 @@
 
 void session_address_init(struct session_address *addr, const struct packet *packet)
 {
+    memset(addr, 0, sizeof(struct session_address));
     // TODO
 }
 
