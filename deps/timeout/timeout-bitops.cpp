@@ -1,6 +1,6 @@
 #include <stdint.h>
 #ifdef _MSC_VER
-#include <intrin.h>     /* _BitScanForward, _BitScanReverse */
+#include <intrin.h> /* _BitScanForward, _BitScanReverse */
 #endif
 
 /* First define ctz and clz functions; these are compiler-dependent if
@@ -54,14 +54,14 @@ static __inline int clz64(uint64_t val)
 #else
 static __inline int ctz64(uint64_t val)
 {
-	uint32_t lo = (uint32_t) val;
-	uint32_t hi = (uint32_t) (val >> 32);
+	uint32_t lo = (uint32_t)val;
+	uint32_t hi = (uint32_t)(val >> 32);
 	return lo ? ctz32(lo) : 32 + ctz32(hi);
 }
 static __inline int clz64(uint64_t val)
 {
-	uint32_t lo = (uint32_t) val;
-	uint32_t hi = (uint32_t) (val >> 32);
+	uint32_t lo = (uint32_t)val;
+	uint32_t hi = (uint32_t)(val >> 32);
 	return hi ? clz32(hi) : 32 + clz32(lo);
 }
 #endif
@@ -72,9 +72,12 @@ static __inline int clz64(uint64_t val)
 
 /* TODO: There are more clever ways to do this in the generic case. */
 
-
-#define process_(one, cz_bits, bits)					\
-	if (x < ( one << (cz_bits - bits))) { rv += bits; x <<= bits; }
+#define process_(one, cz_bits, bits)   \
+	if (x < (one << (cz_bits - bits))) \
+	{                                  \
+		rv += bits;                    \
+		x <<= bits;                    \
+	}
 
 #define process64(bits) process_((UINT64_C(1)), 64, (bits))
 static inline int clz64(uint64_t x)
@@ -105,8 +108,12 @@ static inline int clz32(uint32_t x)
 #undef process_
 #undef process32
 #undef process64
-#define process_(one, bits)						\
-	if ((x & ((one << (bits))-1)) == 0) { rv += bits; x >>= bits; }
+#define process_(one, bits)               \
+	if ((x & ((one << (bits)) - 1)) == 0) \
+	{                                     \
+		rv += bits;                       \
+		x >>= bits;                       \
+	}
 
 #define process64(bits) process_((UINT64_C(1)), bits)
 static inline int ctz64(uint64_t x)
@@ -152,15 +159,15 @@ static uint64_t testcases[] = {
 	100,
 	385789752,
 	82574,
-	(((uint64_t)1)<<63) + (((uint64_t)1)<<31) + 10101
-};
+	(((uint64_t)1) << 63) + (((uint64_t)1) << 31) + 10101};
 
 static int
 naive_clz(int bits, uint64_t v)
 {
 	int r = 0;
-	uint64_t bit = ((uint64_t)1) << (bits-1);
-	while (bit && 0 == (v & bit)) {
+	uint64_t bit = ((uint64_t)1) << (bits - 1);
+	while (bit && 0 == (v & bit))
+	{
 		r++;
 		bit >>= 1;
 	}
@@ -173,7 +180,8 @@ naive_ctz(int bits, uint64_t v)
 {
 	int r = 0;
 	uint64_t bit = 1;
-	while (bit && 0 == (v & bit)) {
+	while (bit && 0 == (v & bit))
+	{
 		r++;
 		bit <<= 1;
 		if (r == bits)
@@ -186,46 +194,50 @@ naive_ctz(int bits, uint64_t v)
 static int
 check(uint64_t vv)
 {
-	uint32_t v32 = (uint32_t) vv;
+	uint32_t v32 = (uint32_t)vv;
 
 	if (vv == 0)
 		return 1; /* c[tl]z64(0) is undefined. */
 
-	if (ctz64(vv) != naive_ctz(64, vv)) {
+	if (ctz64(vv) != naive_ctz(64, vv))
+	{
 		printf("mismatch with ctz64: %d\n", ctz64(vv));
-				exit(1);
+		exit(1);
 		return 0;
 	}
-	if (clz64(vv) != naive_clz(64, vv)) {
+	if (clz64(vv) != naive_clz(64, vv))
+	{
 		printf("mismatch with clz64: %d\n", clz64(vv));
-				exit(1);
+		exit(1);
 		return 0;
 	}
 
 	if (v32 == 0)
 		return 1; /* c[lt]z(0) is undefined. */
 
-	if (ctz32(v32) != naive_ctz(32, v32)) {
+	if (ctz32(v32) != naive_ctz(32, v32))
+	{
 		printf("mismatch with ctz32: %d\n", ctz32(v32));
 		exit(1);
 		return 0;
 	}
-	if (clz32(v32) != naive_clz(32, v32)) {
+	if (clz32(v32) != naive_clz(32, v32))
+	{
 		printf("mismatch with clz32: %d\n", clz32(v32));
-				exit(1);
+		exit(1);
 		return 0;
 	}
 	return 1;
 }
 
-int
-main(int c, char **v)
+int main(int c, char **v)
 {
 	unsigned int i;
-	const unsigned int n = sizeof(testcases)/sizeof(testcases[0]);
+	const unsigned int n = sizeof(testcases) / sizeof(testcases[0]);
 	int result = 0;
 
-	for (i = 0; i <= 63; ++i) {
+	for (i = 0; i <= 63; ++i)
+	{
 		uint64_t x = 1 << i;
 		if (!check(x))
 			result = 1;
@@ -234,16 +246,19 @@ main(int c, char **v)
 			result = 1;
 	}
 
-	for (i = 0; i < n; ++i) {
-		if (! check(testcases[i]))
+	for (i = 0; i < n; ++i)
+	{
+		if (!check(testcases[i]))
 			result = 1;
 	}
-	if (result) {
+	if (result)
+	{
 		puts("FAIL");
-	} else {
+	}
+	else
+	{
 		puts("OK");
 	}
 	return result;
 }
 #endif
-

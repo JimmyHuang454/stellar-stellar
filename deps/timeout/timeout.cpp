@@ -23,17 +23,17 @@
  * USE OR OTHER DEALINGS IN THE SOFTWARE.
  * ==========================================================================
  */
-#include <limits.h>    /* CHAR_BIT */
+#include <limits.h> /* CHAR_BIT */
 
-#include <stddef.h>    /* NULL */
-#include <stdlib.h>    /* malloc(3) free(3) */
-#include <stdio.h>     /* FILE fprintf(3) */
+#include <stddef.h> /* NULL */
+#include <stdlib.h> /* malloc(3) free(3) */
+#include <stdio.h>	/* FILE fprintf(3) */
 
-#include <inttypes.h>  /* UINT64_C uint64_t */
+#include <inttypes.h> /* UINT64_C uint64_t */
 
-#include <string.h>    /* memset(3) */
+#include <string.h> /* memset(3) */
 
-#include <errno.h>     /* errno */
+#include <errno.h> /* errno */
 
 #include <sys/queue.h> /* TAILQ(3) */
 
@@ -58,7 +58,7 @@
 #define reltime_t timeout_t /* "" */
 
 #if !defined countof
-#define countof(a) (sizeof (a) / sizeof *(a))
+#define countof(a) (sizeof(a) / sizeof *(a))
 #endif
 
 #if !defined endof
@@ -66,31 +66,33 @@
 #endif
 
 #if !defined MIN
-#define MIN(a, b) (((a) < (b))? (a) : (b))
+#define MIN(a, b) (((a) < (b)) ? (a) : (b))
 #endif
 
 #if !defined MAX
-#define MAX(a, b) (((a) > (b))? (a) : (b))
+#define MAX(a, b) (((a) > (b)) ? (a) : (b))
 #endif
 
 #if !defined TAILQ_CONCAT
-#define TAILQ_CONCAT(head1, head2, field) do {                          \
-	if (!TAILQ_EMPTY(head2)) {                                      \
-		*(head1)->tqh_last = (head2)->tqh_first;                \
-		(head2)->tqh_first->field.tqe_prev = (head1)->tqh_last; \
-		(head1)->tqh_last = (head2)->tqh_last;                  \
-		TAILQ_INIT((head2));                                    \
-	}                                                               \
-} while (0)
+#define TAILQ_CONCAT(head1, head2, field)                           \
+	do                                                              \
+	{                                                               \
+		if (!TAILQ_EMPTY(head2))                                    \
+		{                                                           \
+			*(head1)->tqh_last = (head2)->tqh_first;                \
+			(head2)->tqh_first->field.tqe_prev = (head1)->tqh_last; \
+			(head1)->tqh_last = (head2)->tqh_last;                  \
+			TAILQ_INIT((head2));                                    \
+		}                                                           \
+	} while (0)
 #endif
 
 #if !defined TAILQ_FOREACH_SAFE
-#define TAILQ_FOREACH_SAFE(var, head, field, tvar)                      \
-	for ((var) = TAILQ_FIRST(head);                                 \
-	    (var) && ((tvar) = TAILQ_NEXT(var, field), 1);              \
-	    (var) = (tvar))
+#define TAILQ_FOREACH_SAFE(var, head, field, tvar)      \
+	for ((var) = TAILQ_FIRST(head);                     \
+		 (var) && ((tvar) = TAILQ_NEXT(var, field), 1); \
+		 (var) = (tvar))
 #endif
-
 
 /*
  * B I T  M A N I P U L A T I O N  R O U T I N E S
@@ -134,7 +136,7 @@
 #define WHEEL_MASK (WHEEL_LEN - 1)
 #define TIMEOUT_MAX ((TIMEOUT_C(1) << (WHEEL_BIT * WHEEL_NUM)) - 1)
 
-#include "timeout-bitops.c"
+#include "timeout-bitops.cpp"
 
 #if WHEEL_BIT == 6
 #define ctz(n) ctz64(n)
@@ -181,22 +183,21 @@ typedef uint8_t wheel_t;
 #error invalid WHEEL_BIT value
 #endif
 
-
-static inline wheel_t rotl(const wheel_t v, int c) {
+static inline wheel_t rotl(const wheel_t v, int c)
+{
 	if (!(c &= (sizeof v * CHAR_BIT - 1)))
 		return v;
 
 	return (v << c) | (v >> (sizeof v * CHAR_BIT - c));
 } /* rotl() */
 
-
-static inline wheel_t rotr(const wheel_t v, int c) {
+static inline wheel_t rotr(const wheel_t v, int c)
+{
 	if (!(c &= (sizeof v * CHAR_BIT - 1)))
 		return v;
 
 	return (v >> c) | (v << (sizeof v * CHAR_BIT - c));
 } /* rotr() */
-
 
 /*
  * T I M E R  R O U T I N E S
@@ -205,7 +206,8 @@ static inline wheel_t rotr(const wheel_t v, int c) {
 
 TAILQ_HEAD(timeout_list, timeout);
 
-struct timeouts {
+struct timeouts
+{
 	struct timeout_list wheel[WHEEL_NUM][WHEEL_LEN], expired;
 
 	wheel_t pending[WHEEL_NUM];
@@ -214,33 +216,36 @@ struct timeouts {
 	timeout_t hertz;
 }; /* struct timeouts */
 
-
-static struct timeouts *timeouts_init(struct timeouts *T, timeout_t hz) {
+static struct timeouts *timeouts_init(struct timeouts *T, timeout_t hz)
+{
 	unsigned i, j;
 
-	for (i = 0; i < countof(T->wheel); i++) {
-		for (j = 0; j < countof(T->wheel[i]); j++) {
+	for (i = 0; i < countof(T->wheel); i++)
+	{
+		for (j = 0; j < countof(T->wheel[i]); j++)
+		{
 			TAILQ_INIT(&T->wheel[i][j]);
 		}
 	}
 
 	TAILQ_INIT(&T->expired);
 
-	for (i = 0; i < countof(T->pending); i++) {
+	for (i = 0; i < countof(T->pending); i++)
+	{
 		T->pending[i] = 0;
 	}
 
 	T->curtime = 0;
-	T->hertz = (hz)? hz : TIMEOUT_mHZ;
+	T->hertz = (hz) ? hz : TIMEOUT_mHZ;
 
 	return T;
 } /* timeouts_init() */
 
-
-TIMEOUT_PUBLIC struct timeouts *timeouts_open(timeout_t hz, int *error) {
+TIMEOUT_PUBLIC struct timeouts *timeouts_open(timeout_t hz, int *error)
+{
 	struct timeouts *T;
 
-	if ((T = malloc(sizeof *T)))
+	if ((T = (struct timeouts *)malloc(sizeof *T)))
 		return timeouts_init(T, hz);
 
 	*error = errno;
@@ -248,30 +253,33 @@ TIMEOUT_PUBLIC struct timeouts *timeouts_open(timeout_t hz, int *error) {
 	return NULL;
 } /* timeouts_open() */
 
-
-static void timeouts_reset(struct timeouts *T) {
+static void timeouts_reset(struct timeouts *T)
+{
 	struct timeout_list reset;
 	struct timeout *to;
 	unsigned i, j;
 
 	TAILQ_INIT(&reset);
 
-	for (i = 0; i < countof(T->wheel); i++) {
-		for (j = 0; j < countof(T->wheel[i]); j++) {
+	for (i = 0; i < countof(T->wheel); i++)
+	{
+		for (j = 0; j < countof(T->wheel[i]); j++)
+		{
 			TAILQ_CONCAT(&reset, &T->wheel[i][j], tqe);
 		}
 	}
 
 	TAILQ_CONCAT(&reset, &T->expired, tqe);
 
-	TAILQ_FOREACH(to, &reset, tqe) {
+	TAILQ_FOREACH(to, &reset, tqe)
+	{
 		to->pending = NULL;
 		TO_SET_TIMEOUTS(to, NULL);
 	}
 } /* timeouts_reset() */
 
-
-TIMEOUT_PUBLIC void timeouts_close(struct timeouts *T) {
+TIMEOUT_PUBLIC void timeouts_close(struct timeouts *T)
+{
 	/*
 	 * NOTE: Delete installed timeouts so timeout_pending() and
 	 * timeout_expired() worked as expected.
@@ -281,17 +289,19 @@ TIMEOUT_PUBLIC void timeouts_close(struct timeouts *T) {
 	free(T);
 } /* timeouts_close() */
 
-
-TIMEOUT_PUBLIC timeout_t timeouts_hz(struct timeouts *T) {
+TIMEOUT_PUBLIC timeout_t timeouts_hz(struct timeouts *T)
+{
 	return T->hertz;
 } /* timeouts_hz() */
 
-
-TIMEOUT_PUBLIC void timeouts_del(struct timeouts *T, struct timeout *to) {
-	if (to->pending) {
+TIMEOUT_PUBLIC void timeouts_del(struct timeouts *T, struct timeout *to)
+{
+	if (to->pending)
+	{
 		TAILQ_REMOVE(to->pending, to, tqe);
 
-		if (to->pending != &T->expired && TAILQ_EMPTY(to->pending)) {
+		if (to->pending != &T->expired && TAILQ_EMPTY(to->pending))
+		{
 			ptrdiff_t index = to->pending - &T->wheel[0][0];
 			int wheel = index / WHEEL_LEN;
 			int slot = index % WHEEL_LEN;
@@ -304,24 +314,24 @@ TIMEOUT_PUBLIC void timeouts_del(struct timeouts *T, struct timeout *to) {
 	}
 } /* timeouts_del() */
 
-
-static inline reltime_t timeout_rem(struct timeouts *T, struct timeout *to) {
+static inline reltime_t timeout_rem(struct timeouts *T, struct timeout *to)
+{
 	return to->expires - T->curtime;
 } /* timeout_rem() */
 
-
-static inline int timeout_wheel(timeout_t timeout) {
+static inline int timeout_wheel(timeout_t timeout)
+{
 	/* must be called with timeout != 0, so fls input is nonzero */
 	return (fls(MIN(timeout, TIMEOUT_MAX)) - 1) / WHEEL_BIT;
 } /* timeout_wheel() */
 
-
-static inline int timeout_slot(int wheel, timeout_t expires) {
+static inline int timeout_slot(int wheel, timeout_t expires)
+{
 	return WHEEL_MASK & ((expires >> (wheel * WHEEL_BIT)) - !!wheel);
 } /* timeout_slot() */
 
-
-static void timeouts_sched(struct timeouts *T, struct timeout *to, timeout_t expires) {
+static void timeouts_sched(struct timeouts *T, struct timeout *to, timeout_t expires)
+{
 	timeout_t rem;
 	int wheel, slot;
 
@@ -331,7 +341,8 @@ static void timeouts_sched(struct timeouts *T, struct timeout *to, timeout_t exp
 
 	TO_SET_TIMEOUTS(to, T);
 
-	if (expires > T->curtime) {
+	if (expires > T->curtime)
+	{
 		rem = timeout_rem(T, to);
 
 		/* rem is nonzero since:
@@ -346,18 +357,21 @@ static void timeouts_sched(struct timeouts *T, struct timeout *to, timeout_t exp
 		TAILQ_INSERT_TAIL(to->pending, to, tqe);
 
 		T->pending[wheel] |= WHEEL_C(1) << slot;
-	} else {
+	}
+	else
+	{
 		to->pending = &T->expired;
 		TAILQ_INSERT_TAIL(to->pending, to, tqe);
 	}
 } /* timeouts_sched() */
 
-
 #ifndef TIMEOUT_DISABLE_INTERVALS
-static void timeouts_readd(struct timeouts *T, struct timeout *to) {
+static void timeouts_readd(struct timeouts *T, struct timeout *to)
+{
 	to->expires += to->interval;
 
-	if (to->expires <= T->curtime) {
+	if (to->expires <= T->curtime)
+	{
 		/* If we've missed the next firing of this timeout, reschedule
 		 * it to occur at the next multiple of its interval after
 		 * the last time that it fired.
@@ -371,8 +385,8 @@ static void timeouts_readd(struct timeouts *T, struct timeout *to) {
 } /* timeouts_readd() */
 #endif
 
-
-TIMEOUT_PUBLIC void timeouts_add(struct timeouts *T, struct timeout *to, timeout_t timeout) {
+TIMEOUT_PUBLIC void timeouts_add(struct timeouts *T, struct timeout *to, timeout_t timeout)
+{
 #ifndef TIMEOUT_DISABLE_INTERVALS
 	if (to->flags & TIMEOUT_INT)
 		to->interval = MAX(1, timeout);
@@ -384,8 +398,8 @@ TIMEOUT_PUBLIC void timeouts_add(struct timeouts *T, struct timeout *to, timeout
 		timeouts_sched(T, to, T->curtime + timeout);
 } /* timeouts_add() */
 
-
-TIMEOUT_PUBLIC void timeouts_update(struct timeouts *T, abstime_t curtime) {
+TIMEOUT_PUBLIC void timeouts_update(struct timeouts *T, abstime_t curtime)
+{
 	timeout_t elapsed = curtime - T->curtime;
 	struct timeout_list todo;
 	int wheel;
@@ -396,7 +410,8 @@ TIMEOUT_PUBLIC void timeouts_update(struct timeouts *T, abstime_t curtime) {
 	 * There's no avoiding looping over every wheel. It's best to keep
 	 * WHEEL_NUM smallish.
 	 */
-	for (wheel = 0; wheel < WHEEL_NUM; wheel++) {
+	for (wheel = 0; wheel < WHEEL_NUM; wheel++)
+	{
 		wheel_t pending;
 
 		/*
@@ -413,9 +428,12 @@ TIMEOUT_PUBLIC void timeouts_update(struct timeouts *T, abstime_t curtime) {
 		 * If a wheel rolls over, force a tick of the next higher
 		 * wheel.
 		 */
-		if ((elapsed >> (wheel * WHEEL_BIT)) > WHEEL_MAX) {
+		if ((elapsed >> (wheel * WHEEL_BIT)) > WHEEL_MAX)
+		{
 			pending = (wheel_t)~WHEEL_C(0);
-		} else {
+		}
+		else
+		{
 			wheel_t _elapsed = WHEEL_MASK & (elapsed >> (wheel * WHEEL_BIT));
 			int oslot, nslot;
 
@@ -432,7 +450,8 @@ TIMEOUT_PUBLIC void timeouts_update(struct timeouts *T, abstime_t curtime) {
 			pending |= WHEEL_C(1) << nslot;
 		}
 
-		while (pending & T->pending[wheel]) {
+		while (pending & T->pending[wheel])
+		{
 			/* ctz input cannot be zero: loop condition. */
 			int slot = ctz(pending & T->pending[wheel]);
 			TAILQ_CONCAT(&todo, &T->wheel[wheel][slot], tqe);
@@ -448,7 +467,8 @@ TIMEOUT_PUBLIC void timeouts_update(struct timeouts *T, abstime_t curtime) {
 
 	T->curtime = curtime;
 
-	while (!TAILQ_EMPTY(&todo)) {
+	while (!TAILQ_EMPTY(&todo))
+	{
 		struct timeout *to = TAILQ_FIRST(&todo);
 
 		TAILQ_REMOVE(&todo, to, tqe);
@@ -460,28 +480,28 @@ TIMEOUT_PUBLIC void timeouts_update(struct timeouts *T, abstime_t curtime) {
 	return;
 } /* timeouts_update() */
 
-
-TIMEOUT_PUBLIC void timeouts_step(struct timeouts *T, reltime_t elapsed) {
+TIMEOUT_PUBLIC void timeouts_step(struct timeouts *T, reltime_t elapsed)
+{
 	timeouts_update(T, T->curtime + elapsed);
 } /* timeouts_step() */
 
-
-TIMEOUT_PUBLIC bool timeouts_pending(struct timeouts *T) {
+TIMEOUT_PUBLIC bool timeouts_pending(struct timeouts *T)
+{
 	wheel_t pending = 0;
 	int wheel;
 
-	for (wheel = 0; wheel < WHEEL_NUM; wheel++) {
+	for (wheel = 0; wheel < WHEEL_NUM; wheel++)
+	{
 		pending |= T->pending[wheel];
 	}
 
 	return !!pending;
 } /* timeouts_pending() */
 
-
-TIMEOUT_PUBLIC bool timeouts_expired(struct timeouts *T) {
+TIMEOUT_PUBLIC bool timeouts_expired(struct timeouts *T)
+{
 	return !TAILQ_EMPTY(&T->expired);
 } /* timeouts_expired() */
-
 
 /*
  * Calculate the interval before needing to process any timeouts pending on
@@ -499,15 +519,18 @@ TIMEOUT_PUBLIC bool timeouts_expired(struct timeouts *T) {
  *
  * We should never return a timeout larger than the lowest actual timeout.
  */
-static timeout_t timeouts_int(struct timeouts *T) {
+static timeout_t timeouts_int(struct timeouts *T)
+{
 	timeout_t timeout = ~TIMEOUT_C(0), _timeout;
 	timeout_t relmask;
 	int wheel, slot;
 
 	relmask = 0;
 
-	for (wheel = 0; wheel < WHEEL_NUM; wheel++) {
-		if (T->pending[wheel]) {
+	for (wheel = 0; wheel < WHEEL_NUM; wheel++)
+	{
+		if (T->pending[wheel])
+		{
 			slot = WHEEL_MASK & (T->curtime >> (wheel * WHEEL_BIT));
 
 			/* ctz input cannot be zero: T->pending[wheel] is
@@ -521,28 +544,29 @@ static timeout_t timeouts_int(struct timeouts *T) {
 			timeout = MIN(_timeout, timeout);
 		}
 
-		relmask <<= WHEEL_BIT; 
+		relmask <<= WHEEL_BIT;
 		relmask |= WHEEL_MASK;
 	}
 
 	return timeout;
 } /* timeouts_int() */
 
-
 /*
  * Calculate the interval our caller can wait before needing to process
  * events.
  */
-TIMEOUT_PUBLIC timeout_t timeouts_timeout(struct timeouts *T) {
+TIMEOUT_PUBLIC timeout_t timeouts_timeout(struct timeouts *T)
+{
 	if (!TAILQ_EMPTY(&T->expired))
 		return 0;
 
 	return timeouts_int(T);
 } /* timeouts_timeout() */
 
-
-TIMEOUT_PUBLIC struct timeout *timeouts_get(struct timeouts *T) {
-	if (!TAILQ_EMPTY(&T->expired)) {
+TIMEOUT_PUBLIC struct timeout *timeouts_get(struct timeouts *T)
+{
+	if (!TAILQ_EMPTY(&T->expired))
+	{
 		struct timeout *to = TAILQ_FIRST(&T->expired);
 
 		TAILQ_REMOVE(&T->expired, to, tqe);
@@ -555,23 +579,28 @@ TIMEOUT_PUBLIC struct timeout *timeouts_get(struct timeouts *T) {
 #endif
 
 		return to;
-	} else {
+	}
+	else
+	{
 		return 0;
 	}
 } /* timeouts_get() */
-
 
 /*
  * Use dumb looping to locate the earliest timeout pending on the wheel so
  * our invariant assertions can check the result of our optimized code.
  */
-static struct timeout *timeouts_min(struct timeouts *T) {
+static struct timeout *timeouts_min(struct timeouts *T)
+{
 	struct timeout *to, *min = NULL;
 	unsigned i, j;
 
-	for (i = 0; i < countof(T->wheel); i++) {
-		for (j = 0; j < countof(T->wheel[i]); j++) {
-			TAILQ_FOREACH(to, &T->wheel[i][j], tqe) {
+	for (i = 0; i < countof(T->wheel); i++)
+	{
+		for (j = 0; j < countof(T->wheel[i]); j++)
+		{
+			TAILQ_FOREACH(to, &T->wheel[i][j], tqe)
+			{
 				if (!min || to->expires < min->expires)
 					min = to;
 			}
@@ -581,28 +610,34 @@ static struct timeout *timeouts_min(struct timeouts *T) {
 	return min;
 } /* timeouts_min() */
 
-
 /*
  * Check some basic algorithm invariants. If these invariants fail then
  * something is definitely broken.
  */
-#define report(...) do { \
-	if ((fp)) \
-		fprintf(fp, __VA_ARGS__); \
-} while (0)
+#define report(...)                   \
+	do                                \
+	{                                 \
+		if ((fp))                     \
+			fprintf(fp, __VA_ARGS__); \
+	} while (0)
 
-#define check(expr, ...) do { \
-	if (!(expr)) { \
-		report(__VA_ARGS__); \
-		return 0; \
-	} \
-} while (0)
+#define check(expr, ...)         \
+	do                           \
+	{                            \
+		if (!(expr))             \
+		{                        \
+			report(__VA_ARGS__); \
+			return 0;            \
+		}                        \
+	} while (0)
 
-TIMEOUT_PUBLIC bool timeouts_check(struct timeouts *T, FILE *fp) {
+TIMEOUT_PUBLIC bool timeouts_check(struct timeouts *T, FILE *fp)
+{
 	timeout_t timeout;
 	struct timeout *to;
 
-	if ((to = timeouts_min(T))) {
+	if ((to = timeouts_min(T)))
+	{
 		check(to->expires > T->curtime, "missed timeout (expires:%" TIMEOUT_PRIu " <= curtime:%" TIMEOUT_PRIu ")\n", to->expires, T->curtime);
 
 		timeout = timeouts_int(T);
@@ -610,7 +645,9 @@ TIMEOUT_PUBLIC bool timeouts_check(struct timeouts *T, FILE *fp) {
 
 		timeout = timeouts_timeout(T);
 		check(timeout <= to->expires - T->curtime, "wrong soft timeout (soft:%" TIMEOUT_PRIu " > hard:%" TIMEOUT_PRIu ") (expires:%" TIMEOUT_PRIu "; curtime:%" TIMEOUT_PRIu ")\n", timeout, (to->expires - T->curtime), to->expires, T->curtime);
-	} else {
+	}
+	else
+	{
 		timeout = timeouts_timeout(T);
 
 		if (!TAILQ_EMPTY(&T->expired))
@@ -622,49 +659,65 @@ TIMEOUT_PUBLIC bool timeouts_check(struct timeouts *T, FILE *fp) {
 	return 1;
 } /* timeouts_check() */
 
+#define ENTER                            \
+	do                                   \
+	{                                    \
+		static const int pc0 = __LINE__; \
+		switch (pc0 + it->pc)            \
+		{                                \
+		case __LINE__:                   \
+			(void)0
 
-#define ENTER                                                           \
-	do {                                                            \
-	static const int pc0 = __LINE__;                                \
-	switch (pc0 + it->pc) {                                         \
-	case __LINE__: (void)0
-
-#define SAVE_AND_DO(do_statement)                                       \
-	do {                                                            \
-		it->pc = __LINE__ - pc0;                                \
-		do_statement;                                           \
-		case __LINE__: (void)0;                                 \
+#define SAVE_AND_DO(do_statement) \
+	do                            \
+	{                             \
+		it->pc = __LINE__ - pc0;  \
+		do_statement;             \
+	case __LINE__:                \
+		(void)0;                  \
 	} while (0)
 
-#define YIELD(rv)                                                       \
+#define YIELD(rv) \
 	SAVE_AND_DO(return (rv))
 
-#define LEAVE                                                           \
-	SAVE_AND_DO(break);                                             \
-	}                                                               \
-	} while (0)
+#define LEAVE           \
+	SAVE_AND_DO(break); \
+	}                   \
+	}                   \
+	while (0)
 
-TIMEOUT_PUBLIC struct timeout *timeouts_next(struct timeouts *T, struct timeouts_it *it) {
+TIMEOUT_PUBLIC struct timeout *timeouts_next(struct timeouts *T, struct timeouts_it *it)
+{
 	struct timeout *to;
 
 	ENTER;
 
-	if (it->flags & TIMEOUTS_EXPIRED) {
-		if (it->flags & TIMEOUTS_CLEAR) {
-			while ((to = timeouts_get(T))) {
+	if (it->flags & TIMEOUTS_EXPIRED)
+	{
+		if (it->flags & TIMEOUTS_CLEAR)
+		{
+			while ((to = timeouts_get(T)))
+			{
 				YIELD(to);
 			}
-		} else {
-			TAILQ_FOREACH_SAFE(to, &T->expired, tqe, it->to) {
+		}
+		else
+		{
+			TAILQ_FOREACH_SAFE(to, &T->expired, tqe, it->to)
+			{
 				YIELD(to);
 			}
 		}
 	}
 
-	if (it->flags & TIMEOUTS_PENDING) {
-		for (it->i = 0; it->i < countof(T->wheel); it->i++) {
-			for (it->j = 0; it->j < countof(T->wheel[it->i]); it->j++) {
-				TAILQ_FOREACH_SAFE(to, &T->wheel[it->i][it->j], tqe, it->to) {
+	if (it->flags & TIMEOUTS_PENDING)
+	{
+		for (it->i = 0; it->i < countof(T->wheel); it->i++)
+		{
+			for (it->j = 0; it->j < countof(T->wheel[it->i]); it->j++)
+			{
+				TAILQ_FOREACH_SAFE(to, &T->wheel[it->i][it->j], tqe, it->to)
+				{
 					YIELD(to);
 				}
 			}
@@ -681,13 +734,13 @@ TIMEOUT_PUBLIC struct timeout *timeouts_next(struct timeouts *T, struct timeouts
 #undef SAVE_AND_DO
 #undef ENTER
 
-
 /*
  * T I M E O U T  R O U T I N E S
  *
  * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * */
 
-TIMEOUT_PUBLIC struct timeout *timeout_init(struct timeout *to, int flags) {
+TIMEOUT_PUBLIC struct timeout *timeout_init(struct timeout *to, int flags)
+{
 	memset(to, 0, sizeof *to);
 
 	to->flags = flags;
@@ -695,50 +748,49 @@ TIMEOUT_PUBLIC struct timeout *timeout_init(struct timeout *to, int flags) {
 	return to;
 } /* timeout_init() */
 
-
 #ifndef TIMEOUT_DISABLE_RELATIVE_ACCESS
-TIMEOUT_PUBLIC bool timeout_pending(struct timeout *to) {
+TIMEOUT_PUBLIC bool timeout_pending(struct timeout *to)
+{
 	return to->pending && to->pending != &to->timeouts->expired;
 } /* timeout_pending() */
 
-
-TIMEOUT_PUBLIC bool timeout_expired(struct timeout *to) {
+TIMEOUT_PUBLIC bool timeout_expired(struct timeout *to)
+{
 	return to->pending && to->pending == &to->timeouts->expired;
 } /* timeout_expired() */
 
-
-TIMEOUT_PUBLIC void timeout_del(struct timeout *to) {
+TIMEOUT_PUBLIC void timeout_del(struct timeout *to)
+{
 	timeouts_del(to->timeouts, to);
 } /* timeout_del() */
 #endif
-
 
 /*
  * V E R S I O N  I N T E R F A C E S
  *
  * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * */
 
-TIMEOUT_PUBLIC int timeout_version(void) {
+TIMEOUT_PUBLIC int timeout_version(void)
+{
 	return TIMEOUT_VERSION;
 } /* timeout_version() */
 
-
-TIMEOUT_PUBLIC const char *timeout_vendor(void) {
+TIMEOUT_PUBLIC const char *timeout_vendor(void)
+{
 	return TIMEOUT_VENDOR;
 } /* timeout_version() */
 
-
-TIMEOUT_PUBLIC int timeout_v_rel(void) {
+TIMEOUT_PUBLIC int timeout_v_rel(void)
+{
 	return TIMEOUT_V_REL;
 } /* timeout_version() */
 
-
-TIMEOUT_PUBLIC int timeout_v_abi(void) {
+TIMEOUT_PUBLIC int timeout_v_abi(void)
+{
 	return TIMEOUT_V_ABI;
 } /* timeout_version() */
 
-
-TIMEOUT_PUBLIC int timeout_v_api(void) {
+TIMEOUT_PUBLIC int timeout_v_api(void)
+{
 	return TIMEOUT_V_API;
 } /* timeout_version() */
-

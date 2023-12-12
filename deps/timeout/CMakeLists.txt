@@ -1,3 +1,2 @@
-set(CMAKE_C_FLAGS "-std=c99")
-add_definitions(-fPIC)
-add_library(timeout STATIC timeout.c timeout-bitops.c)
+add_library(timeout STATIC timeout.cpp timeout-bitops.cpp)
+target_include_directories(timeout PUBLIC ${CMAKE_CURRENT_LIST_DIR})
