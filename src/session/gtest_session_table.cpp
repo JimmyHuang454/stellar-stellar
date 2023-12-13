@@ -93,32 +93,32 @@ TEST(SESSION_TABLE, OP_SESSION)
     EXPECT_TRUE(session_table_get_count(sess_table) == 3);
 
     // Search session with id
-    EXPECT_TRUE(session_table_search_session_with_id(sess_table, 1) == sess1);
-    EXPECT_TRUE(session_table_search_session_with_id(sess_table, 2) == sess2);
-    EXPECT_TRUE(session_table_search_session_with_id(sess_table, 3) == sess3);
+    EXPECT_TRUE(session_table_find_session_by_id(sess_table, 1) == sess1);
+    EXPECT_TRUE(session_table_find_session_by_id(sess_table, 2) == sess2);
+    EXPECT_TRUE(session_table_find_session_by_id(sess_table, 3) == sess3);
 
     // Search session with address
     session_address_reverse(&sess3_addr);
-    EXPECT_TRUE(session_table_search_session_with_addr(sess_table, &sess1_addr) == sess1);
-    EXPECT_TRUE(session_table_search_session_with_addr(sess_table, &sess2_addr) == sess2);
-    EXPECT_TRUE(session_table_search_session_with_addr(sess_table, &sess3_addr) == sess3);
+    EXPECT_TRUE(session_table_find_session_by_addr(sess_table, &sess1_addr) == sess1);
+    EXPECT_TRUE(session_table_find_session_by_addr(sess_table, &sess2_addr) == sess2);
+    EXPECT_TRUE(session_table_find_session_by_addr(sess_table, &sess3_addr) == sess3);
 
     // Delete session with id
-    session_table_delete_session_with_id(sess_table, 1);
+    session_table_delete_session_by_id(sess_table, 1);
     EXPECT_TRUE(session_table_get_count(sess_table) == 2);
-    EXPECT_TRUE(session_table_search_session_with_id(sess_table, 1) == NULL);
-    EXPECT_TRUE(session_table_search_session_with_addr(sess_table, &sess1_addr) == NULL);
+    EXPECT_TRUE(session_table_find_session_by_id(sess_table, 1) == NULL);
+    EXPECT_TRUE(session_table_find_session_by_addr(sess_table, &sess1_addr) == NULL);
 
-    session_table_delete_session_with_id(sess_table, 2);
+    session_table_delete_session_by_id(sess_table, 2);
     EXPECT_TRUE(session_table_get_count(sess_table) == 1);
-    EXPECT_TRUE(session_table_search_session_with_id(sess_table, 2) == NULL);
-    EXPECT_TRUE(session_table_search_session_with_addr(sess_table, &sess2_addr) == NULL);
+    EXPECT_TRUE(session_table_find_session_by_id(sess_table, 2) == NULL);
+    EXPECT_TRUE(session_table_find_session_by_addr(sess_table, &sess2_addr) == NULL);
 
     // Delete session with address
-    session_table_delete_session_with_addr(sess_table, &sess3_addr);
+    session_table_delete_session_by_addr(sess_table, &sess3_addr);
     EXPECT_TRUE(session_table_get_count(sess_table) == 0);
-    EXPECT_TRUE(session_table_search_session_with_id(sess_table, 3) == NULL);
-    EXPECT_TRUE(session_table_search_session_with_addr(sess_table, &sess3_addr) == NULL);
+    EXPECT_TRUE(session_table_find_session_by_id(sess_table, 3) == NULL);
+    EXPECT_TRUE(session_table_find_session_by_addr(sess_table, &sess3_addr) == NULL);
 
     // Destroy
     session_table_destroy(sess_table);
