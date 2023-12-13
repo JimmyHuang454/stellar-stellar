@@ -45,7 +45,7 @@ void session_timer_destroy(struct session_timer *timer)
 void session_timer_add_session(struct session_timer *timer, struct session *sess)
 {
     struct timeout *timeout = &sess->timeout;
-    timeouts_add(timer->timeouts, timeout, sess->abs_expire_ts);
+    timeouts_add(timer->timeouts, timeout, sess->expire_abs_ts);
 }
 
 void session_timer_del_session(struct session_timer *timer, struct session *sess)
