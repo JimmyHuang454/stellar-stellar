@@ -8,6 +8,8 @@ extern "C"
 
 #include <arpa/inet.h>
 
+#include "packet.h"
+
 #define SESSION_ADDR_MAX_LAYER 8
 
 enum layer_type
