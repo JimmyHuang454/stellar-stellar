@@ -64,9 +64,16 @@ struct session_key
     uint64_t security_zone;
 };
 
+enum session_dir
+{
+    SESSION_DIR_C2S = 0,
+    SESSION_DIR_S2C = 1,
+};
+
 struct metadata
 {
     char data[64]; // TODO
+    int len;
 };
 
 struct session;
@@ -121,7 +128,18 @@ void session_set_create_time(struct session *sess, uint64_t timestamp);
 void session_set_last_time(struct session *sess, uint64_t timestamp);
 uint64_t session_get_create_time(struct session *sess);
 uint64_t session_get_last_time(struct session *sess);
-uint64_t session_get_expire_time(struct session *sess);
+
+/******************************************************************************
+ * session current packet
+ ******************************************************************************/
+
+// session current packet
+void session_set0_cur_pkt(struct session *sess, const struct packet *pkt);
+struct packet *session_get0_cur_pkt(struct session *sess);
+
+// session current dir
+void session_set_cur_dir(struct session *sess, enum session_dir dir);
+enum session_dir session_get_cur_dir(struct session *sess);
 
 /******************************************************************************
  * session event
