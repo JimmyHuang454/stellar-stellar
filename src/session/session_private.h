@@ -54,7 +54,7 @@ struct session
      ******************************/
 
     // session current packet
-    struct packet *cur_pkt;
+    const struct packet *cur_pkt;
     enum session_dir cur_dir;
 
     /******************************
@@ -91,7 +91,7 @@ struct session
      ******************************/
 
     // session table key
-    struct session_key key;
+    struct tuple6 tuple;
 
     struct session *next_ptr;
     struct session *prev_ptr;

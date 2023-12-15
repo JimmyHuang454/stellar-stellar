@@ -17,9 +17,9 @@ typedef void (*session_free_cb)(struct session *sess, void *arg);
 void session_table_set_freecb(struct session_table *table, session_free_cb free_cb, void *arg);
 // return  0: success
 // return -1: failed
-int session_table_add_session(struct session_table *table, const struct session_key *key, struct session *sess);
-void session_table_delete_session(struct session_table *table, const struct session_key *key);
-struct session *session_table_find_session(struct session_table *table, const struct session_key *key);
+int session_table_add_session(struct session_table *table, const struct tuple6 *tuple, struct session *sess);
+void session_table_delete_session(struct session_table *table, const struct tuple6 *tuple);
+struct session *session_table_find_session(struct session_table *table, const struct tuple6 *tuple);
 struct session *session_table_find_oldest_session(struct session_table *table);
 struct session *session_table_find_newest_session(struct session_table *table);
 
