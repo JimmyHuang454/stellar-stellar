@@ -1,0 +1,503 @@
+#include <arpa/inet.h>
+#include <netinet/ip.h>
+#include <netinet/ip6.h>
+#define __FAVOR_BSD 1
+#include <netinet/tcp.h>
+#include <netinet/udp.h>
+
+#include "packet_helpers.h"
+
+/******************************************************************************
+ * Private API
+ ******************************************************************************/
+
+static bool ipv4_is_fragment(const struct ip *ip_hdr, uint16_t hdr_len)
+{
+    if ((ntohs(ip_hdr->ip_off) & IP_MF) || (ntohs(ip_hdr->ip_off) & IP_OFFMASK))
+    {
+        return true;
+    }
+    else
+    {
+        return false;
+    }
+}
+
+static bool ipv6_is_fragment(const struct ip6_hdr *ip6_hdr, uint16_t hdr_len)
+{
+    uint8_t next_hdr = ip6_hdr->ip6_nxt;
+    if (next_hdr == IPPROTO_FRAGMENT)
+    {
+        return true;
+    }
+    else
+    {
+        return false;
+    }
+}
+
+/******************************************************************************
+ * Public API
+ ******************************************************************************/
+
+// packet
+uint64_t packet_get_zone_id(const struct packet *pkt)
+{
+    return pkt->zone_id;
+}
+
+uint16_t packet_get_raw_len(const struct packet *pkt)
+{
+    return pkt->data_len;
+}
+
+const char *packet_get0_raw_data(const struct packet *pkt)
+{
+    return pkt->data_ptr;
+}
+
+bool paket_is_fragment(const struct packet *pkt)
+{
+    for (int8_t i = 0; i < pkt->layers_used; i++)
+    {
+        if (pkt->layers[i].type == LAYER_TYPE_IPV4)
+        {
+            struct ip *ip_hdr = (struct ip *)pkt->layers[i].hdr_ptr;
+            uint16_t hdr_len = pkt->layers[i].hdr_len;
+            if (ipv4_is_fragment(ip_hdr, hdr_len))
+            {
+                return true;
+            }
+        }
+
+        if (pkt->layers[i].type == LAYER_TYPE_IPV6)
+        {
+            struct ip6_hdr *ip6_hdr = (struct ip6_hdr *)pkt->layers[i].hdr_ptr;
+            uint16_t hdr_len = pkt->layers[i].hdr_len;
+            if (ipv6_is_fragment(ip6_hdr, hdr_len))
+            {
+                return true;
+            }
+        }
+    }
+
+    return false;
+}
+
+bool packet_has_tcp(const struct packet *pkt)
+{
+    if (packet_get_innermost_layer(pkt, LAYER_TYPE_TCP))
+    {
+        return true;
+    }
+    else
+    {
+        return false;
+    }
+}
+
+bool packet_has_udp(const struct packet *pkt)
+{
+    if (packet_get_innermost_layer(pkt, LAYER_TYPE_UDP))
+    {
+        return true;
+    }
+    else
+    {
+        return false;
+    }
+}
+
+// foreach layer
+uint8_t packet_get_layer_count(const struct packet *pkt)
+{
+    return pkt->layers_used;
+}
+
+enum layer_type packet_get_layer_type(const struct packet *pkt, uint8_t index)
+{
+    return pkt->layers[index].type;
+}
+
+const char *packet_get_layer_hdr_ptr(const struct packet *pkt, uint8_t index)
+{
+    return pkt->layers[index].hdr_ptr;
+}
+
+const char *packet_get_layer_pld_ptr(const struct packet *pkt, uint8_t index)
+{
+    return pkt->layers[index].pld_ptr;
+}
+
+uint16_t packet_get_layer_hdr_len(const struct packet *pkt, uint8_t index)
+{
+    return pkt->layers[index].hdr_len;
+}
+
+uint16_t packet_get_layer_pld_len(const struct packet *pkt, uint8_t index)
+{
+    return pkt->layers[index].pld_len;
+}
+
+// get tcp layer
+const struct layer_record *packet_get0_tcp_layer(const struct packet *pkt)
+{
+    return packet_get_innermost_layer(pkt, LAYER_TYPE_TCP);
+}
+
+const char *packet_get_tcp_hdr_ptr(const struct packet *pkt)
+{
+    const struct layer_record *layer = packet_get0_tcp_layer(pkt);
+    if (layer)
+    {
+        return layer->hdr_ptr;
+    }
+    else
+    {
+        return NULL;
+    }
+}
+
+const char *packet_get_tcp_pld_ptr(const struct packet *pkt)
+{
+    const struct layer_record *layer = packet_get0_tcp_layer(pkt);
+    if (layer)
+    {
+        return layer->pld_ptr;
+    }
+    else
+    {
+        return NULL;
+    }
+}
+
+uint16_t packet_get_tcp_hdr_len(const struct packet *pkt)
+{
+    const struct layer_record *layer = packet_get0_tcp_layer(pkt);
+    if (layer)
+    {
+        return layer->hdr_len;
+    }
+    else
+    {
+        return 0;
+    }
+}
+
+uint16_t packet_get_tcp_pld_len(const struct packet *pkt)
+{
+    const struct layer_record *layer = packet_get0_tcp_layer(pkt);
+    if (layer)
+    {
+        return layer->pld_len;
+    }
+    else
+    {
+        return 0;
+    }
+}
+
+uint16_t packet_get_tcp_sport(const struct packet *pkt)
+{
+    const char *hdr_ptr = packet_get_tcp_hdr_ptr(pkt);
+    if (hdr_ptr)
+    {
+        return ntohs(((struct tcphdr *)hdr_ptr)->source);
+    }
+    else
+    {
+        return 0;
+    }
+}
+
+uint16_t packet_get_tcp_dport(const struct packet *pkt)
+{
+    const char *hdr_ptr = packet_get_tcp_hdr_ptr(pkt);
+    if (hdr_ptr)
+    {
+        return ntohs(((struct tcphdr *)hdr_ptr)->dest);
+    }
+    else
+    {
+        return 0;
+    }
+}
+
+uint32_t packet_get_tcp_seq(const struct packet *pkt)
+{
+    const char *hdr_ptr = packet_get_tcp_hdr_ptr(pkt);
+    if (hdr_ptr)
+    {
+        return ntohl(((struct tcphdr *)hdr_ptr)->seq);
+    }
+    else
+    {
+        return 0;
+    }
+}
+
+uint32_t packet_get_tcp_ack(const struct packet *pkt)
+{
+    const char *hdr_ptr = packet_get_tcp_hdr_ptr(pkt);
+    if (hdr_ptr)
+    {
+        return ntohl(((struct tcphdr *)hdr_ptr)->ack_seq);
+    }
+    else
+    {
+        return 0;
+    }
+}
+
+uint8_t packet_get_tcp_flags(const struct packet *pkt)
+{
+    const char *hdr_ptr = packet_get_tcp_hdr_ptr(pkt);
+    if (hdr_ptr)
+    {
+        return ((struct tcphdr *)hdr_ptr)->th_flags;
+    }
+    else
+    {
+        return 0;
+    }
+}
+
+bool packet_has_tcp_flag_urg(const struct packet *pkt)
+{
+    if (packet_get_tcp_flags(pkt) & TH_URG)
+    {
+        return true;
+    }
+    else
+    {
+        return false;
+    }
+}
+
+bool packet_has_tcp_flag_ack(const struct packet *pkt)
+{
+    if (packet_get_tcp_flags(pkt) & TH_ACK)
+    {
+        return true;
+    }
+    else
+    {
+        return false;
+    }
+}
+
+bool packet_has_tcp_flag_psh(const struct packet *pkt)
+{
+    if (packet_get_tcp_flags(pkt) & TH_PUSH)
+    {
+        return true;
+    }
+    else
+    {
+        return false;
+    }
+}
+
+bool packet_has_tcp_flag_rst(const struct packet *pkt)
+{
+    if (packet_get_tcp_flags(pkt) & TH_RST)
+    {
+        return true;
+    }
+    else
+    {
+        return false;
+    }
+}
+
+bool packet_has_tcp_flag_syn(const struct packet *pkt)
+{
+    if (packet_get_tcp_flags(pkt) & TH_SYN)
+    {
+        return true;
+    }
+    else
+    {
+        return false;
+    }
+}
+
+bool packet_has_tcp_flag_fin(const struct packet *pkt)
+{
+    if (packet_get_tcp_flags(pkt) & TH_FIN)
+    {
+        return true;
+    }
+    else
+    {
+        return false;
+    }
+}
+
+// get inner udp layer
+const struct layer_record *packet_get0_inner_udp_layer(const struct packet *pkt)
+{
+    return packet_get_innermost_layer(pkt, LAYER_TYPE_UDP);
+}
+
+const char *packet_get_inner_udp_hdr_ptr(const struct packet *pkt)
+{
+    const struct layer_record *layer = packet_get0_inner_udp_layer(pkt);
+    if (layer)
+    {
+        return layer->hdr_ptr;
+    }
+    else
+    {
+        return NULL;
+    }
+}
+
+const char *packet_get_inner_udp_pld_ptr(const struct packet *pkt)
+{
+    const struct layer_record *layer = packet_get0_inner_udp_layer(pkt);
+    if (layer)
+    {
+        return layer->pld_ptr;
+    }
+    else
+    {
+        return NULL;
+    }
+}
+
+uint16_t packet_get_inner_udp_hdr_len(const struct packet *pkt)
+{
+    const struct layer_record *layer = packet_get0_inner_udp_layer(pkt);
+    if (layer)
+    {
+        return layer->hdr_len;
+    }
+    else
+    {
+        return 0;
+    }
+}
+
+uint16_t packet_get_inner_udp_pld_len(const struct packet *pkt)
+{
+    const struct layer_record *layer = packet_get0_inner_udp_layer(pkt);
+    if (layer)
+    {
+        return layer->pld_len;
+    }
+    else
+    {
+        return 0;
+    }
+}
+
+uint16_t packet_get_inner_udp_sport(const struct packet *pkt)
+{
+    const char *hdr_ptr = packet_get_inner_udp_hdr_ptr(pkt);
+    if (hdr_ptr)
+    {
+        return ntohs(((struct udphdr *)hdr_ptr)->uh_sport);
+    }
+    else
+    {
+        return 0;
+    }
+}
+
+uint16_t packet_get_inner_udp_dport(const struct packet *pkt)
+{
+    const char *hdr_ptr = packet_get_inner_udp_hdr_ptr(pkt);
+    if (hdr_ptr)
+    {
+        return ntohs(((struct udphdr *)hdr_ptr)->uh_dport);
+    }
+    else
+    {
+        return 0;
+    }
+}
+
+// get outer udp layer
+const struct layer_record *packet_get0_outer_udp_layer(const struct packet *pkt)
+{
+    return packet_get_outermost_layer(pkt, LAYER_TYPE_UDP);
+}
+
+const char *packet_get_outer_udp_hdr_ptr(const struct packet *pkt)
+{
+    const struct layer_record *layer = packet_get0_outer_udp_layer(pkt);
+    if (layer)
+    {
+        return layer->hdr_ptr;
+    }
+    else
+    {
+        return NULL;
+    }
+}
+
+const char *packet_get_outer_udp_pld_ptr(const struct packet *pkt)
+{
+    const struct layer_record *layer = packet_get0_outer_udp_layer(pkt);
+    if (layer)
+    {
+        return layer->pld_ptr;
+    }
+    else
+    {
+        return NULL;
+    }
+}
+
+uint16_t packet_get_outer_udp_hdr_len(const struct packet *pkt)
+{
+    const struct layer_record *layer = packet_get0_outer_udp_layer(pkt);
+    if (layer)
+    {
+        return layer->hdr_len;
+    }
+    else
+    {
+        return 0;
+    }
+}
+
+uint16_t packet_get_outer_udp_pld_len(const struct packet *pkt)
+{
+    const struct layer_record *layer = packet_get0_outer_udp_layer(pkt);
+    if (layer)
+    {
+        return layer->pld_len;
+    }
+    else
+    {
+        return 0;
+    }
+}
+
+uint16_t packet_get_outer_udp_sport(const struct packet *pkt)
+{
+    const char *hdr_ptr = packet_get_outer_udp_hdr_ptr(pkt);
+    if (hdr_ptr)
+    {
+        return ntohs(((struct udphdr *)hdr_ptr)->uh_sport);
+    }
+    else
+    {
+        return 0;
+    }
+}
+
+uint16_t packet_get_outer_udp_dport(const struct packet *pkt)
+{
+    const char *hdr_ptr = packet_get_outer_udp_hdr_ptr(pkt);
+    if (hdr_ptr)
+    {
+        return ntohs(((struct udphdr *)hdr_ptr)->uh_dport);
+    }
+    else
+    {
+        return 0;
+    }
+}
