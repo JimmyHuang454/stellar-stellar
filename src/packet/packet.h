@@ -14,12 +14,12 @@ extern "C"
 // #define PACKET_LOG_ERROR(format, ...) void(0)
 #ifndef PACKET_LOG_ERROR
 #define PACKET_LOG_ERROR(format, ...) \
-    fprintf(stderr, "ERROR " format "\n", ##__VA_ARGS__);
+    fprintf(stderr, "ERROR (packet), " format "\n", ##__VA_ARGS__);
 #endif
 // #define PACKET_LOG_DEBUG(format, ...) void(0)
 #ifndef PACKET_LOG_DEBUG
 #define PACKET_LOG_DEBUG(format, ...) \
-    fprintf(stderr, "DEBUG " format "\n", ##__VA_ARGS__);
+    fprintf(stderr, "DEBUG (packet), " format "\n", ##__VA_ARGS__);
 #endif
 
 enum layer_type

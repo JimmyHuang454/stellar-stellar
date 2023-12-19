@@ -147,46 +147,46 @@ TEST(SESSION_TABLE, FIND_OLDEST_NEWEST)
 
     // Add Session
 
-    EXPECT_TRUE(session_table_find_oldest_session(sess_table) == NULL);
-    EXPECT_TRUE(session_table_find_newest_session(sess_table) == NULL);
+    EXPECT_TRUE(session_table_find_least_recently_unused_session(sess_table) == NULL);
+    EXPECT_TRUE(session_table_find_least_recently_used_session(sess_table) == NULL);
 
     sess1 = session_pool_alloc(sess_pool);
     EXPECT_TRUE(sess1 != NULL);
     session_set_id(sess1, 1);
     session_set_tuple6(sess1, &tuple_1);
     EXPECT_TRUE(session_table_add_session(sess_table, &tuple_1, sess1) == 0);
-    EXPECT_TRUE(session_table_find_oldest_session(sess_table) == sess1);
-    EXPECT_TRUE(session_table_find_newest_session(sess_table) == sess1);
+    EXPECT_TRUE(session_table_find_least_recently_unused_session(sess_table) == sess1);
+    EXPECT_TRUE(session_table_find_least_recently_used_session(sess_table) == sess1);
 
     sess2 = session_pool_alloc(sess_pool);
     EXPECT_TRUE(sess2 != NULL);
     session_set_id(sess2, 2);
     session_set_tuple6(sess2, &tuple_2);
     EXPECT_TRUE(session_table_add_session(sess_table, &tuple_2, sess2) == 0);
-    EXPECT_TRUE(session_table_find_oldest_session(sess_table) == sess1);
-    EXPECT_TRUE(session_table_find_newest_session(sess_table) == sess2);
+    EXPECT_TRUE(session_table_find_least_recently_unused_session(sess_table) == sess1);
+    EXPECT_TRUE(session_table_find_least_recently_used_session(sess_table) == sess2);
 
     sess3 = session_pool_alloc(sess_pool);
     EXPECT_TRUE(sess3 != NULL);
     session_set_id(sess3, 3);
     session_set_tuple6(sess3, &tuple_3);
     EXPECT_TRUE(session_table_add_session(sess_table, &tuple_3, sess3) == 0);
-    EXPECT_TRUE(session_table_find_oldest_session(sess_table) == sess1);
-    EXPECT_TRUE(session_table_find_newest_session(sess_table) == sess3);
+    EXPECT_TRUE(session_table_find_least_recently_unused_session(sess_table) == sess1);
+    EXPECT_TRUE(session_table_find_least_recently_used_session(sess_table) == sess3);
 
     // Delete Session
 
     session_table_delete_session(sess_table, &tuple_1);
-    EXPECT_TRUE(session_table_find_oldest_session(sess_table) == sess2);
-    EXPECT_TRUE(session_table_find_newest_session(sess_table) == sess3);
+    EXPECT_TRUE(session_table_find_least_recently_unused_session(sess_table) == sess2);
+    EXPECT_TRUE(session_table_find_least_recently_used_session(sess_table) == sess3);
 
     session_table_delete_session(sess_table, &tuple_2);
-    EXPECT_TRUE(session_table_find_oldest_session(sess_table) == sess3);
-    EXPECT_TRUE(session_table_find_newest_session(sess_table) == sess3);
+    EXPECT_TRUE(session_table_find_least_recently_unused_session(sess_table) == sess3);
+    EXPECT_TRUE(session_table_find_least_recently_used_session(sess_table) == sess3);
 
     session_table_delete_session(sess_table, &tuple_3);
-    EXPECT_TRUE(session_table_find_oldest_session(sess_table) == NULL);
-    EXPECT_TRUE(session_table_find_newest_session(sess_table) == NULL);
+    EXPECT_TRUE(session_table_find_least_recently_unused_session(sess_table) == NULL);
+    EXPECT_TRUE(session_table_find_least_recently_used_session(sess_table) == NULL);
 
     // Destroy
     session_table_destroy(sess_table);
