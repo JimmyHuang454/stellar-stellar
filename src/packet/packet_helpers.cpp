@@ -6,6 +6,8 @@
 #include <netinet/udp.h>
 
 #include "packet_helpers.h"
+#include "tcp_helpers.h"
+#include "udp_helpers.h"
 
 /******************************************************************************
  * Private API
@@ -202,7 +204,7 @@ uint16_t packet_get_tcp_sport(const struct packet *pkt)
     const char *hdr_ptr = packet_get_tcp_hdr_ptr(pkt);
     if (hdr_ptr)
     {
-        return ntohs(((struct tcphdr *)hdr_ptr)->source);
+        return tcp_hdr_get_sport((struct tcphdr *)hdr_ptr);
     }
     else
     {
@@ -215,7 +217,7 @@ uint16_t packet_get_tcp_dport(const struct packet *pkt)
     const char *hdr_ptr = packet_get_tcp_hdr_ptr(pkt);
     if (hdr_ptr)
     {
-        return ntohs(((struct tcphdr *)hdr_ptr)->dest);
+        return tcp_hdr_get_dport((struct tcphdr *)hdr_ptr);
     }
     else
     {
@@ -228,7 +230,7 @@ uint32_t packet_get_tcp_seq(const struct packet *pkt)
     const char *hdr_ptr = packet_get_tcp_hdr_ptr(pkt);
     if (hdr_ptr)
     {
-        return ntohl(((struct tcphdr *)hdr_ptr)->seq);
+        return tcp_hdr_get_seq((struct tcphdr *)hdr_ptr);
     }
     else
     {
@@ -241,7 +243,7 @@ uint32_t packet_get_tcp_ack(const struct packet *pkt)
     const char *hdr_ptr = packet_get_tcp_hdr_ptr(pkt);
     if (hdr_ptr)
     {
-        return ntohl(((struct tcphdr *)hdr_ptr)->ack_seq);
+        return tcp_hdr_get_ack((struct tcphdr *)hdr_ptr);
     }
     else
     {
@@ -254,7 +256,7 @@ uint8_t packet_get_tcp_flags(const struct packet *pkt)
     const char *hdr_ptr = packet_get_tcp_hdr_ptr(pkt);
     if (hdr_ptr)
     {
-        return ((struct tcphdr *)hdr_ptr)->th_flags;
+        return tcp_hdr_get_flags((struct tcphdr *)hdr_ptr);
     }
     else
     {
@@ -397,7 +399,7 @@ uint16_t packet_get_inner_udp_sport(const struct packet *pkt)
     const char *hdr_ptr = packet_get_inner_udp_hdr_ptr(pkt);
     if (hdr_ptr)
     {
-        return ntohs(((struct udphdr *)hdr_ptr)->uh_sport);
+        return udp_hdr_get_sport((struct udphdr *)hdr_ptr);
     }
     else
     {
@@ -410,7 +412,7 @@ uint16_t packet_get_inner_udp_dport(const struct packet *pkt)
     const char *hdr_ptr = packet_get_inner_udp_hdr_ptr(pkt);
     if (hdr_ptr)
     {
-        return ntohs(((struct udphdr *)hdr_ptr)->uh_dport);
+        return udp_hdr_get_dport((struct udphdr *)hdr_ptr);
     }
     else
     {
@@ -481,7 +483,7 @@ uint16_t packet_get_outer_udp_sport(const struct packet *pkt)
     const char *hdr_ptr = packet_get_outer_udp_hdr_ptr(pkt);
     if (hdr_ptr)
     {
-        return ntohs(((struct udphdr *)hdr_ptr)->uh_sport);
+        return udp_hdr_get_sport((struct udphdr *)hdr_ptr);
     }
     else
     {
@@ -494,7 +496,7 @@ uint16_t packet_get_outer_udp_dport(const struct packet *pkt)
     const char *hdr_ptr = packet_get_outer_udp_hdr_ptr(pkt);
     if (hdr_ptr)
     {
-        return ntohs(((struct udphdr *)hdr_ptr)->uh_dport);
+        return udp_hdr_get_dport((struct udphdr *)hdr_ptr);
     }
     else
     {
