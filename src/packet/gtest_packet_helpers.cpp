@@ -487,6 +487,66 @@ TEST(PACKET_UTILS, UDP_AND_TCP)
 }
 #endif
 
+#if 1
+TEST(PACKET_UTILS, PACKET_DUP)
+{
+    struct packet handler;
+    packet_parse(&handler, (const char *)data5, sizeof(data5));
+
+    // IP
+    EXPECT_TRUE(paket_is_fragment(&handler) == false);
+
+    // TCP
+    EXPECT_TRUE(packet_has_tcp(&handler) == true);
+    EXPECT_TRUE(packet_get_tcp_sport(&handler) == 443);
+    EXPECT_TRUE(packet_get_tcp_dport(&handler) == 46582);
+    EXPECT_TRUE(packet_get_tcp_seq(&handler) == 2198097831);
+    EXPECT_TRUE(packet_get_tcp_ack(&handler) == 2264498872);
+    EXPECT_TRUE(packet_get_tcp_flags(&handler) == 0x10);
+    EXPECT_TRUE(packet_has_tcp_flag_urg(&handler) == false);
+    EXPECT_TRUE(packet_has_tcp_flag_ack(&handler) == true);
+    EXPECT_TRUE(packet_has_tcp_flag_psh(&handler) == false);
+    EXPECT_TRUE(packet_has_tcp_flag_rst(&handler) == false);
+    EXPECT_TRUE(packet_has_tcp_flag_syn(&handler) == false);
+    EXPECT_TRUE(packet_has_tcp_flag_fin(&handler) == false);
+
+    // UDP
+    EXPECT_TRUE(packet_has_udp(&handler) == true);
+    EXPECT_TRUE(packet_get_inner_udp_sport(&handler) == 2152);
+    EXPECT_TRUE(packet_get_inner_udp_dport(&handler) == 2152);
+    EXPECT_TRUE(packet_get_outer_udp_sport(&handler) == 2152);
+    EXPECT_TRUE(packet_get_outer_udp_dport(&handler) == 2152);
+
+    struct packet *dup = packet_dup(&handler);
+
+    // IP
+    EXPECT_TRUE(paket_is_fragment(&handler) == false);
+
+    // TCP
+    EXPECT_TRUE(packet_has_tcp(&handler) == true);
+    EXPECT_TRUE(packet_get_tcp_sport(&handler) == 443);
+    EXPECT_TRUE(packet_get_tcp_dport(&handler) == 46582);
+    EXPECT_TRUE(packet_get_tcp_seq(&handler) == 2198097831);
+    EXPECT_TRUE(packet_get_tcp_ack(&handler) == 2264498872);
+    EXPECT_TRUE(packet_get_tcp_flags(&handler) == 0x10);
+    EXPECT_TRUE(packet_has_tcp_flag_urg(&handler) == false);
+    EXPECT_TRUE(packet_has_tcp_flag_ack(&handler) == true);
+    EXPECT_TRUE(packet_has_tcp_flag_psh(&handler) == false);
+    EXPECT_TRUE(packet_has_tcp_flag_rst(&handler) == false);
+    EXPECT_TRUE(packet_has_tcp_flag_syn(&handler) == false);
+    EXPECT_TRUE(packet_has_tcp_flag_fin(&handler) == false);
+
+    // UDP
+    EXPECT_TRUE(packet_has_udp(&handler) == true);
+    EXPECT_TRUE(packet_get_inner_udp_sport(&handler) == 2152);
+    EXPECT_TRUE(packet_get_inner_udp_dport(&handler) == 2152);
+    EXPECT_TRUE(packet_get_outer_udp_sport(&handler) == 2152);
+    EXPECT_TRUE(packet_get_outer_udp_dport(&handler) == 2152);
+
+    packet_free(dup);
+}
+#endif
+
 int main(int argc, char **argv)
 {
     ::testing::InitGoogleTest(&argc, argv);

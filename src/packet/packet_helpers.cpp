@@ -1,3 +1,5 @@
+#include <stdlib.h>
+#include <string.h>
 #include <arpa/inet.h>
 #include <netinet/ip.h>
 #include <netinet/ip6.h>
@@ -41,6 +43,94 @@ static bool ipv6_is_fragment(const struct ip6_hdr *ip6_hdr, uint16_t hdr_len)
 /******************************************************************************
  * Public API
  ******************************************************************************/
+
+// metadata
+struct metadata *metadata_dup(const struct metadata *metadata)
+{
+    if (metadata == NULL)
+    {
+        return NULL;
+    }
+
+    struct metadata *metadata_dup = (struct metadata *)calloc(1, sizeof(struct metadata));
+    if (metadata_dup == NULL)
+    {
+        return NULL;
+    }
+
+    memcpy(metadata_dup, metadata, sizeof(struct metadata));
+
+    return metadata_dup;
+}
+
+void metadata_free(struct metadata *metadata)
+{
+    if (metadata)
+    {
+        free(metadata);
+        metadata = NULL;
+    }
+}
+
+void packet_set0_metadata(struct packet *pkt, const struct metadata *metadata)
+{
+    pkt->user_data = (const void *)metadata;
+}
+
+const struct metadata *packet_get0_metadata(const struct packet *pkt)
+{
+    return (const struct metadata *)pkt->user_data;
+}
+
+// packet
+struct packet *packet_dup(const struct packet *pkt)
+{
+    if (pkt == NULL)
+    {
+        return NULL;
+    }
+
+    struct packet *pkt_dup = (struct packet *)calloc(1, sizeof(struct packet));
+    if (pkt_dup == NULL)
+    {
+        return NULL;
+    }
+
+    memcpy(pkt_dup, pkt, sizeof(struct packet));
+
+    if (pkt->data_len)
+    {
+        pkt_dup->data_ptr = (const char *)calloc(1, pkt->data_len);
+        if (pkt_dup->data_ptr == NULL)
+        {
+            free(pkt_dup);
+            return NULL;
+        }
+        memcpy((char *)pkt_dup->data_ptr, pkt->data_ptr, pkt->data_len);
+
+        for (int8_t i = 0; i < pkt->layers_used; i++)
+        {
+            pkt_dup->layers[i].hdr_ptr = pkt_dup->data_ptr + pkt->layers[i].hdr_offset;
+            pkt_dup->layers[i].pld_ptr = pkt_dup->data_ptr + pkt->layers[i].hdr_offset + pkt->layers[i].hdr_len;
+        }
+    }
+
+    return pkt_dup;
+}
+
+void packet_free(struct packet *pkt)
+{
+    if (pkt)
+    {
+        if (pkt->data_ptr)
+        {
+            free((char *)pkt->data_ptr);
+            pkt->data_ptr = NULL;
+        }
+        free(pkt);
+        pkt = NULL;
+    }
+}
 
 // packet
 uint64_t packet_get_zone_id(const struct packet *pkt)

@@ -86,6 +86,8 @@ struct packet
     const char *data_ptr;
     uint16_t data_len;
     uint64_t zone_id;
+
+    const void *user_data;
 };
 
 // return innermost payload

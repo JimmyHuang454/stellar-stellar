@@ -1478,7 +1478,6 @@ const char *plugin_ctx = "hello world";
 
 void plugin_session_ex_free(struct session *sess, uint8_t idx, void *ex_ptr, void *arg)
 {
-    printf("free ex data: %s\n", (char *)ex_ptr);
     EXPECT_STREQ((char *)ex_ptr, "123");
     free(ex_ptr);
 }
@@ -1551,8 +1550,6 @@ TEST(SESSION_MANAGER, INIT_TO_OPENING_BY_SYN)
     EXPECT_TRUE(session_get_s2c_bytes(sess) == 0);
     EXPECT_TRUE(session_get_c2s_packets(sess) == 1);
     EXPECT_TRUE(session_get_s2c_packets(sess) == 0);
-    EXPECT_TRUE(session_get0_c2s_1st_md(sess) == NULL);
-    EXPECT_TRUE(session_get0_s2c_1st_md(sess) == NULL);
     EXPECT_TRUE(session_get_create_time(sess) != 0);
     EXPECT_TRUE(session_get_last_time(sess) != 0);
     EXPECT_TRUE(session_get_create_time(sess) == session_get_last_time(sess));
@@ -1628,8 +1625,6 @@ TEST(SESSION_MANAGER, INIT_TO_OPENING_BY_SYNACK)
     EXPECT_TRUE(session_get_s2c_bytes(sess) == 74);
     EXPECT_TRUE(session_get_c2s_packets(sess) == 0);
     EXPECT_TRUE(session_get_s2c_packets(sess) == 1);
-    EXPECT_TRUE(session_get0_c2s_1st_md(sess) == NULL);
-    EXPECT_TRUE(session_get0_s2c_1st_md(sess) == NULL);
     EXPECT_TRUE(session_get_create_time(sess) != 0);
     EXPECT_TRUE(session_get_last_time(sess) != 0);
     EXPECT_TRUE(session_get_create_time(sess) == session_get_last_time(sess));
@@ -1709,8 +1704,6 @@ TEST(SESSION_MANAGER, INIT_TO_ACTIVE_BY_UDP_C2S)
     EXPECT_TRUE(session_get_s2c_bytes(sess) == 0);
     EXPECT_TRUE(session_get_c2s_packets(sess) == 1);
     EXPECT_TRUE(session_get_s2c_packets(sess) == 0);
-    EXPECT_TRUE(session_get0_c2s_1st_md(sess) == NULL);
-    EXPECT_TRUE(session_get0_s2c_1st_md(sess) == NULL);
     EXPECT_TRUE(session_get_create_time(sess) != 0);
     EXPECT_TRUE(session_get_last_time(sess) != 0);
     EXPECT_TRUE(session_get_create_time(sess) == session_get_last_time(sess));
@@ -1786,8 +1779,6 @@ TEST(SESSION_MANAGER, INIT_TO_ACTIVE_BY_UDP_S2C)
     EXPECT_TRUE(session_get_s2c_bytes(sess) == 550);
     EXPECT_TRUE(session_get_c2s_packets(sess) == 0);
     EXPECT_TRUE(session_get_s2c_packets(sess) == 1);
-    EXPECT_TRUE(session_get0_c2s_1st_md(sess) == NULL);
-    EXPECT_TRUE(session_get0_s2c_1st_md(sess) == NULL);
     EXPECT_TRUE(session_get_create_time(sess) != 0);
     EXPECT_TRUE(session_get_last_time(sess) != 0);
     EXPECT_TRUE(session_get_create_time(sess) == session_get_last_time(sess));
@@ -1874,8 +1865,6 @@ TEST(SESSION_MANAGER, OPENING_TO_ACTIVE_BY_SYN_AND_C2S_PAYLOAD)
     EXPECT_TRUE(session_get_s2c_bytes(sess) == 0);
     EXPECT_TRUE(session_get_c2s_packets(sess) == 1);
     EXPECT_TRUE(session_get_s2c_packets(sess) == 0);
-    EXPECT_TRUE(session_get0_c2s_1st_md(sess) == NULL);
-    EXPECT_TRUE(session_get0_s2c_1st_md(sess) == NULL);
     EXPECT_TRUE(session_get_create_time(sess) != 0);
     EXPECT_TRUE(session_get_last_time(sess) != 0);
     EXPECT_TRUE(session_get_create_time(sess) == session_get_last_time(sess));
@@ -1919,8 +1908,6 @@ TEST(SESSION_MANAGER, OPENING_TO_ACTIVE_BY_SYN_AND_C2S_PAYLOAD)
     EXPECT_TRUE(session_get_s2c_bytes(sess) == 0);
     EXPECT_TRUE(session_get_c2s_packets(sess) == 1 + 1);
     EXPECT_TRUE(session_get_s2c_packets(sess) == 0);
-    EXPECT_TRUE(session_get0_c2s_1st_md(sess) == NULL);
-    EXPECT_TRUE(session_get0_s2c_1st_md(sess) == NULL);
     EXPECT_TRUE(session_get_create_time(sess) != 0);
     EXPECT_TRUE(session_get_last_time(sess) != 0);
     EXPECT_TRUE(session_get_create_time(sess) < session_get_last_time(sess));
@@ -2012,8 +1999,6 @@ TEST(SESSION_MANAGER, OPENING_TO_ACTIVE_BY_SYN_AND_S2C_PAYLOAD)
     EXPECT_TRUE(session_get_s2c_bytes(sess) == 0);
     EXPECT_TRUE(session_get_c2s_packets(sess) == 1);
     EXPECT_TRUE(session_get_s2c_packets(sess) == 0);
-    EXPECT_TRUE(session_get0_c2s_1st_md(sess) == NULL);
-    EXPECT_TRUE(session_get0_s2c_1st_md(sess) == NULL);
     EXPECT_TRUE(session_get_create_time(sess) != 0);
     EXPECT_TRUE(session_get_last_time(sess) != 0);
     EXPECT_TRUE(session_get_create_time(sess) == session_get_last_time(sess));
@@ -2057,8 +2042,6 @@ TEST(SESSION_MANAGER, OPENING_TO_ACTIVE_BY_SYN_AND_S2C_PAYLOAD)
     EXPECT_TRUE(session_get_s2c_bytes(sess) == 1354);
     EXPECT_TRUE(session_get_c2s_packets(sess) == 1);
     EXPECT_TRUE(session_get_s2c_packets(sess) == 1);
-    EXPECT_TRUE(session_get0_c2s_1st_md(sess) == NULL);
-    EXPECT_TRUE(session_get0_s2c_1st_md(sess) == NULL);
     EXPECT_TRUE(session_get_create_time(sess) != 0);
     EXPECT_TRUE(session_get_last_time(sess) != 0);
     EXPECT_TRUE(session_get_create_time(sess) < session_get_last_time(sess));
@@ -2149,8 +2132,6 @@ TEST(SESSION_MANAGER, OPENING_TO_ACTIVE_BY_SYNACK_AND_C2S_PAYLOAD)
     EXPECT_TRUE(session_get_s2c_bytes(sess) == 74);
     EXPECT_TRUE(session_get_c2s_packets(sess) == 0);
     EXPECT_TRUE(session_get_s2c_packets(sess) == 1);
-    EXPECT_TRUE(session_get0_c2s_1st_md(sess) == NULL);
-    EXPECT_TRUE(session_get0_s2c_1st_md(sess) == NULL);
     EXPECT_TRUE(session_get_create_time(sess) != 0);
     EXPECT_TRUE(session_get_last_time(sess) != 0);
     EXPECT_TRUE(session_get_create_time(sess) == session_get_last_time(sess));
@@ -2194,8 +2175,6 @@ TEST(SESSION_MANAGER, OPENING_TO_ACTIVE_BY_SYNACK_AND_C2S_PAYLOAD)
     EXPECT_TRUE(session_get_s2c_bytes(sess) == 74);
     EXPECT_TRUE(session_get_c2s_packets(sess) == 1);
     EXPECT_TRUE(session_get_s2c_packets(sess) == 1);
-    EXPECT_TRUE(session_get0_c2s_1st_md(sess) == NULL);
-    EXPECT_TRUE(session_get0_s2c_1st_md(sess) == NULL);
     EXPECT_TRUE(session_get_create_time(sess) != 0);
     EXPECT_TRUE(session_get_last_time(sess) != 0);
     EXPECT_TRUE(session_get_create_time(sess) < session_get_last_time(sess));
@@ -2286,8 +2265,6 @@ TEST(SESSION_MANAGER, OPENING_TO_ACTIVE_BY_SYNACK_AND_S2C_PAYLOAD)
     EXPECT_TRUE(session_get_s2c_bytes(sess) == 74);
     EXPECT_TRUE(session_get_c2s_packets(sess) == 0);
     EXPECT_TRUE(session_get_s2c_packets(sess) == 1);
-    EXPECT_TRUE(session_get0_c2s_1st_md(sess) == NULL);
-    EXPECT_TRUE(session_get0_s2c_1st_md(sess) == NULL);
     EXPECT_TRUE(session_get_create_time(sess) != 0);
     EXPECT_TRUE(session_get_last_time(sess) != 0);
     EXPECT_TRUE(session_get_create_time(sess) == session_get_last_time(sess));
@@ -2331,8 +2308,6 @@ TEST(SESSION_MANAGER, OPENING_TO_ACTIVE_BY_SYNACK_AND_S2C_PAYLOAD)
     EXPECT_TRUE(session_get_s2c_bytes(sess) == 74 + 1354);
     EXPECT_TRUE(session_get_c2s_packets(sess) == 0);
     EXPECT_TRUE(session_get_s2c_packets(sess) == 1 + 1);
-    EXPECT_TRUE(session_get0_c2s_1st_md(sess) == NULL);
-    EXPECT_TRUE(session_get0_s2c_1st_md(sess) == NULL);
     EXPECT_TRUE(session_get_create_time(sess) != 0);
     EXPECT_TRUE(session_get_last_time(sess) != 0);
     EXPECT_TRUE(session_get_create_time(sess) < session_get_last_time(sess));
@@ -2428,8 +2403,6 @@ TEST(SESSION_MANAGER, OPENING_TO_ACTIVE_BY_SYN_AND_SYNACK_AND_ACK_AND_C2S_PAYLOA
     EXPECT_TRUE(session_get_s2c_bytes(sess) == 0);
     EXPECT_TRUE(session_get_c2s_packets(sess) == 1);
     EXPECT_TRUE(session_get_s2c_packets(sess) == 0);
-    EXPECT_TRUE(session_get0_c2s_1st_md(sess) == NULL);
-    EXPECT_TRUE(session_get0_s2c_1st_md(sess) == NULL);
     EXPECT_TRUE(session_get_create_time(sess) != 0);
     EXPECT_TRUE(session_get_last_time(sess) != 0);
     EXPECT_TRUE(session_get_create_time(sess) == session_get_last_time(sess));
@@ -2473,8 +2446,6 @@ TEST(SESSION_MANAGER, OPENING_TO_ACTIVE_BY_SYN_AND_SYNACK_AND_ACK_AND_C2S_PAYLOA
     EXPECT_TRUE(session_get_s2c_bytes(sess) == 74);
     EXPECT_TRUE(session_get_c2s_packets(sess) == 1);
     EXPECT_TRUE(session_get_s2c_packets(sess) == 1);
-    EXPECT_TRUE(session_get0_c2s_1st_md(sess) == NULL);
-    EXPECT_TRUE(session_get0_s2c_1st_md(sess) == NULL);
     EXPECT_TRUE(session_get_create_time(sess) != 0);
     EXPECT_TRUE(session_get_last_time(sess) != 0);
     EXPECT_TRUE(session_get_create_time(sess) < session_get_last_time(sess));
@@ -2518,8 +2489,6 @@ TEST(SESSION_MANAGER, OPENING_TO_ACTIVE_BY_SYN_AND_SYNACK_AND_ACK_AND_C2S_PAYLOA
     EXPECT_TRUE(session_get_s2c_bytes(sess) == 74);
     EXPECT_TRUE(session_get_c2s_packets(sess) == 1 + 1);
     EXPECT_TRUE(session_get_s2c_packets(sess) == 1);
-    EXPECT_TRUE(session_get0_c2s_1st_md(sess) == NULL);
-    EXPECT_TRUE(session_get0_s2c_1st_md(sess) == NULL);
     EXPECT_TRUE(session_get_create_time(sess) != 0);
     EXPECT_TRUE(session_get_last_time(sess) != 0);
     EXPECT_TRUE(session_get_create_time(sess) < session_get_last_time(sess));
@@ -2563,8 +2532,6 @@ TEST(SESSION_MANAGER, OPENING_TO_ACTIVE_BY_SYN_AND_SYNACK_AND_ACK_AND_C2S_PAYLOA
     EXPECT_TRUE(session_get_s2c_bytes(sess) == 74);
     EXPECT_TRUE(session_get_c2s_packets(sess) == 1 + 1 + 1);
     EXPECT_TRUE(session_get_s2c_packets(sess) == 1);
-    EXPECT_TRUE(session_get0_c2s_1st_md(sess) == NULL);
-    EXPECT_TRUE(session_get0_s2c_1st_md(sess) == NULL);
     EXPECT_TRUE(session_get_create_time(sess) != 0);
     EXPECT_TRUE(session_get_last_time(sess) != 0);
     EXPECT_TRUE(session_get_create_time(sess) < session_get_last_time(sess));
@@ -2756,8 +2723,6 @@ TEST(SESSION_MANAGER, TCP_FULL_STREAM)
     EXPECT_TRUE(session_get_s2c_bytes(sess) == 0);
     EXPECT_TRUE(session_get_c2s_packets(sess) == 1);
     EXPECT_TRUE(session_get_s2c_packets(sess) == 0);
-    EXPECT_TRUE(session_get0_c2s_1st_md(sess) == NULL);
-    EXPECT_TRUE(session_get0_s2c_1st_md(sess) == NULL);
     EXPECT_TRUE(session_get_create_time(sess) != 0);
     EXPECT_TRUE(session_get_last_time(sess) != 0);
     EXPECT_TRUE(session_get_create_time(sess) == session_get_last_time(sess));
@@ -2801,8 +2766,6 @@ TEST(SESSION_MANAGER, TCP_FULL_STREAM)
     EXPECT_TRUE(session_get_s2c_bytes(sess) == 74);
     EXPECT_TRUE(session_get_c2s_packets(sess) == 1);
     EXPECT_TRUE(session_get_s2c_packets(sess) == 1);
-    EXPECT_TRUE(session_get0_c2s_1st_md(sess) == NULL);
-    EXPECT_TRUE(session_get0_s2c_1st_md(sess) == NULL);
     EXPECT_TRUE(session_get_create_time(sess) != 0);
     EXPECT_TRUE(session_get_last_time(sess) != 0);
     EXPECT_TRUE(session_get_create_time(sess) < session_get_last_time(sess));
@@ -2846,8 +2809,6 @@ TEST(SESSION_MANAGER, TCP_FULL_STREAM)
     EXPECT_TRUE(session_get_s2c_bytes(sess) == 74);
     EXPECT_TRUE(session_get_c2s_packets(sess) == 1 + 1);
     EXPECT_TRUE(session_get_s2c_packets(sess) == 1);
-    EXPECT_TRUE(session_get0_c2s_1st_md(sess) == NULL);
-    EXPECT_TRUE(session_get0_s2c_1st_md(sess) == NULL);
     EXPECT_TRUE(session_get_create_time(sess) != 0);
     EXPECT_TRUE(session_get_last_time(sess) != 0);
     EXPECT_TRUE(session_get_create_time(sess) < session_get_last_time(sess));
@@ -2891,8 +2852,6 @@ TEST(SESSION_MANAGER, TCP_FULL_STREAM)
     EXPECT_TRUE(session_get_s2c_bytes(sess) == 74);
     EXPECT_TRUE(session_get_c2s_packets(sess) == 1 + 1 + 1);
     EXPECT_TRUE(session_get_s2c_packets(sess) == 1);
-    EXPECT_TRUE(session_get0_c2s_1st_md(sess) == NULL);
-    EXPECT_TRUE(session_get0_s2c_1st_md(sess) == NULL);
     EXPECT_TRUE(session_get_create_time(sess) != 0);
     EXPECT_TRUE(session_get_last_time(sess) != 0);
     EXPECT_TRUE(session_get_create_time(sess) < session_get_last_time(sess));
@@ -2936,8 +2895,6 @@ TEST(SESSION_MANAGER, TCP_FULL_STREAM)
     EXPECT_TRUE(session_get_s2c_bytes(sess) == 74 + 66);
     EXPECT_TRUE(session_get_c2s_packets(sess) == 1 + 1 + 1);
     EXPECT_TRUE(session_get_s2c_packets(sess) == 1 + 1);
-    EXPECT_TRUE(session_get0_c2s_1st_md(sess) == NULL);
-    EXPECT_TRUE(session_get0_s2c_1st_md(sess) == NULL);
     EXPECT_TRUE(session_get_create_time(sess) != 0);
     EXPECT_TRUE(session_get_last_time(sess) != 0);
     EXPECT_TRUE(session_get_create_time(sess) < session_get_last_time(sess));
@@ -2981,8 +2938,6 @@ TEST(SESSION_MANAGER, TCP_FULL_STREAM)
     EXPECT_TRUE(session_get_s2c_bytes(sess) == 74 + 66 + 1354);
     EXPECT_TRUE(session_get_c2s_packets(sess) == 1 + 1 + 1);
     EXPECT_TRUE(session_get_s2c_packets(sess) == 1 + 1 + 1);
-    EXPECT_TRUE(session_get0_c2s_1st_md(sess) == NULL);
-    EXPECT_TRUE(session_get0_s2c_1st_md(sess) == NULL);
     EXPECT_TRUE(session_get_create_time(sess) != 0);
     EXPECT_TRUE(session_get_last_time(sess) != 0);
     EXPECT_TRUE(session_get_create_time(sess) < session_get_last_time(sess));
@@ -3026,8 +2981,6 @@ TEST(SESSION_MANAGER, TCP_FULL_STREAM)
     EXPECT_TRUE(session_get_s2c_bytes(sess) == 74 + 66 + 1354 + 385);
     EXPECT_TRUE(session_get_c2s_packets(sess) == 1 + 1 + 1);
     EXPECT_TRUE(session_get_s2c_packets(sess) == 1 + 1 + 1 + 1);
-    EXPECT_TRUE(session_get0_c2s_1st_md(sess) == NULL);
-    EXPECT_TRUE(session_get0_s2c_1st_md(sess) == NULL);
     EXPECT_TRUE(session_get_create_time(sess) != 0);
     EXPECT_TRUE(session_get_last_time(sess) != 0);
     EXPECT_TRUE(session_get_create_time(sess) < session_get_last_time(sess));
@@ -3071,8 +3024,6 @@ TEST(SESSION_MANAGER, TCP_FULL_STREAM)
     EXPECT_TRUE(session_get_s2c_bytes(sess) == 74 + 66 + 1354 + 385);
     EXPECT_TRUE(session_get_c2s_packets(sess) == 1 + 1 + 1 + 1);
     EXPECT_TRUE(session_get_s2c_packets(sess) == 1 + 1 + 1 + 1);
-    EXPECT_TRUE(session_get0_c2s_1st_md(sess) == NULL);
-    EXPECT_TRUE(session_get0_s2c_1st_md(sess) == NULL);
     EXPECT_TRUE(session_get_create_time(sess) != 0);
     EXPECT_TRUE(session_get_last_time(sess) != 0);
     EXPECT_TRUE(session_get_create_time(sess) < session_get_last_time(sess));
@@ -3116,8 +3067,6 @@ TEST(SESSION_MANAGER, TCP_FULL_STREAM)
     EXPECT_TRUE(session_get_s2c_bytes(sess) == 74 + 66 + 1354 + 385);
     EXPECT_TRUE(session_get_c2s_packets(sess) == 1 + 1 + 1 + 1 + 1);
     EXPECT_TRUE(session_get_s2c_packets(sess) == 1 + 1 + 1 + 1);
-    EXPECT_TRUE(session_get0_c2s_1st_md(sess) == NULL);
-    EXPECT_TRUE(session_get0_s2c_1st_md(sess) == NULL);
     EXPECT_TRUE(session_get_create_time(sess) != 0);
     EXPECT_TRUE(session_get_last_time(sess) != 0);
     EXPECT_TRUE(session_get_create_time(sess) < session_get_last_time(sess));
@@ -3161,8 +3110,6 @@ TEST(SESSION_MANAGER, TCP_FULL_STREAM)
     EXPECT_TRUE(session_get_s2c_bytes(sess) == 74 + 66 + 1354 + 385 + 66);
     EXPECT_TRUE(session_get_c2s_packets(sess) == 1 + 1 + 1 + 1 + 1);
     EXPECT_TRUE(session_get_s2c_packets(sess) == 1 + 1 + 1 + 1 + 1);
-    EXPECT_TRUE(session_get0_c2s_1st_md(sess) == NULL);
-    EXPECT_TRUE(session_get0_s2c_1st_md(sess) == NULL);
     EXPECT_TRUE(session_get_create_time(sess) != 0);
     EXPECT_TRUE(session_get_last_time(sess) != 0);
     EXPECT_TRUE(session_get_create_time(sess) < session_get_last_time(sess));
@@ -3206,8 +3153,6 @@ TEST(SESSION_MANAGER, TCP_FULL_STREAM)
     EXPECT_TRUE(session_get_s2c_bytes(sess) == 74 + 66 + 1354 + 385 + 66);
     EXPECT_TRUE(session_get_c2s_packets(sess) == 1 + 1 + 1 + 1 + 1);
     EXPECT_TRUE(session_get_s2c_packets(sess) == 1 + 1 + 1 + 1 + 1);
-    EXPECT_TRUE(session_get0_c2s_1st_md(sess) == NULL);
-    EXPECT_TRUE(session_get0_s2c_1st_md(sess) == NULL);
     EXPECT_TRUE(session_get_create_time(sess) != 0);
     EXPECT_TRUE(session_get_last_time(sess) != 0);
     EXPECT_TRUE(session_get_create_time(sess) < session_get_last_time(sess));
@@ -3294,8 +3239,6 @@ TEST(SESSION_MANAGER, UDP_FULL_STREAM)
     EXPECT_TRUE(session_get_s2c_bytes(sess) == 0);
     EXPECT_TRUE(session_get_c2s_packets(sess) == 1);
     EXPECT_TRUE(session_get_s2c_packets(sess) == 0);
-    EXPECT_TRUE(session_get0_c2s_1st_md(sess) == NULL);
-    EXPECT_TRUE(session_get0_s2c_1st_md(sess) == NULL);
     EXPECT_TRUE(session_get_create_time(sess) != 0);
     EXPECT_TRUE(session_get_last_time(sess) != 0);
     EXPECT_TRUE(session_get_create_time(sess) == session_get_last_time(sess));
@@ -3339,8 +3282,6 @@ TEST(SESSION_MANAGER, UDP_FULL_STREAM)
     EXPECT_TRUE(session_get_s2c_bytes(sess) == 550);
     EXPECT_TRUE(session_get_c2s_packets(sess) == 1);
     EXPECT_TRUE(session_get_s2c_packets(sess) == 1);
-    EXPECT_TRUE(session_get0_c2s_1st_md(sess) == NULL);
-    EXPECT_TRUE(session_get0_s2c_1st_md(sess) == NULL);
     EXPECT_TRUE(session_get_create_time(sess) != 0);
     EXPECT_TRUE(session_get_last_time(sess) != 0);
     EXPECT_TRUE(session_get_create_time(sess) < session_get_last_time(sess));

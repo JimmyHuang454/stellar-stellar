@@ -63,10 +63,6 @@ struct session
     uint64_t c2s_packets;
     uint64_t s2c_packets;
 
-    // session metadata
-    struct metadata c2s_1st_md;
-    struct metadata s2c_1st_md;
-
     // session timestamp
     uint64_t create_time;
     uint64_t last_time;
@@ -129,10 +125,12 @@ struct session
     struct session *next_ready_ptr;
 };
 
-// tcp_builtin_ex = session_get_ex_new_index("tcp_builtin_ex", NULL, NULL);
-// udp_builtin_ex = session_get_ex_new_index("udp_builtin_ex", NULL, NULL);
 extern uint8_t tcp_builtin_ex;
 extern uint8_t udp_builtin_ex;
+extern uint8_t c2s_1st_md_ex;
+extern uint8_t s2c_1st_md_ex;
+extern uint8_t c2s_1st_pkt_ex;
+extern uint8_t s2c_1st_pkt_ex;
 
 #ifdef __cpluscplus
 }
