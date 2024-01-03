@@ -2,7 +2,7 @@
 
 #include "dablooms.h"
 
-struct packet_key
+struct packet_idetify
 {
     unsigned int tcp_seq;
     unsigned int tcp_ack;
@@ -14,7 +14,7 @@ struct packet_key
     unsigned int ip_dst;
 } __attribute__((packed, aligned(1)));
 
-struct duplicate_packet_idetify_config
+struct config
 {
     int enable;
 
@@ -28,7 +28,7 @@ struct duplicate_packet_idetify_config
     .expiry_time = 10,
 };
 
-struct packet_key key = {
+struct packet_idetify idetify = {
     .tcp_seq = 2172673142,
     .tcp_ack = 2198097831,
     .sport = 46582,
@@ -44,18 +44,18 @@ TEST(DABLOOMS, ADD_SEARCH)
     struct expiry_dablooms_handle *handle = expiry_dablooms_init(config.capacity, config.error_rate, time(NULL), config.expiry_time);
     EXPECT_TRUE(handle != nullptr);
 
-    EXPECT_TRUE(expiry_dablooms_search(handle, (const char *)&key, sizeof(key), time(NULL)) != 1); // no exist
-    EXPECT_TRUE(expiry_dablooms_add(handle, (const char *)&key, sizeof(key), time(NULL)) == 0);    // add
+    EXPECT_TRUE(expiry_dablooms_search(handle, (const char *)&idetify, sizeof(idetify), time(NULL)) != 1); // no exist
+    EXPECT_TRUE(expiry_dablooms_add(handle, (const char *)&idetify, sizeof(idetify), time(NULL)) == 0);    // add
 
     for (int i = 0; i < 15; i++)
     {
         if (i < config.expiry_time)
         {
-            EXPECT_TRUE(expiry_dablooms_search(handle, (const char *)&key, sizeof(key), time(NULL)) == 1); // exist
+            EXPECT_TRUE(expiry_dablooms_search(handle, (const char *)&idetify, sizeof(idetify), time(NULL)) == 1); // exist
         }
         else
         {
-            EXPECT_TRUE(expiry_dablooms_search(handle, (const char *)&key, sizeof(key), time(NULL)) != 1); // no exist
+            EXPECT_TRUE(expiry_dablooms_search(handle, (const char *)&idetify, sizeof(idetify), time(NULL)) != 1); // no exist
         }
         sleep(1);
         printf("sleep[%02d] 1s\n", i);
