@@ -2,7 +2,7 @@
 # packet
 ###############################################################################
 
-add_library(packet packet.cpp packet_helpers.cpp)
+add_library(packet packet.cpp)
 target_include_directories(packet PUBLIC ${CMAKE_SOURCE_DIR}/src/packet)
 target_include_directories(packet PUBLIC ${CMAKE_SOURCE_DIR}/src/tuple)
 target_include_directories(packet PUBLIC ${CMAKE_SOURCE_DIR}/deps/uthash)
