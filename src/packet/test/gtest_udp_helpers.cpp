@@ -14,7 +14,7 @@
 
 unsigned char data[] = {0x0f, 0xa1, 0x1f, 0x40, 0x00, 0x9b, 0x1e, 0x1e};
 
-TEST(UDP_HELPERS, GET)
+TEST(UDP_HELPERS, TEST)
 {
     const struct udphdr *hdr = (struct udphdr *)data;
     EXPECT_TRUE(udp_hdr_get_sport(hdr) == 4001);

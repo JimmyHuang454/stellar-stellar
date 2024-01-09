@@ -39,7 +39,7 @@ struct packet_idetify idetify = {
     .ip_dst = 789000,
 };
 
-TEST(DABLOOMS, ADD_SEARCH)
+TEST(DABLOOMS, TEST)
 {
     struct expiry_dablooms_handle *handle = expiry_dablooms_init(config.capacity, config.error_rate, time(NULL), config.expiry_time);
     EXPECT_TRUE(handle != nullptr);
