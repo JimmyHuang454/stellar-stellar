@@ -6,6 +6,8 @@ extern "C"
 {
 #endif
 
+// Duplicated Packet Filter for IPv4-based TCP Packet
+
 #include "packet.h"
 
 struct dupkt_filter *dupkt_filter_create(uint8_t enable, unsigned int capacity, double error_rate, int timeout_s);
