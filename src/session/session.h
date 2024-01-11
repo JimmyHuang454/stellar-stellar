@@ -94,8 +94,12 @@ uint64_t session_get_create_time(const struct session *sess);
 uint64_t session_get_last_time(const struct session *sess);
 
 /******************************************************************************
- * session current packet
+ * session packet
  ******************************************************************************/
+
+const struct packet *session_get0_c2s_1st_pkt(const struct session *sess);
+const struct packet *session_get0_s2c_1st_pkt(const struct session *sess);
+const struct packet *session_get0_1st_pkt(const struct session *sess);
 
 // session current packet
 void session_set0_cur_pkt(struct session *sess, const struct packet *pkt);

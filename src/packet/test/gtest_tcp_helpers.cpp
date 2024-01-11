@@ -77,8 +77,8 @@ unsigned char data[] = {
 TEST(TCP_HELPERS, TEST)
 {
     const struct tcphdr *hdr = (struct tcphdr *)data;
-    EXPECT_TRUE(tcp_hdr_get_sport(hdr) == 55555);
-    EXPECT_TRUE(tcp_hdr_get_dport(hdr) == 40856);
+    EXPECT_TRUE(tcp_hdr_get_host_order_sport(hdr) == 55555);
+    EXPECT_TRUE(tcp_hdr_get_host_order_dport(hdr) == 40856);
     EXPECT_TRUE(tcp_hdr_get_seq(hdr) == 3965699644);
     EXPECT_TRUE(tcp_hdr_get_ack(hdr) == 991053714);
     EXPECT_TRUE(tcp_hdr_get_doff(hdr) == 40);

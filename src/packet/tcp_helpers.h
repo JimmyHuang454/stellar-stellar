@@ -34,14 +34,24 @@ extern "C"
  *  +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
  */
 
-static inline uint16_t tcp_hdr_get_sport(const struct tcphdr *hdr)
+static inline uint16_t tcp_hdr_get_host_order_sport(const struct tcphdr *hdr)
 {
     return ntohs(hdr->th_sport);
 }
 
-static inline uint16_t tcp_hdr_get_dport(const struct tcphdr *hdr)
+static inline uint16_t tcp_hdr_get_host_order_dport(const struct tcphdr *hdr)
 {
     return ntohs(hdr->th_dport);
+}
+
+static inline uint16_t tcp_hdr_get_net_order_sport(const struct tcphdr *hdr)
+{
+    return hdr->th_sport;
+}
+
+static inline uint16_t tcp_hdr_get_net_order_dport(const struct tcphdr *hdr)
+{
+    return hdr->th_dport;
 }
 
 static inline uint32_t tcp_hdr_get_seq(const struct tcphdr *hdr)

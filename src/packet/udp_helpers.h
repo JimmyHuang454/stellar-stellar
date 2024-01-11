@@ -24,14 +24,24 @@ extern "C"
  *  +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
  */
 
-static inline uint16_t udp_hdr_get_sport(const struct udphdr *hdr)
+static inline uint16_t udp_hdr_get_host_order_sport(const struct udphdr *hdr)
 {
     return ntohs(hdr->uh_sport);
 }
 
-static inline uint16_t udp_hdr_get_dport(const struct udphdr *hdr)
+static inline uint16_t udp_hdr_get_host_order_dport(const struct udphdr *hdr)
 {
     return ntohs(hdr->uh_dport);
+}
+
+static inline uint16_t udp_hdr_get_net_order_sport(const struct udphdr *hdr)
+{
+    return hdr->uh_sport;
+}
+
+static inline uint16_t udp_hdr_get_net_order_dport(const struct udphdr *hdr)
+{
+    return hdr->uh_dport;
 }
 
 static inline uint16_t udp_hdr_get_len(const struct udphdr *hdr)

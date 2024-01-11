@@ -88,7 +88,7 @@ TEST(DUPKT_FILTER, TEST)
     struct dupkt_filter *filter = dupkt_filter_create(config.enable, config.capacity, config.error_rate, config.timeout_s);
     EXPECT_TRUE(filter != nullptr);
 
-    EXPECT_TRUE(dupkt_filter_search(filter, &pkt) == 0); // no found
+    EXPECT_TRUE(dupkt_filter_lookup(filter, &pkt) == 0); // no found
     dupkt_filter_add(filter, &pkt);                      // add
 
     for (int i = 0; i < 12; i++)
@@ -97,11 +97,11 @@ TEST(DUPKT_FILTER, TEST)
 
         if (i < config.timeout_s)
         {
-            EXPECT_TRUE(dupkt_filter_search(filter, &pkt) == 1); // found
+            EXPECT_TRUE(dupkt_filter_lookup(filter, &pkt) == 1); // found
         }
         else
         {
-            EXPECT_TRUE(dupkt_filter_search(filter, &pkt) == 0); // no found
+            EXPECT_TRUE(dupkt_filter_lookup(filter, &pkt) == 0); // no found
         }
         sleep(1);
         printf("sleep[%02d] 1s\n", i);

@@ -15,7 +15,7 @@ void dupkt_filter_destroy(struct dupkt_filter *filter);
 
 // return 1: found
 // reutrn 0: no found
-int dupkt_filter_search(struct dupkt_filter *filter, const struct packet *packet);
+int dupkt_filter_lookup(struct dupkt_filter *filter, const struct packet *packet);
 void dupkt_filter_add(struct dupkt_filter *filter, const struct packet *packet);
 
 #ifdef __cpluscplus

@@ -11,6 +11,7 @@
 #include "timestamp.h"
 #include "session_manager.h"
 #include "dupkt_filter.h"
+#include "eviction_filter.h"
 
 #ifndef STELLAR_LOG_ERROR
 #define STELLAR_LOG_ERROR(format, ...) \
@@ -32,6 +33,7 @@ struct thread_ctx
     uint64_t is_runing;
     struct session_manager *sess_mgr;
     struct dupkt_filter *dupkt_filter;
+    struct eviction_filter *eviction_filter;
 };
 
 struct stellar_ctx
@@ -50,6 +52,12 @@ struct stellar_ctx
     double dupkt_filter_error_rate;
     int dupkt_filter_timeout_s;
 
+    // eviction filter
+    uint8_t eviction_filter_enable;
+    unsigned int eviction_filter_capacity;
+    double eviction_filter_error_rate;
+    int eviction_filter_timeout_s;
+
     // thread
     struct thread_ctx thread_ctx[128];
 } g_stellar_ctx = {
@@ -65,7 +73,14 @@ struct stellar_ctx
     .dupkt_filter_enable = 1,
     .dupkt_filter_capacity = 1000000,
     .dupkt_filter_error_rate = 0.0001,
-    .dupkt_filter_timeout_s = 10};
+    .dupkt_filter_timeout_s = 10,
+
+    // eviction filter
+    .eviction_filter_enable = 1,
+    .eviction_filter_capacity = 1000000,
+    .eviction_filter_error_rate = 0.0001,
+    .eviction_filter_timeout_s = 10,
+};
 
 // TODO
 static int recv_packet(const char **data)
@@ -126,6 +141,9 @@ static void thread_ctx_init(struct stellar_ctx *ctx)
         // duplicated packet filter
         thd_ctx->dupkt_filter = dupkt_filter_create(ctx->dupkt_filter_enable, ctx->dupkt_filter_capacity, ctx->dupkt_filter_error_rate, ctx->dupkt_filter_timeout_s);
         assert(thd_ctx->dupkt_filter != NULL);
+        // eviction filter
+        thd_ctx->eviction_filter = eviction_filter_create(ctx->eviction_filter_enable, ctx->eviction_filter_capacity, ctx->eviction_filter_error_rate, ctx->eviction_filter_timeout_s);
+        assert(thd_ctx->eviction_filter != NULL);
     }
 }
 
@@ -166,9 +184,16 @@ static void *thread_cycle(void *arg)
         packet_parse(&pkt, data, len);
 
         // duplicated packet filter
-        if (dupkt_filter_search(dupkt_filter, &pkt) == 0)
+        if (dupkt_filter_lookup(dupkt_filter, &pkt) == 0)
         {
             STELLAR_LOG_DEBUG("duplicated packet, forward it");
+            goto fast_forward;
+        }
+
+        // eviction filter
+        if (eviction_filter_lookup(thd_ctx->eviction_filter, &pkt) == 0)
+        {
+            STELLAR_LOG_DEBUG("eviction packet, forward it");
             goto fast_forward;
         }
 
@@ -189,6 +214,11 @@ static void *thread_cycle(void *arg)
 
         // dispatch expire session
         sess = session_manager_expire(sess_mgr);
+        if (sess && session_get_type(sess) == SESSION_TYPE_UDP && session_get_state(sess) == SESSION_STATE_CLOSING)
+        {
+            const struct packet *sess_1st_pkt = session_get0_1st_pkt(sess);
+            eviction_filter_add(thd_ctx->eviction_filter, sess_1st_pkt);
+        }
         session_manager_dispatch(sess_mgr, sess);
 
         // TODO get next timeout

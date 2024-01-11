@@ -45,8 +45,8 @@ TEST(IPV4_HELPERS, TEST)
     EXPECT_TRUE(ipv4_hdr_get_ttl(hdr) == 127);
     EXPECT_TRUE(ipv4_hdr_get_protocol(hdr) == 6);
     EXPECT_TRUE(ipv4_hdr_get_checksum(hdr) == 0x4d8b);
-    EXPECT_TRUE(ipv4_hdr_get_src(hdr) == 0xc0a82467);
-    EXPECT_TRUE(ipv4_hdr_get_dst(hdr) == 0xc0a82889);
+    EXPECT_TRUE(ipv4_hdr_get_host_order_saddr(hdr) == 0xc0a82467);
+    EXPECT_TRUE(ipv4_hdr_get_host_order_daddr(hdr) == 0xc0a82889);
     EXPECT_TRUE(ipv4_hdr_get_opt_len(hdr) == 0);
     EXPECT_TRUE(ipv4_hdr_get_opt_ptr(hdr) == data + 20);
 }
