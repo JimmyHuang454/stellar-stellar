@@ -28,10 +28,8 @@ enum session_action
 
 enum session_type
 {
-    SESSION_TYPE_NONE = 0,
-    SESSION_TYPE_TCP,
-    SESSION_TYPE_TCP_STREAM,
-    SESSION_TYPE_UDP,
+    SESSION_TYPE_TCP = 0x1,
+    SESSION_TYPE_UDP = 0x2,
 };
 
 enum session_event

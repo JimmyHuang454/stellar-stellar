@@ -490,12 +490,8 @@ const char *session_type_tostring(enum session_type type)
 {
     switch (type)
     {
-    case SESSION_TYPE_NONE:
-        return "none";
     case SESSION_TYPE_TCP:
         return "tcp";
-    case SESSION_TYPE_TCP_STREAM:
-        return "tcp_stream";
     case SESSION_TYPE_UDP:
         return "udp";
     default:
