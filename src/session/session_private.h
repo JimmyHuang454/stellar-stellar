@@ -15,7 +15,6 @@ extern "C"
 #include "session.h"
 
 #define EX_DATA_MAX_COUNT 128
-#define SESSION_EVENT_QUEUE_SIZE 256
 
 enum tcp_ex_data
 {
@@ -37,13 +36,6 @@ enum udp_ex_data
 {
     UDP_C2S_RECVED = 1 << 0,
     UDP_S2C_RECVED = 1 << 1,
-};
-
-struct event_queue
-{
-    uint32_t head_idx;
-    uint32_t tail_idx;
-    uint32_t events[SESSION_EVENT_QUEUE_SIZE];
 };
 
 struct session
@@ -74,12 +66,6 @@ struct session
     // session current packet
     const struct packet *cur_pkt;
     enum session_dir cur_dir;
-
-    /******************************
-     * Session Ev Queue Zone
-     ******************************/
-
-    struct event_queue events;
 
     /******************************
      * Session Ex Data Zone
