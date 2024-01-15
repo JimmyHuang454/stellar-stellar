@@ -210,7 +210,7 @@ TEST(TUPLE, TUPLE6)
     tuple_a.src_port = htons(1234);
     tuple_a.dst_port = htons(5678);
     tuple_a.ip_proto = IPPROTO_TCP;
-    tuple_a.security_zone = 0;
+    tuple_a.domain = 0;
 
     tuple_b.ip_type = IP_TYPE_V6;
     inet_pton(AF_INET6, "2001:db8::ff00:42:8329", &tuple_b.src_addr.v6);
@@ -218,25 +218,25 @@ TEST(TUPLE, TUPLE6)
     tuple_b.src_port = htons(1234);
     tuple_b.dst_port = htons(5678);
     tuple_b.ip_proto = IPPROTO_UDP;
-    tuple_b.security_zone = 0;
+    tuple_b.domain = 0;
 
     // tostring
     memset(buf, 0, sizeof(buf));
     tuple6_tostring(&tuple_a, buf, sizeof(buf));
-    EXPECT_STREQ(buf, "192.168.1.2:1234 -> 192.168.1.3:5678, proto: 6, zone: 0");
+    EXPECT_STREQ(buf, "192.168.1.2:1234 -> 192.168.1.3:5678, proto: 6, domain: 0");
     memset(buf, 0, sizeof(buf));
     tuple6_tostring(&tuple_b, buf, sizeof(buf));
-    EXPECT_STREQ(buf, "2001:db8::ff00:42:8329:1234 -> 2001:db8::ff00:42:832a:5678, proto: 17, zone: 0");
+    EXPECT_STREQ(buf, "2001:db8::ff00:42:8329:1234 -> 2001:db8::ff00:42:832a:5678, proto: 17, domain: 0");
 
     // reverse
     tuple6_reverse(&tuple_a, &reversed_tuple_a);
     tuple6_reverse(&tuple_b, &reversed_tuple_b);
     memset(buf, 0, sizeof(buf));
     tuple6_tostring(&reversed_tuple_a, buf, sizeof(buf));
-    EXPECT_STREQ(buf, "192.168.1.3:5678 -> 192.168.1.2:1234, proto: 6, zone: 0");
+    EXPECT_STREQ(buf, "192.168.1.3:5678 -> 192.168.1.2:1234, proto: 6, domain: 0");
     memset(buf, 0, sizeof(buf));
     tuple6_tostring(&reversed_tuple_b, buf, sizeof(buf));
-    EXPECT_STREQ(buf, "2001:db8::ff00:42:832a:5678 -> 2001:db8::ff00:42:8329:1234, proto: 17, zone: 0");
+    EXPECT_STREQ(buf, "2001:db8::ff00:42:832a:5678 -> 2001:db8::ff00:42:8329:1234, proto: 17, domain: 0");
 
     // hash
     EXPECT_TRUE(tuple6_hash(&tuple_a) == tuple6_hash(&reversed_tuple_a));

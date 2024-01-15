@@ -11,7 +11,7 @@
     (name).src_port = htons(1234);                        \
     (name).dst_port = htons(5678);                        \
     (name).ip_proto = IPPROTO_TCP;                        \
-    (name).security_zone = 0;
+    (name).domain = 0;
 
 #define SESSION_KEY_IPV6_UDP(name)                                           \
     struct tuple6 name;                                                      \
@@ -22,7 +22,7 @@
     (name).src_port = htons(1234);                                           \
     (name).dst_port = htons(5678);                                           \
     (name).ip_proto = IPPROTO_UDP;                                           \
-    (name).security_zone = 0;
+    (name).domain = 0;
 
 #define SESSION_KEY_IPV6_TCP(name)                                           \
     struct tuple6 name;                                                      \
@@ -33,7 +33,7 @@
     (name).src_port = htons(1234);                                           \
     (name).dst_port = htons(5678);                                           \
     (name).ip_proto = IPPROTO_TCP;                                           \
-    (name).security_zone = 0;
+    (name).domain = 0;
 
 void free_ex_data(struct session *sess, uint8_t idx, void *ex_ptr, void *arg)
 {

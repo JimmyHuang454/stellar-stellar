@@ -59,7 +59,7 @@ struct tuple6
     uint16_t dst_port; /* network order */
 
     uint16_t ip_proto; /* network order */
-    uint64_t security_zone;
+    uint64_t domain;
 };
 
 uint32_t tuple2_hash(const struct tuple2 *tuple);

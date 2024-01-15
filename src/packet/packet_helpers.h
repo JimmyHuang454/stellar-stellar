@@ -138,9 +138,9 @@ static inline void packet_free(struct packet *pkt)
     }
 }
 
-static inline uint64_t packet_get_zone_id(const struct packet *pkt)
+static inline uint64_t packet_get_domain(const struct packet *pkt)
 {
-    return pkt->zone_id;
+    return pkt->domain;
 }
 
 static inline uint16_t packet_get_raw_len(const struct packet *pkt)
