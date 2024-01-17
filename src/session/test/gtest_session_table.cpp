@@ -106,17 +106,17 @@ TEST(SESSION_TABLE, OP_SESSION)
     EXPECT_TRUE(session_table_find_session(sess_table, &reversed_tuple_3) == sess3);
 
     // Delete
-    session_table_delete_session(sess_table, &tuple_1);
+    session_table_del_session(sess_table, &tuple_1);
     EXPECT_TRUE(session_table_get_count(sess_table) == 2);
     EXPECT_TRUE(session_table_find_session(sess_table, &tuple_1) == NULL);
     EXPECT_TRUE(session_table_find_session(sess_table, &reversed_tuple_1) == NULL);
 
-    session_table_delete_session(sess_table, &reversed_tuple_2);
+    session_table_del_session(sess_table, &reversed_tuple_2);
     EXPECT_TRUE(session_table_get_count(sess_table) == 1);
     EXPECT_TRUE(session_table_find_session(sess_table, &tuple_2) == NULL);
     EXPECT_TRUE(session_table_find_session(sess_table, &reversed_tuple_2) == NULL);
 
-    session_table_delete_session(sess_table, &tuple_3);
+    session_table_del_session(sess_table, &tuple_3);
     EXPECT_TRUE(session_table_get_count(sess_table) == 0);
     EXPECT_TRUE(session_table_find_session(sess_table, &tuple_3) == NULL);
     EXPECT_TRUE(session_table_find_session(sess_table, &reversed_tuple_3) == NULL);
@@ -176,15 +176,15 @@ TEST(SESSION_TABLE, FIND_OLDEST_NEWEST)
 
     // Delete Session
 
-    session_table_delete_session(sess_table, &tuple_1);
+    session_table_del_session(sess_table, &tuple_1);
     EXPECT_TRUE(session_table_find_least_recently_unused_session(sess_table) == sess2);
     EXPECT_TRUE(session_table_find_least_recently_used_session(sess_table) == sess3);
 
-    session_table_delete_session(sess_table, &tuple_2);
+    session_table_del_session(sess_table, &tuple_2);
     EXPECT_TRUE(session_table_find_least_recently_unused_session(sess_table) == sess3);
     EXPECT_TRUE(session_table_find_least_recently_used_session(sess_table) == sess3);
 
-    session_table_delete_session(sess_table, &tuple_3);
+    session_table_del_session(sess_table, &tuple_3);
     EXPECT_TRUE(session_table_find_least_recently_unused_session(sess_table) == NULL);
     EXPECT_TRUE(session_table_find_least_recently_used_session(sess_table) == NULL);
 
