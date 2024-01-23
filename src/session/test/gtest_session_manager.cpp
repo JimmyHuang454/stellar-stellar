@@ -5,6 +5,34 @@
 #include "timestamp.h"
 #include "test_packets.h"
 
+struct session_manager_config config = {
+    // max session number
+    .max_tcp_session_num = 10,
+    .max_udp_session_num = 10,
+
+    // tcp timeout
+    .tcp_timeout_init = 10,
+    .tcp_timeout_handshake = 10,
+    .tcp_timeout_data = 10,
+    .tcp_timeout_half_closed = 10,
+    .tcp_timeout_discard = 10,
+
+    // udp timeout
+    .udp_timeout_data = 10,
+
+    // tcp duplicate packet filter
+    .tcp_dupkt_filter_enable = 1,
+    .tcp_dupkt_filter_capacity = 1000,
+    .tcp_dupkt_filter_timeout = 10,
+    .tcp_dupkt_filter_error_rate = 0.0001,
+
+    // udp eviction filter
+    .udp_eviction_filter_enable = 1,
+    .udp_eviction_filter_capacity = 1000,
+    .udp_eviction_filter_timeout = 10,
+    .udp_eviction_filter_error_rate = 0.0001,
+};
+
 /******************************************************************************
  * plugin
  ******************************************************************************/
@@ -50,162 +78,6 @@ static void __session_dispatch(struct session *sess)
 }
 
 /******************************************************************************
- * test case: INIT -> OPENING
- ******************************************************************************/
-
-#if 1
-/*
- * packet: tcp syn packet
- *
- * note: the syn packet can trigger a change in session status from INIT to OPENING
- *       only trigger OPENING event
- */
-TEST(SESSION_MANAGER, INIT_TO_OPENING_BY_SYN)
-{
-    char buffer[1024];
-    uint64_t max_session_num = 16;
-    struct packet pkt;
-    struct session *sess = NULL;
-    struct session_manager *mgr = NULL;
-
-    timestamp_update();
-    plugin_init();
-
-    mgr = session_manager_create(max_session_num);
-    EXPECT_TRUE(mgr != NULL);
-    session_manager_set_timeout_toclosing(mgr, 1000);
-    session_manager_set_timeout_toclosed(mgr, 2000);
-
-    packet_parse(&pkt, (const char *)tcp_pkt1_c2s_syn, sizeof(tcp_pkt1_c2s_syn));
-    sess = session_manager_update(mgr, &pkt);
-    EXPECT_TRUE(sess);
-
-    // check session info
-    EXPECT_TRUE(session_get_id(sess) == 0);
-    memset(buffer, 0, sizeof(buffer));
-    tuple6_tostring(session_get0_tuple6(sess), buffer, sizeof(buffer));
-    EXPECT_STREQ(buffer, "192.168.38.105:60111 -> 93.184.216.34:80, proto: 6, domain: 0");
-    EXPECT_TRUE(session_get_tuple6_dir(sess) == SESSION_DIR_C2S);
-    EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_OPENING);
-    EXPECT_TRUE(session_get_type(sess) == SESSION_TYPE_TCP);
-    EXPECT_TRUE(session_get_c2s_bytes(sess) == 78);
-    EXPECT_TRUE(session_get_s2c_bytes(sess) == 0);
-    EXPECT_TRUE(session_get_c2s_packets(sess) == 1);
-    EXPECT_TRUE(session_get_s2c_packets(sess) == 0);
-    EXPECT_TRUE(session_get_create_time(sess) != 0);
-    EXPECT_TRUE(session_get_last_time(sess) != 0);
-    EXPECT_TRUE(session_get_create_time(sess) == session_get_last_time(sess));
-    EXPECT_TRUE(session_get0_cur_pkt(sess) == &pkt);
-    EXPECT_TRUE(session_get_cur_dir(sess) == SESSION_DIR_C2S);
-    EXPECT_TRUE((uint64_t)session_get0_ex_data(sess, tcp_builtin_ex) == TCP_SYN_RECVED);
-
-    // check session manager info
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_OPENING) == 1);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_CLOSING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_ACTIVE) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_OPENING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_CLOSING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_ACTIVE) == 0);
-
-    __session_dispatch(sess);
-    for (int i = 0; i < 4; i++)
-    {
-        timestamp_update();
-        __session_dispatch(session_manager_expire(mgr));
-        __session_dispatch(session_manager_evicte(mgr));
-        sleep(1);
-    }
-
-    // check sess mgr
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_OPENING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_CLOSING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_ACTIVE) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_OPENING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_CLOSING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_ACTIVE) == 0);
-
-    // destory
-    session_manager_destroy(mgr);
-}
-#endif
-
-#if 1
-/*
- * packet: tcp synack packet
- *
- * note: the synack packet can trigger a change in session status from INIT to OPENING
- *       only trigger OPENING event
- */
-TEST(SESSION_MANAGER, INIT_TO_OPENING_BY_SYNACK)
-{
-    char buffer[1024];
-    uint64_t max_session_num = 16;
-    struct packet pkt;
-    struct session *sess = NULL;
-    struct session_manager *mgr = NULL;
-
-    timestamp_update();
-    plugin_init();
-
-    mgr = session_manager_create(max_session_num);
-    EXPECT_TRUE(mgr != NULL);
-    session_manager_set_timeout_toclosing(mgr, 1000);
-    session_manager_set_timeout_toclosed(mgr, 2000);
-
-    packet_parse(&pkt, (const char *)tcp_pkt2_s2c_syn_ack, sizeof(tcp_pkt2_s2c_syn_ack));
-    sess = session_manager_update(mgr, &pkt);
-    EXPECT_TRUE(sess);
-
-    // check session info
-    EXPECT_TRUE(session_get_id(sess) == 0);
-    memset(buffer, 0, sizeof(buffer));
-    tuple6_tostring(session_get0_tuple6(sess), buffer, sizeof(buffer));
-    EXPECT_STREQ(buffer, "93.184.216.34:80 -> 192.168.38.105:60111, proto: 6, domain: 0");
-    EXPECT_TRUE(session_get_tuple6_dir(sess) == SESSION_DIR_S2C);
-    EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_OPENING);
-    EXPECT_TRUE(session_get_type(sess) == SESSION_TYPE_TCP);
-    EXPECT_TRUE(session_get_c2s_bytes(sess) == 0);
-    EXPECT_TRUE(session_get_s2c_bytes(sess) == 74);
-    EXPECT_TRUE(session_get_c2s_packets(sess) == 0);
-    EXPECT_TRUE(session_get_s2c_packets(sess) == 1);
-    EXPECT_TRUE(session_get_create_time(sess) != 0);
-    EXPECT_TRUE(session_get_last_time(sess) != 0);
-    EXPECT_TRUE(session_get_create_time(sess) == session_get_last_time(sess));
-    EXPECT_TRUE(session_get0_cur_pkt(sess) == &pkt);
-    EXPECT_TRUE(session_get_cur_dir(sess) == SESSION_DIR_S2C);
-    EXPECT_TRUE((uint64_t)session_get0_ex_data(sess, tcp_builtin_ex) == TCP_SYNACK_RECVED);
-
-    // check session manager info
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_OPENING) == 1);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_CLOSING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_ACTIVE) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_OPENING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_CLOSING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_ACTIVE) == 0);
-
-    __session_dispatch(sess);
-    for (int i = 0; i < 4; i++)
-    {
-        timestamp_update();
-        __session_dispatch(session_manager_expire(mgr));
-        __session_dispatch(session_manager_evicte(mgr));
-        sleep(1);
-    }
-
-    // check sess mgr
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_OPENING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_CLOSING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_ACTIVE) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_OPENING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_CLOSING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_ACTIVE) == 0);
-
-    // destory
-    session_manager_destroy(mgr);
-}
-#endif
-
-/******************************************************************************
  * test case: INIT -> ACTIVE
  ******************************************************************************/
 
@@ -219,7 +91,7 @@ TEST(SESSION_MANAGER, INIT_TO_OPENING_BY_SYNACK)
 TEST(SESSION_MANAGER, INIT_TO_ACTIVE_BY_UDP_C2S)
 {
     char buffer[1024];
-    uint64_t max_session_num = 16;
+
     struct packet pkt;
     struct session *sess = NULL;
     struct session_manager *mgr = NULL;
@@ -227,21 +99,19 @@ TEST(SESSION_MANAGER, INIT_TO_ACTIVE_BY_UDP_C2S)
     timestamp_update();
     plugin_init();
 
-    mgr = session_manager_create(max_session_num);
+    mgr = session_manager_create(&config);
     EXPECT_TRUE(mgr != NULL);
-    session_manager_set_timeout_toclosing(mgr, 1000);
-    session_manager_set_timeout_toclosed(mgr, 2000);
 
     packet_parse(&pkt, (const char *)udp_pkt1_dns_req, sizeof(udp_pkt1_dns_req));
-    sess = session_manager_update(mgr, &pkt);
+    sess = session_manager_update_session(mgr, &pkt);
     EXPECT_TRUE(sess);
 
     // check session info
     EXPECT_TRUE(session_get_id(sess) == 0);
     memset(buffer, 0, sizeof(buffer));
-    tuple6_tostring(session_get0_tuple6(sess), buffer, sizeof(buffer));
+    tuple6_tostring(session_get0_key(sess), buffer, sizeof(buffer));
     EXPECT_STREQ(buffer, "192.168.38.105:61099 -> 121.14.154.93:53, proto: 17, domain: 0");
-    EXPECT_TRUE(session_get_tuple6_dir(sess) == SESSION_DIR_C2S);
+    EXPECT_TRUE(session_get_key_dir(sess) == SESSION_DIR_C2S);
     EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_ACTIVE);
     EXPECT_TRUE(session_get_type(sess) == SESSION_TYPE_UDP);
     EXPECT_TRUE(session_get_c2s_bytes(sess) == 74);
@@ -253,32 +123,32 @@ TEST(SESSION_MANAGER, INIT_TO_ACTIVE_BY_UDP_C2S)
     EXPECT_TRUE(session_get_create_time(sess) == session_get_last_time(sess));
     EXPECT_TRUE(session_get0_cur_pkt(sess) == &pkt);
     EXPECT_TRUE(session_get_cur_dir(sess) == SESSION_DIR_C2S);
-    EXPECT_TRUE((uint64_t)session_get0_ex_data(sess, udp_builtin_ex) == UDP_C2S_RECVED);
+    EXPECT_TRUE(session_get_udp_state(sess) == UDP_C2S_RECVED);
 
     // check session manager info
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_OPENING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_CLOSING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_ACTIVE) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_OPENING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_CLOSING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_ACTIVE) == 1);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_OPENING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_CLOSING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_ACTIVE) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_OPENING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_CLOSING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_ACTIVE) == 1);
 
     __session_dispatch(sess);
     for (int i = 0; i < 4; i++)
     {
         timestamp_update();
-        __session_dispatch(session_manager_expire(mgr));
-        __session_dispatch(session_manager_evicte(mgr));
+        __session_dispatch(session_manager_get_expired_session(mgr));
+        __session_dispatch(session_manager_get_evicted_session(mgr));
         sleep(1);
     }
 
     // check sess mgr
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_OPENING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_CLOSING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_ACTIVE) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_OPENING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_CLOSING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_ACTIVE) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_OPENING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_CLOSING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_ACTIVE) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_OPENING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_CLOSING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_ACTIVE) == 0);
 
     // destory
     session_manager_destroy(mgr);
@@ -295,7 +165,7 @@ TEST(SESSION_MANAGER, INIT_TO_ACTIVE_BY_UDP_C2S)
 TEST(SESSION_MANAGER, INIT_TO_ACTIVE_BY_UDP_S2C)
 {
     char buffer[1024];
-    uint64_t max_session_num = 16;
+
     struct packet pkt;
     struct session *sess = NULL;
     struct session_manager *mgr = NULL;
@@ -303,21 +173,19 @@ TEST(SESSION_MANAGER, INIT_TO_ACTIVE_BY_UDP_S2C)
     timestamp_update();
     plugin_init();
 
-    mgr = session_manager_create(max_session_num);
+    mgr = session_manager_create(&config);
     EXPECT_TRUE(mgr != NULL);
-    session_manager_set_timeout_toclosing(mgr, 1000);
-    session_manager_set_timeout_toclosed(mgr, 2000);
 
     packet_parse(&pkt, (const char *)udp_pkt2_dns_resp, sizeof(udp_pkt2_dns_resp));
-    sess = session_manager_update(mgr, &pkt);
+    sess = session_manager_update_session(mgr, &pkt);
     EXPECT_TRUE(sess);
 
     // check session info
     EXPECT_TRUE(session_get_id(sess) == 0);
     memset(buffer, 0, sizeof(buffer));
-    tuple6_tostring(session_get0_tuple6(sess), buffer, sizeof(buffer));
+    tuple6_tostring(session_get0_key(sess), buffer, sizeof(buffer));
     EXPECT_STREQ(buffer, "121.14.154.93:53 -> 192.168.38.105:61099, proto: 17, domain: 0");
-    EXPECT_TRUE(session_get_tuple6_dir(sess) == SESSION_DIR_S2C);
+    EXPECT_TRUE(session_get_key_dir(sess) == SESSION_DIR_S2C);
     EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_ACTIVE);
     EXPECT_TRUE(session_get_type(sess) == SESSION_TYPE_UDP);
     EXPECT_TRUE(session_get_c2s_bytes(sess) == 0);
@@ -329,32 +197,32 @@ TEST(SESSION_MANAGER, INIT_TO_ACTIVE_BY_UDP_S2C)
     EXPECT_TRUE(session_get_create_time(sess) == session_get_last_time(sess));
     EXPECT_TRUE(session_get0_cur_pkt(sess) == &pkt);
     EXPECT_TRUE(session_get_cur_dir(sess) == SESSION_DIR_S2C);
-    EXPECT_TRUE((uint64_t)session_get0_ex_data(sess, udp_builtin_ex) == UDP_S2C_RECVED);
+    EXPECT_TRUE(session_get_udp_state(sess) == UDP_S2C_RECVED);
 
     // check session manager info
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_OPENING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_CLOSING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_ACTIVE) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_OPENING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_CLOSING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_ACTIVE) == 1);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_OPENING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_CLOSING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_ACTIVE) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_OPENING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_CLOSING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_ACTIVE) == 1);
 
     __session_dispatch(sess);
     for (int i = 0; i < 4; i++)
     {
         timestamp_update();
-        __session_dispatch(session_manager_expire(mgr));
-        __session_dispatch(session_manager_evicte(mgr));
+        __session_dispatch(session_manager_get_expired_session(mgr));
+        __session_dispatch(session_manager_get_evicted_session(mgr));
         sleep(1);
     }
 
     // check sess mgr
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_OPENING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_CLOSING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_ACTIVE) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_OPENING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_CLOSING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_ACTIVE) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_OPENING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_CLOSING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_ACTIVE) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_OPENING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_CLOSING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_ACTIVE) == 0);
 
     // destory
     session_manager_destroy(mgr);
@@ -378,7 +246,7 @@ TEST(SESSION_MANAGER, INIT_TO_ACTIVE_BY_UDP_S2C)
 TEST(SESSION_MANAGER, OPENING_TO_ACTIVE_BY_SYN_AND_C2S_PAYLOAD)
 {
     char buffer[1024];
-    uint64_t max_session_num = 16;
+
     struct packet pkt;
     struct session *sess = NULL;
     struct session_manager *mgr = NULL;
@@ -386,25 +254,23 @@ TEST(SESSION_MANAGER, OPENING_TO_ACTIVE_BY_SYN_AND_C2S_PAYLOAD)
     timestamp_update();
     plugin_init();
 
-    mgr = session_manager_create(max_session_num);
+    mgr = session_manager_create(&config);
     EXPECT_TRUE(mgr != NULL);
-    session_manager_set_timeout_toclosing(mgr, 1000);
-    session_manager_set_timeout_toclosed(mgr, 2000);
 
     /**************************************************************************
      * syn packet
      **************************************************************************/
 
     packet_parse(&pkt, (const char *)tcp_pkt1_c2s_syn, sizeof(tcp_pkt1_c2s_syn));
-    sess = session_manager_update(mgr, &pkt);
+    sess = session_manager_update_session(mgr, &pkt);
     EXPECT_TRUE(sess);
 
     // check session info
     EXPECT_TRUE(session_get_id(sess) == 0);
     memset(buffer, 0, sizeof(buffer));
-    tuple6_tostring(session_get0_tuple6(sess), buffer, sizeof(buffer));
+    tuple6_tostring(session_get0_key(sess), buffer, sizeof(buffer));
     EXPECT_STREQ(buffer, "192.168.38.105:60111 -> 93.184.216.34:80, proto: 6, domain: 0");
-    EXPECT_TRUE(session_get_tuple6_dir(sess) == SESSION_DIR_C2S);
+    EXPECT_TRUE(session_get_key_dir(sess) == SESSION_DIR_C2S);
     EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_OPENING);
     EXPECT_TRUE(session_get_type(sess) == SESSION_TYPE_TCP);
     EXPECT_TRUE(session_get_c2s_bytes(sess) == 78);
@@ -416,15 +282,15 @@ TEST(SESSION_MANAGER, OPENING_TO_ACTIVE_BY_SYN_AND_C2S_PAYLOAD)
     EXPECT_TRUE(session_get_create_time(sess) == session_get_last_time(sess));
     EXPECT_TRUE(session_get0_cur_pkt(sess) == &pkt);
     EXPECT_TRUE(session_get_cur_dir(sess) == SESSION_DIR_C2S);
-    EXPECT_TRUE((uint64_t)session_get0_ex_data(sess, tcp_builtin_ex) == TCP_SYN_RECVED);
+    EXPECT_TRUE(session_get_tcp_state(sess) == TCP_SYN_RECVED);
 
     // check session manager info
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_OPENING) == 1);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_CLOSING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_ACTIVE) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_OPENING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_CLOSING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_ACTIVE) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_OPENING) == 1);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_CLOSING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_ACTIVE) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_OPENING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_CLOSING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_ACTIVE) == 0);
 
     printf("\n===> Atfer SYN Packet <=== \n\n");
     __session_dispatch(sess);
@@ -434,15 +300,18 @@ TEST(SESSION_MANAGER, OPENING_TO_ACTIVE_BY_SYN_AND_C2S_PAYLOAD)
      **************************************************************************/
 
     packet_parse(&pkt, (const char *)tcp_pkt4_c2s_http_req, sizeof(tcp_pkt4_c2s_http_req));
-    sess = session_manager_update(mgr, &pkt);
+    sess = session_manager_update_session(mgr, &pkt);
+
+    session_manager_print_status(mgr);
+
     EXPECT_TRUE(sess);
 
     // check session info
     EXPECT_TRUE(session_get_id(sess) == 0);
     memset(buffer, 0, sizeof(buffer));
-    tuple6_tostring(session_get0_tuple6(sess), buffer, sizeof(buffer));
+    tuple6_tostring(session_get0_key(sess), buffer, sizeof(buffer));
     EXPECT_STREQ(buffer, "192.168.38.105:60111 -> 93.184.216.34:80, proto: 6, domain: 0");
-    EXPECT_TRUE(session_get_tuple6_dir(sess) == SESSION_DIR_C2S);
+    EXPECT_TRUE(session_get_key_dir(sess) == SESSION_DIR_C2S);
     EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_ACTIVE);
     EXPECT_TRUE(session_get_type(sess) == SESSION_TYPE_TCP);
     EXPECT_TRUE(session_get_c2s_bytes(sess) == 78 + 145);
@@ -454,15 +323,15 @@ TEST(SESSION_MANAGER, OPENING_TO_ACTIVE_BY_SYN_AND_C2S_PAYLOAD)
     EXPECT_TRUE(session_get_create_time(sess) == session_get_last_time(sess));
     EXPECT_TRUE(session_get0_cur_pkt(sess) == &pkt);
     EXPECT_TRUE(session_get_cur_dir(sess) == SESSION_DIR_C2S);
-    EXPECT_TRUE((uint64_t)session_get0_ex_data(sess, tcp_builtin_ex) == (TCP_SYN_RECVED | TCP_C2S_DATA_RECVED));
+    EXPECT_TRUE(session_get_tcp_state(sess) == (TCP_SYN_RECVED | TCP_C2S_DATA_RECVED));
 
     // check session manager info
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_OPENING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_CLOSING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_ACTIVE) == 1);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_OPENING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_CLOSING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_ACTIVE) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_OPENING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_CLOSING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_ACTIVE) == 1);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_OPENING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_CLOSING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_ACTIVE) == 0);
 
     printf("\n===> Atfer C2S Payload Packet <=== \n\n");
     __session_dispatch(sess);
@@ -475,18 +344,18 @@ TEST(SESSION_MANAGER, OPENING_TO_ACTIVE_BY_SYN_AND_C2S_PAYLOAD)
     for (int i = 0; i < 4; i++)
     {
         timestamp_update();
-        __session_dispatch(session_manager_expire(mgr));
-        __session_dispatch(session_manager_evicte(mgr));
+        __session_dispatch(session_manager_get_expired_session(mgr));
+        __session_dispatch(session_manager_get_evicted_session(mgr));
         sleep(1);
     }
 
     // check sess mgr
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_OPENING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_CLOSING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_ACTIVE) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_OPENING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_CLOSING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_ACTIVE) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_OPENING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_CLOSING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_ACTIVE) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_OPENING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_CLOSING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_ACTIVE) == 0);
 
     // destory
     session_manager_destroy(mgr);
@@ -506,7 +375,7 @@ TEST(SESSION_MANAGER, OPENING_TO_ACTIVE_BY_SYN_AND_C2S_PAYLOAD)
 TEST(SESSION_MANAGER, OPENING_TO_ACTIVE_BY_SYN_AND_S2C_PAYLOAD)
 {
     char buffer[1024];
-    uint64_t max_session_num = 16;
+
     struct packet pkt;
     struct session *sess = NULL;
     struct session_manager *mgr = NULL;
@@ -514,25 +383,23 @@ TEST(SESSION_MANAGER, OPENING_TO_ACTIVE_BY_SYN_AND_S2C_PAYLOAD)
     timestamp_update();
     plugin_init();
 
-    mgr = session_manager_create(max_session_num);
+    mgr = session_manager_create(&config);
     EXPECT_TRUE(mgr != NULL);
-    session_manager_set_timeout_toclosing(mgr, 1000);
-    session_manager_set_timeout_toclosed(mgr, 2000);
 
     /**************************************************************************
      * syn packet
      **************************************************************************/
 
     packet_parse(&pkt, (const char *)tcp_pkt1_c2s_syn, sizeof(tcp_pkt1_c2s_syn));
-    sess = session_manager_update(mgr, &pkt);
+    sess = session_manager_update_session(mgr, &pkt);
     EXPECT_TRUE(sess);
 
     // check session info
     EXPECT_TRUE(session_get_id(sess) == 0);
     memset(buffer, 0, sizeof(buffer));
-    tuple6_tostring(session_get0_tuple6(sess), buffer, sizeof(buffer));
+    tuple6_tostring(session_get0_key(sess), buffer, sizeof(buffer));
     EXPECT_STREQ(buffer, "192.168.38.105:60111 -> 93.184.216.34:80, proto: 6, domain: 0");
-    EXPECT_TRUE(session_get_tuple6_dir(sess) == SESSION_DIR_C2S);
+    EXPECT_TRUE(session_get_key_dir(sess) == SESSION_DIR_C2S);
     EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_OPENING);
     EXPECT_TRUE(session_get_type(sess) == SESSION_TYPE_TCP);
     EXPECT_TRUE(session_get_c2s_bytes(sess) == 78);
@@ -544,15 +411,15 @@ TEST(SESSION_MANAGER, OPENING_TO_ACTIVE_BY_SYN_AND_S2C_PAYLOAD)
     EXPECT_TRUE(session_get_create_time(sess) == session_get_last_time(sess));
     EXPECT_TRUE(session_get0_cur_pkt(sess) == &pkt);
     EXPECT_TRUE(session_get_cur_dir(sess) == SESSION_DIR_C2S);
-    EXPECT_TRUE((uint64_t)session_get0_ex_data(sess, tcp_builtin_ex) == TCP_SYN_RECVED);
+    EXPECT_TRUE(session_get_tcp_state(sess) == TCP_SYN_RECVED);
 
     // check session manager info
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_OPENING) == 1);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_CLOSING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_ACTIVE) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_OPENING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_CLOSING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_ACTIVE) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_OPENING) == 1);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_CLOSING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_ACTIVE) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_OPENING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_CLOSING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_ACTIVE) == 0);
 
     printf("\n===> Atfer SYN Packet <=== \n\n");
     __session_dispatch(sess);
@@ -562,15 +429,15 @@ TEST(SESSION_MANAGER, OPENING_TO_ACTIVE_BY_SYN_AND_S2C_PAYLOAD)
      **************************************************************************/
 
     packet_parse(&pkt, (const char *)tcp_pkt6_s2c_http_resq_1, sizeof(tcp_pkt6_s2c_http_resq_1));
-    sess = session_manager_update(mgr, &pkt);
+    sess = session_manager_update_session(mgr, &pkt);
     EXPECT_TRUE(sess);
 
     // check session info
     EXPECT_TRUE(session_get_id(sess) == 0);
     memset(buffer, 0, sizeof(buffer));
-    tuple6_tostring(session_get0_tuple6(sess), buffer, sizeof(buffer));
+    tuple6_tostring(session_get0_key(sess), buffer, sizeof(buffer));
     EXPECT_STREQ(buffer, "192.168.38.105:60111 -> 93.184.216.34:80, proto: 6, domain: 0");
-    EXPECT_TRUE(session_get_tuple6_dir(sess) == SESSION_DIR_C2S);
+    EXPECT_TRUE(session_get_key_dir(sess) == SESSION_DIR_C2S);
     EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_ACTIVE);
     EXPECT_TRUE(session_get_type(sess) == SESSION_TYPE_TCP);
     EXPECT_TRUE(session_get_c2s_bytes(sess) == 78);
@@ -582,15 +449,15 @@ TEST(SESSION_MANAGER, OPENING_TO_ACTIVE_BY_SYN_AND_S2C_PAYLOAD)
     EXPECT_TRUE(session_get_create_time(sess) == session_get_last_time(sess));
     EXPECT_TRUE(session_get0_cur_pkt(sess) == &pkt);
     EXPECT_TRUE(session_get_cur_dir(sess) == SESSION_DIR_S2C);
-    EXPECT_TRUE((uint64_t)session_get0_ex_data(sess, tcp_builtin_ex) == (TCP_SYN_RECVED | TCP_S2C_DATA_RECVED));
+    EXPECT_TRUE(session_get_tcp_state(sess) == (TCP_SYN_RECVED | TCP_S2C_DATA_RECVED));
 
     // check session manager info
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_OPENING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_CLOSING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_ACTIVE) == 1);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_OPENING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_CLOSING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_ACTIVE) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_OPENING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_CLOSING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_ACTIVE) == 1);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_OPENING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_CLOSING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_ACTIVE) == 0);
 
     printf("\n===> Atfer C2S Payload Packet <=== \n\n");
     __session_dispatch(sess);
@@ -603,17 +470,17 @@ TEST(SESSION_MANAGER, OPENING_TO_ACTIVE_BY_SYN_AND_S2C_PAYLOAD)
     for (int i = 0; i < 4; i++)
     {
         timestamp_update();
-        __session_dispatch(session_manager_expire(mgr));
-        __session_dispatch(session_manager_evicte(mgr));
+        __session_dispatch(session_manager_get_expired_session(mgr));
+        __session_dispatch(session_manager_get_evicted_session(mgr));
         sleep(1);
     }
     // check sess mgr
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_OPENING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_CLOSING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_ACTIVE) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_OPENING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_CLOSING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_ACTIVE) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_OPENING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_CLOSING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_ACTIVE) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_OPENING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_CLOSING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_ACTIVE) == 0);
 
     // destory
     session_manager_destroy(mgr);
@@ -632,7 +499,7 @@ TEST(SESSION_MANAGER, OPENING_TO_ACTIVE_BY_SYN_AND_S2C_PAYLOAD)
 TEST(SESSION_MANAGER, OPENING_TO_ACTIVE_BY_SYNACK_AND_C2S_PAYLOAD)
 {
     char buffer[1024];
-    uint64_t max_session_num = 16;
+
     struct packet pkt;
     struct session *sess = NULL;
     struct session_manager *mgr = NULL;
@@ -640,25 +507,23 @@ TEST(SESSION_MANAGER, OPENING_TO_ACTIVE_BY_SYNACK_AND_C2S_PAYLOAD)
     timestamp_update();
     plugin_init();
 
-    mgr = session_manager_create(max_session_num);
+    mgr = session_manager_create(&config);
     EXPECT_TRUE(mgr != NULL);
-    session_manager_set_timeout_toclosing(mgr, 1000);
-    session_manager_set_timeout_toclosed(mgr, 2000);
 
     /**************************************************************************
      * synack packet
      **************************************************************************/
 
     packet_parse(&pkt, (const char *)tcp_pkt2_s2c_syn_ack, sizeof(tcp_pkt2_s2c_syn_ack));
-    sess = session_manager_update(mgr, &pkt);
+    sess = session_manager_update_session(mgr, &pkt);
     EXPECT_TRUE(sess);
 
     // check session info
     EXPECT_TRUE(session_get_id(sess) == 0);
     memset(buffer, 0, sizeof(buffer));
-    tuple6_tostring(session_get0_tuple6(sess), buffer, sizeof(buffer));
+    tuple6_tostring(session_get0_key(sess), buffer, sizeof(buffer));
     EXPECT_STREQ(buffer, "93.184.216.34:80 -> 192.168.38.105:60111, proto: 6, domain: 0");
-    EXPECT_TRUE(session_get_tuple6_dir(sess) == SESSION_DIR_S2C);
+    EXPECT_TRUE(session_get_key_dir(sess) == SESSION_DIR_S2C);
     EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_OPENING);
     EXPECT_TRUE(session_get_type(sess) == SESSION_TYPE_TCP);
     EXPECT_TRUE(session_get_c2s_bytes(sess) == 0);
@@ -670,15 +535,15 @@ TEST(SESSION_MANAGER, OPENING_TO_ACTIVE_BY_SYNACK_AND_C2S_PAYLOAD)
     EXPECT_TRUE(session_get_create_time(sess) == session_get_last_time(sess));
     EXPECT_TRUE(session_get0_cur_pkt(sess) == &pkt);
     EXPECT_TRUE(session_get_cur_dir(sess) == SESSION_DIR_S2C);
-    EXPECT_TRUE((uint64_t)session_get0_ex_data(sess, tcp_builtin_ex) == TCP_SYNACK_RECVED);
+    EXPECT_TRUE(session_get_tcp_state(sess) == TCP_SYNACK_RECVED);
 
     // check session manager info
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_OPENING) == 1);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_CLOSING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_ACTIVE) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_OPENING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_CLOSING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_ACTIVE) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_OPENING) == 1);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_CLOSING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_ACTIVE) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_OPENING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_CLOSING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_ACTIVE) == 0);
 
     printf("\n===> Atfer SYNACK Packet <=== \n\n");
     __session_dispatch(sess);
@@ -688,15 +553,15 @@ TEST(SESSION_MANAGER, OPENING_TO_ACTIVE_BY_SYNACK_AND_C2S_PAYLOAD)
      **************************************************************************/
 
     packet_parse(&pkt, (const char *)tcp_pkt4_c2s_http_req, sizeof(tcp_pkt4_c2s_http_req));
-    sess = session_manager_update(mgr, &pkt);
+    sess = session_manager_update_session(mgr, &pkt);
     EXPECT_TRUE(sess);
 
     // check session info
     EXPECT_TRUE(session_get_id(sess) == 0);
     memset(buffer, 0, sizeof(buffer));
-    tuple6_tostring(session_get0_tuple6(sess), buffer, sizeof(buffer));
+    tuple6_tostring(session_get0_key(sess), buffer, sizeof(buffer));
     EXPECT_STREQ(buffer, "93.184.216.34:80 -> 192.168.38.105:60111, proto: 6, domain: 0");
-    EXPECT_TRUE(session_get_tuple6_dir(sess) == SESSION_DIR_S2C);
+    EXPECT_TRUE(session_get_key_dir(sess) == SESSION_DIR_S2C);
     EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_ACTIVE);
     EXPECT_TRUE(session_get_type(sess) == SESSION_TYPE_TCP);
     EXPECT_TRUE(session_get_c2s_bytes(sess) == 145);
@@ -708,15 +573,15 @@ TEST(SESSION_MANAGER, OPENING_TO_ACTIVE_BY_SYNACK_AND_C2S_PAYLOAD)
     EXPECT_TRUE(session_get_create_time(sess) == session_get_last_time(sess));
     EXPECT_TRUE(session_get0_cur_pkt(sess) == &pkt);
     EXPECT_TRUE(session_get_cur_dir(sess) == SESSION_DIR_C2S);
-    EXPECT_TRUE((uint64_t)session_get0_ex_data(sess, tcp_builtin_ex) == (TCP_SYNACK_RECVED | TCP_C2S_DATA_RECVED));
+    EXPECT_TRUE(session_get_tcp_state(sess) == (TCP_SYNACK_RECVED | TCP_C2S_DATA_RECVED));
 
     // check session manager info
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_OPENING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_CLOSING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_ACTIVE) == 1);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_OPENING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_CLOSING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_ACTIVE) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_OPENING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_CLOSING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_ACTIVE) == 1);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_OPENING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_CLOSING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_ACTIVE) == 0);
 
     printf("\n===> Atfer C2S Payload Packet <=== \n\n");
     __session_dispatch(sess);
@@ -729,18 +594,18 @@ TEST(SESSION_MANAGER, OPENING_TO_ACTIVE_BY_SYNACK_AND_C2S_PAYLOAD)
     for (int i = 0; i < 4; i++)
     {
         timestamp_update();
-        __session_dispatch(session_manager_expire(mgr));
-        __session_dispatch(session_manager_evicte(mgr));
+        __session_dispatch(session_manager_get_expired_session(mgr));
+        __session_dispatch(session_manager_get_evicted_session(mgr));
         sleep(1);
     }
 
     // check sess mgr
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_OPENING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_CLOSING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_ACTIVE) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_OPENING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_CLOSING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_ACTIVE) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_OPENING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_CLOSING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_ACTIVE) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_OPENING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_CLOSING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_ACTIVE) == 0);
 
     // destory
     session_manager_destroy(mgr);
@@ -759,7 +624,7 @@ TEST(SESSION_MANAGER, OPENING_TO_ACTIVE_BY_SYNACK_AND_C2S_PAYLOAD)
 TEST(SESSION_MANAGER, OPENING_TO_ACTIVE_BY_SYNACK_AND_S2C_PAYLOAD)
 {
     char buffer[1024];
-    uint64_t max_session_num = 16;
+
     struct packet pkt;
     struct session *sess = NULL;
     struct session_manager *mgr = NULL;
@@ -767,25 +632,23 @@ TEST(SESSION_MANAGER, OPENING_TO_ACTIVE_BY_SYNACK_AND_S2C_PAYLOAD)
     timestamp_update();
     plugin_init();
 
-    mgr = session_manager_create(max_session_num);
+    mgr = session_manager_create(&config);
     EXPECT_TRUE(mgr != NULL);
-    session_manager_set_timeout_toclosing(mgr, 1000);
-    session_manager_set_timeout_toclosed(mgr, 2000);
 
     /**************************************************************************
      * synack packet
      **************************************************************************/
 
     packet_parse(&pkt, (const char *)tcp_pkt2_s2c_syn_ack, sizeof(tcp_pkt2_s2c_syn_ack));
-    sess = session_manager_update(mgr, &pkt);
+    sess = session_manager_update_session(mgr, &pkt);
     EXPECT_TRUE(sess);
 
     // check session info
     EXPECT_TRUE(session_get_id(sess) == 0);
     memset(buffer, 0, sizeof(buffer));
-    tuple6_tostring(session_get0_tuple6(sess), buffer, sizeof(buffer));
+    tuple6_tostring(session_get0_key(sess), buffer, sizeof(buffer));
     EXPECT_STREQ(buffer, "93.184.216.34:80 -> 192.168.38.105:60111, proto: 6, domain: 0");
-    EXPECT_TRUE(session_get_tuple6_dir(sess) == SESSION_DIR_S2C);
+    EXPECT_TRUE(session_get_key_dir(sess) == SESSION_DIR_S2C);
     EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_OPENING);
     EXPECT_TRUE(session_get_type(sess) == SESSION_TYPE_TCP);
     EXPECT_TRUE(session_get_c2s_bytes(sess) == 0);
@@ -797,15 +660,15 @@ TEST(SESSION_MANAGER, OPENING_TO_ACTIVE_BY_SYNACK_AND_S2C_PAYLOAD)
     EXPECT_TRUE(session_get_create_time(sess) == session_get_last_time(sess));
     EXPECT_TRUE(session_get0_cur_pkt(sess) == &pkt);
     EXPECT_TRUE(session_get_cur_dir(sess) == SESSION_DIR_S2C);
-    EXPECT_TRUE((uint64_t)session_get0_ex_data(sess, tcp_builtin_ex) == TCP_SYNACK_RECVED);
+    EXPECT_TRUE(session_get_tcp_state(sess) == TCP_SYNACK_RECVED);
 
     // check session manager info
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_OPENING) == 1);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_CLOSING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_ACTIVE) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_OPENING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_CLOSING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_ACTIVE) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_OPENING) == 1);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_CLOSING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_ACTIVE) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_OPENING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_CLOSING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_ACTIVE) == 0);
 
     printf("\n===> Atfer SYNACK Packet <=== \n\n");
     __session_dispatch(sess);
@@ -815,15 +678,15 @@ TEST(SESSION_MANAGER, OPENING_TO_ACTIVE_BY_SYNACK_AND_S2C_PAYLOAD)
      **************************************************************************/
 
     packet_parse(&pkt, (const char *)tcp_pkt6_s2c_http_resq_1, sizeof(tcp_pkt6_s2c_http_resq_1));
-    sess = session_manager_update(mgr, &pkt);
+    sess = session_manager_update_session(mgr, &pkt);
     EXPECT_TRUE(sess);
 
     // check session info
     EXPECT_TRUE(session_get_id(sess) == 0);
     memset(buffer, 0, sizeof(buffer));
-    tuple6_tostring(session_get0_tuple6(sess), buffer, sizeof(buffer));
+    tuple6_tostring(session_get0_key(sess), buffer, sizeof(buffer));
     EXPECT_STREQ(buffer, "93.184.216.34:80 -> 192.168.38.105:60111, proto: 6, domain: 0");
-    EXPECT_TRUE(session_get_tuple6_dir(sess) == SESSION_DIR_S2C);
+    EXPECT_TRUE(session_get_key_dir(sess) == SESSION_DIR_S2C);
     EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_ACTIVE);
     EXPECT_TRUE(session_get_type(sess) == SESSION_TYPE_TCP);
     EXPECT_TRUE(session_get_c2s_bytes(sess) == 0);
@@ -835,15 +698,15 @@ TEST(SESSION_MANAGER, OPENING_TO_ACTIVE_BY_SYNACK_AND_S2C_PAYLOAD)
     EXPECT_TRUE(session_get_create_time(sess) == session_get_last_time(sess));
     EXPECT_TRUE(session_get0_cur_pkt(sess) == &pkt);
     EXPECT_TRUE(session_get_cur_dir(sess) == SESSION_DIR_S2C);
-    EXPECT_TRUE((uint64_t)session_get0_ex_data(sess, tcp_builtin_ex) == (TCP_SYNACK_RECVED | TCP_S2C_DATA_RECVED));
+    EXPECT_TRUE(session_get_tcp_state(sess) == (TCP_SYNACK_RECVED | TCP_S2C_DATA_RECVED));
 
     // check session manager info
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_OPENING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_CLOSING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_ACTIVE) == 1);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_OPENING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_CLOSING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_ACTIVE) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_OPENING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_CLOSING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_ACTIVE) == 1);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_OPENING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_CLOSING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_ACTIVE) == 0);
 
     printf("\n===> Atfer S2C Payload Packet <=== \n\n");
     __session_dispatch(sess);
@@ -856,18 +719,18 @@ TEST(SESSION_MANAGER, OPENING_TO_ACTIVE_BY_SYNACK_AND_S2C_PAYLOAD)
     for (int i = 0; i < 4; i++)
     {
         timestamp_update();
-        __session_dispatch(session_manager_expire(mgr));
-        __session_dispatch(session_manager_evicte(mgr));
+        __session_dispatch(session_manager_get_expired_session(mgr));
+        __session_dispatch(session_manager_get_evicted_session(mgr));
         sleep(1);
     }
 
     // check sess mgr
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_OPENING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_CLOSING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_ACTIVE) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_OPENING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_CLOSING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_ACTIVE) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_OPENING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_CLOSING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_ACTIVE) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_OPENING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_CLOSING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_ACTIVE) == 0);
 
     // destory
     session_manager_destroy(mgr);
@@ -891,7 +754,7 @@ TEST(SESSION_MANAGER, OPENING_TO_ACTIVE_BY_SYNACK_AND_S2C_PAYLOAD)
 TEST(SESSION_MANAGER, OPENING_TO_ACTIVE_BY_SYN_AND_SYNACK_AND_ACK_AND_C2S_PAYLOAD)
 {
     char buffer[1024];
-    uint64_t max_session_num = 16;
+
     struct packet pkt;
     struct session *sess = NULL;
     struct session_manager *mgr = NULL;
@@ -899,25 +762,23 @@ TEST(SESSION_MANAGER, OPENING_TO_ACTIVE_BY_SYN_AND_SYNACK_AND_ACK_AND_C2S_PAYLOA
     timestamp_update();
     plugin_init();
 
-    mgr = session_manager_create(max_session_num);
+    mgr = session_manager_create(&config);
     EXPECT_TRUE(mgr != NULL);
-    session_manager_set_timeout_toclosing(mgr, 1000);
-    session_manager_set_timeout_toclosed(mgr, 2000);
 
     /**************************************************************************
      * syn packet
      **************************************************************************/
 
     packet_parse(&pkt, (const char *)tcp_pkt1_c2s_syn, sizeof(tcp_pkt1_c2s_syn));
-    sess = session_manager_update(mgr, &pkt);
+    sess = session_manager_update_session(mgr, &pkt);
     EXPECT_TRUE(sess);
 
     // check session info
     EXPECT_TRUE(session_get_id(sess) == 0);
     memset(buffer, 0, sizeof(buffer));
-    tuple6_tostring(session_get0_tuple6(sess), buffer, sizeof(buffer));
+    tuple6_tostring(session_get0_key(sess), buffer, sizeof(buffer));
     EXPECT_STREQ(buffer, "192.168.38.105:60111 -> 93.184.216.34:80, proto: 6, domain: 0");
-    EXPECT_TRUE(session_get_tuple6_dir(sess) == SESSION_DIR_C2S);
+    EXPECT_TRUE(session_get_key_dir(sess) == SESSION_DIR_C2S);
     EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_OPENING);
     EXPECT_TRUE(session_get_type(sess) == SESSION_TYPE_TCP);
     EXPECT_TRUE(session_get_c2s_bytes(sess) == 78);
@@ -929,15 +790,15 @@ TEST(SESSION_MANAGER, OPENING_TO_ACTIVE_BY_SYN_AND_SYNACK_AND_ACK_AND_C2S_PAYLOA
     EXPECT_TRUE(session_get_create_time(sess) == session_get_last_time(sess));
     EXPECT_TRUE(session_get0_cur_pkt(sess) == &pkt);
     EXPECT_TRUE(session_get_cur_dir(sess) == SESSION_DIR_C2S);
-    EXPECT_TRUE((uint64_t)session_get0_ex_data(sess, tcp_builtin_ex) == TCP_SYN_RECVED);
+    EXPECT_TRUE(session_get_tcp_state(sess) == TCP_SYN_RECVED);
 
     // check session manager info
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_OPENING) == 1);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_CLOSING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_ACTIVE) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_OPENING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_CLOSING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_ACTIVE) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_OPENING) == 1);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_CLOSING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_ACTIVE) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_OPENING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_CLOSING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_ACTIVE) == 0);
 
     printf("\n===> Atfer SYN Packet <=== \n\n");
     __session_dispatch(sess);
@@ -947,15 +808,15 @@ TEST(SESSION_MANAGER, OPENING_TO_ACTIVE_BY_SYN_AND_SYNACK_AND_ACK_AND_C2S_PAYLOA
      **************************************************************************/
 
     packet_parse(&pkt, (const char *)tcp_pkt2_s2c_syn_ack, sizeof(tcp_pkt2_s2c_syn_ack));
-    sess = session_manager_update(mgr, &pkt);
+    sess = session_manager_update_session(mgr, &pkt);
     EXPECT_TRUE(sess);
 
     // check session info
     EXPECT_TRUE(session_get_id(sess) == 0);
     memset(buffer, 0, sizeof(buffer));
-    tuple6_tostring(session_get0_tuple6(sess), buffer, sizeof(buffer));
+    tuple6_tostring(session_get0_key(sess), buffer, sizeof(buffer));
     EXPECT_STREQ(buffer, "192.168.38.105:60111 -> 93.184.216.34:80, proto: 6, domain: 0");
-    EXPECT_TRUE(session_get_tuple6_dir(sess) == SESSION_DIR_C2S);
+    EXPECT_TRUE(session_get_key_dir(sess) == SESSION_DIR_C2S);
     EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_OPENING);
     EXPECT_TRUE(session_get_type(sess) == SESSION_TYPE_TCP);
     EXPECT_TRUE(session_get_c2s_bytes(sess) == 78);
@@ -967,15 +828,15 @@ TEST(SESSION_MANAGER, OPENING_TO_ACTIVE_BY_SYN_AND_SYNACK_AND_ACK_AND_C2S_PAYLOA
     EXPECT_TRUE(session_get_create_time(sess) == session_get_last_time(sess));
     EXPECT_TRUE(session_get0_cur_pkt(sess) == &pkt);
     EXPECT_TRUE(session_get_cur_dir(sess) == SESSION_DIR_S2C);
-    EXPECT_TRUE((uint64_t)session_get0_ex_data(sess, tcp_builtin_ex) == (TCP_SYN_RECVED | TCP_SYNACK_RECVED));
+    EXPECT_TRUE(session_get_tcp_state(sess) == (TCP_SYN_RECVED | TCP_SYNACK_RECVED));
 
     // check session manager info
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_OPENING) == 1);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_CLOSING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_ACTIVE) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_OPENING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_CLOSING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_ACTIVE) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_OPENING) == 1);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_CLOSING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_ACTIVE) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_OPENING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_CLOSING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_ACTIVE) == 0);
 
     printf("\n===> Atfer SYNACK Packet <=== \n\n");
     __session_dispatch(sess);
@@ -985,15 +846,15 @@ TEST(SESSION_MANAGER, OPENING_TO_ACTIVE_BY_SYN_AND_SYNACK_AND_ACK_AND_C2S_PAYLOA
      **************************************************************************/
 
     packet_parse(&pkt, (const char *)tcp_pkt3_c2s_ack, sizeof(tcp_pkt3_c2s_ack));
-    sess = session_manager_update(mgr, &pkt);
+    sess = session_manager_update_session(mgr, &pkt);
     EXPECT_TRUE(sess);
 
     // check session info
     EXPECT_TRUE(session_get_id(sess) == 0);
     memset(buffer, 0, sizeof(buffer));
-    tuple6_tostring(session_get0_tuple6(sess), buffer, sizeof(buffer));
+    tuple6_tostring(session_get0_key(sess), buffer, sizeof(buffer));
     EXPECT_STREQ(buffer, "192.168.38.105:60111 -> 93.184.216.34:80, proto: 6, domain: 0");
-    EXPECT_TRUE(session_get_tuple6_dir(sess) == SESSION_DIR_C2S);
+    EXPECT_TRUE(session_get_key_dir(sess) == SESSION_DIR_C2S);
     EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_OPENING);
     EXPECT_TRUE(session_get_type(sess) == SESSION_TYPE_TCP);
     EXPECT_TRUE(session_get_c2s_bytes(sess) == 78 + 66);
@@ -1005,15 +866,15 @@ TEST(SESSION_MANAGER, OPENING_TO_ACTIVE_BY_SYN_AND_SYNACK_AND_ACK_AND_C2S_PAYLOA
     EXPECT_TRUE(session_get_create_time(sess) == session_get_last_time(sess));
     EXPECT_TRUE(session_get0_cur_pkt(sess) == &pkt);
     EXPECT_TRUE(session_get_cur_dir(sess) == SESSION_DIR_C2S);
-    EXPECT_TRUE((uint64_t)session_get0_ex_data(sess, tcp_builtin_ex) == (TCP_SYN_RECVED | TCP_SYNACK_RECVED));
+    EXPECT_TRUE(session_get_tcp_state(sess) == (TCP_SYN_RECVED | TCP_SYNACK_RECVED));
 
     // check session manager info
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_OPENING) == 1);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_CLOSING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_ACTIVE) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_OPENING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_CLOSING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_ACTIVE) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_OPENING) == 1);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_CLOSING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_ACTIVE) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_OPENING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_CLOSING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_ACTIVE) == 0);
 
     printf("\n===> Atfer ACK Packet <=== \n\n");
     __session_dispatch(sess);
@@ -1023,15 +884,15 @@ TEST(SESSION_MANAGER, OPENING_TO_ACTIVE_BY_SYN_AND_SYNACK_AND_ACK_AND_C2S_PAYLOA
      **************************************************************************/
 
     packet_parse(&pkt, (const char *)tcp_pkt4_c2s_http_req, sizeof(tcp_pkt4_c2s_http_req));
-    sess = session_manager_update(mgr, &pkt);
+    sess = session_manager_update_session(mgr, &pkt);
     EXPECT_TRUE(sess);
 
     // check session info
     EXPECT_TRUE(session_get_id(sess) == 0);
     memset(buffer, 0, sizeof(buffer));
-    tuple6_tostring(session_get0_tuple6(sess), buffer, sizeof(buffer));
+    tuple6_tostring(session_get0_key(sess), buffer, sizeof(buffer));
     EXPECT_STREQ(buffer, "192.168.38.105:60111 -> 93.184.216.34:80, proto: 6, domain: 0");
-    EXPECT_TRUE(session_get_tuple6_dir(sess) == SESSION_DIR_C2S);
+    EXPECT_TRUE(session_get_key_dir(sess) == SESSION_DIR_C2S);
     EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_ACTIVE);
     EXPECT_TRUE(session_get_type(sess) == SESSION_TYPE_TCP);
     EXPECT_TRUE(session_get_c2s_bytes(sess) == 78 + 66 + 145);
@@ -1043,15 +904,15 @@ TEST(SESSION_MANAGER, OPENING_TO_ACTIVE_BY_SYN_AND_SYNACK_AND_ACK_AND_C2S_PAYLOA
     EXPECT_TRUE(session_get_create_time(sess) == session_get_last_time(sess));
     EXPECT_TRUE(session_get0_cur_pkt(sess) == &pkt);
     EXPECT_TRUE(session_get_cur_dir(sess) == SESSION_DIR_C2S);
-    EXPECT_TRUE((uint64_t)session_get0_ex_data(sess, tcp_builtin_ex) == (TCP_SYN_RECVED | TCP_SYNACK_RECVED | TCP_C2S_DATA_RECVED));
+    EXPECT_TRUE(session_get_tcp_state(sess) == (TCP_SYN_RECVED | TCP_SYNACK_RECVED | TCP_C2S_DATA_RECVED));
 
     // check session manager info
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_OPENING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_CLOSING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_ACTIVE) == 1);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_OPENING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_CLOSING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_ACTIVE) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_OPENING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_CLOSING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_ACTIVE) == 1);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_OPENING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_CLOSING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_ACTIVE) == 0);
 
     printf("\n===> Atfer C2S TCP Payload Packet <=== \n\n");
     __session_dispatch(sess);
@@ -1064,17 +925,17 @@ TEST(SESSION_MANAGER, OPENING_TO_ACTIVE_BY_SYN_AND_SYNACK_AND_ACK_AND_C2S_PAYLOA
     for (int i = 0; i < 4; i++)
     {
         timestamp_update();
-        __session_dispatch(session_manager_expire(mgr));
-        __session_dispatch(session_manager_evicte(mgr));
+        __session_dispatch(session_manager_get_expired_session(mgr));
+        __session_dispatch(session_manager_get_evicted_session(mgr));
         sleep(1);
     }
     // check sess mgr
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_OPENING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_CLOSING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_ACTIVE) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_OPENING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_CLOSING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_ACTIVE) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_OPENING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_CLOSING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_ACTIVE) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_OPENING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_CLOSING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_ACTIVE) == 0);
 
     // destory
     session_manager_destroy(mgr);
@@ -1194,7 +1055,7 @@ TEST(SESSION_MANAGER, TABLE_FULL_DISCARD)
 TEST(SESSION_MANAGER, TCP_FULL_STREAM)
 {
     char buffer[1024];
-    uint64_t max_session_num = 16;
+
     struct packet pkt;
     struct session *sess = NULL;
     struct session_manager *mgr = NULL;
@@ -1202,25 +1063,23 @@ TEST(SESSION_MANAGER, TCP_FULL_STREAM)
     timestamp_update();
     plugin_init();
 
-    mgr = session_manager_create(max_session_num);
+    mgr = session_manager_create(&config);
     EXPECT_TRUE(mgr != NULL);
-    session_manager_set_timeout_toclosing(mgr, 1000);
-    session_manager_set_timeout_toclosed(mgr, 2000);
 
     /**************************************************************************
      * syn packet
      **************************************************************************/
 
     packet_parse(&pkt, (const char *)tcp_pkt1_c2s_syn, sizeof(tcp_pkt1_c2s_syn));
-    sess = session_manager_update(mgr, &pkt);
+    sess = session_manager_update_session(mgr, &pkt);
     EXPECT_TRUE(sess);
 
     // check session info
     EXPECT_TRUE(session_get_id(sess) == 0);
     memset(buffer, 0, sizeof(buffer));
-    tuple6_tostring(session_get0_tuple6(sess), buffer, sizeof(buffer));
+    tuple6_tostring(session_get0_key(sess), buffer, sizeof(buffer));
     EXPECT_STREQ(buffer, "192.168.38.105:60111 -> 93.184.216.34:80, proto: 6, domain: 0");
-    EXPECT_TRUE(session_get_tuple6_dir(sess) == SESSION_DIR_C2S);
+    EXPECT_TRUE(session_get_key_dir(sess) == SESSION_DIR_C2S);
     EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_OPENING);
     EXPECT_TRUE(session_get_type(sess) == SESSION_TYPE_TCP);
     EXPECT_TRUE(session_get_c2s_bytes(sess) == 78);
@@ -1232,15 +1091,15 @@ TEST(SESSION_MANAGER, TCP_FULL_STREAM)
     EXPECT_TRUE(session_get_create_time(sess) == session_get_last_time(sess));
     EXPECT_TRUE(session_get0_cur_pkt(sess) == &pkt);
     EXPECT_TRUE(session_get_cur_dir(sess) == SESSION_DIR_C2S);
-    EXPECT_TRUE((uint64_t)session_get0_ex_data(sess, tcp_builtin_ex) == TCP_SYN_RECVED);
+    EXPECT_TRUE(session_get_tcp_state(sess) == TCP_SYN_RECVED);
 
     // check session manager info
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_OPENING) == 1);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_CLOSING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_ACTIVE) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_OPENING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_CLOSING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_ACTIVE) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_OPENING) == 1);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_CLOSING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_ACTIVE) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_OPENING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_CLOSING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_ACTIVE) == 0);
 
     printf("\n===> Atfer SYN Packet <=== \n\n");
     __session_dispatch(sess);
@@ -1250,15 +1109,15 @@ TEST(SESSION_MANAGER, TCP_FULL_STREAM)
      **************************************************************************/
 
     packet_parse(&pkt, (const char *)tcp_pkt2_s2c_syn_ack, sizeof(tcp_pkt2_s2c_syn_ack));
-    sess = session_manager_update(mgr, &pkt);
+    sess = session_manager_update_session(mgr, &pkt);
     EXPECT_TRUE(sess);
 
     // check session info
     EXPECT_TRUE(session_get_id(sess) == 0);
     memset(buffer, 0, sizeof(buffer));
-    tuple6_tostring(session_get0_tuple6(sess), buffer, sizeof(buffer));
+    tuple6_tostring(session_get0_key(sess), buffer, sizeof(buffer));
     EXPECT_STREQ(buffer, "192.168.38.105:60111 -> 93.184.216.34:80, proto: 6, domain: 0");
-    EXPECT_TRUE(session_get_tuple6_dir(sess) == SESSION_DIR_C2S);
+    EXPECT_TRUE(session_get_key_dir(sess) == SESSION_DIR_C2S);
     EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_OPENING);
     EXPECT_TRUE(session_get_type(sess) == SESSION_TYPE_TCP);
     EXPECT_TRUE(session_get_c2s_bytes(sess) == 78);
@@ -1270,15 +1129,15 @@ TEST(SESSION_MANAGER, TCP_FULL_STREAM)
     EXPECT_TRUE(session_get_create_time(sess) == session_get_last_time(sess));
     EXPECT_TRUE(session_get0_cur_pkt(sess) == &pkt);
     EXPECT_TRUE(session_get_cur_dir(sess) == SESSION_DIR_S2C);
-    EXPECT_TRUE((uint64_t)session_get0_ex_data(sess, tcp_builtin_ex) == (TCP_SYN_RECVED | TCP_SYNACK_RECVED));
+    EXPECT_TRUE(session_get_tcp_state(sess) == (TCP_SYN_RECVED | TCP_SYNACK_RECVED));
 
     // check session manager info
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_OPENING) == 1);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_CLOSING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_ACTIVE) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_OPENING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_CLOSING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_ACTIVE) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_OPENING) == 1);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_CLOSING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_ACTIVE) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_OPENING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_CLOSING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_ACTIVE) == 0);
 
     printf("\n===> Atfer SYNACK Packet <=== \n\n");
     __session_dispatch(sess);
@@ -1288,15 +1147,15 @@ TEST(SESSION_MANAGER, TCP_FULL_STREAM)
      **************************************************************************/
 
     packet_parse(&pkt, (const char *)tcp_pkt3_c2s_ack, sizeof(tcp_pkt3_c2s_ack));
-    sess = session_manager_update(mgr, &pkt);
+    sess = session_manager_update_session(mgr, &pkt);
     EXPECT_TRUE(sess);
 
     // check session info
     EXPECT_TRUE(session_get_id(sess) == 0);
     memset(buffer, 0, sizeof(buffer));
-    tuple6_tostring(session_get0_tuple6(sess), buffer, sizeof(buffer));
+    tuple6_tostring(session_get0_key(sess), buffer, sizeof(buffer));
     EXPECT_STREQ(buffer, "192.168.38.105:60111 -> 93.184.216.34:80, proto: 6, domain: 0");
-    EXPECT_TRUE(session_get_tuple6_dir(sess) == SESSION_DIR_C2S);
+    EXPECT_TRUE(session_get_key_dir(sess) == SESSION_DIR_C2S);
     EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_OPENING);
     EXPECT_TRUE(session_get_type(sess) == SESSION_TYPE_TCP);
     EXPECT_TRUE(session_get_c2s_bytes(sess) == 78 + 66);
@@ -1308,15 +1167,15 @@ TEST(SESSION_MANAGER, TCP_FULL_STREAM)
     EXPECT_TRUE(session_get_create_time(sess) == session_get_last_time(sess));
     EXPECT_TRUE(session_get0_cur_pkt(sess) == &pkt);
     EXPECT_TRUE(session_get_cur_dir(sess) == SESSION_DIR_C2S);
-    EXPECT_TRUE((uint64_t)session_get0_ex_data(sess, tcp_builtin_ex) == (TCP_SYN_RECVED | TCP_SYNACK_RECVED));
+    EXPECT_TRUE(session_get_tcp_state(sess) == (TCP_SYN_RECVED | TCP_SYNACK_RECVED));
 
     // check session manager info
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_OPENING) == 1);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_CLOSING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_ACTIVE) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_OPENING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_CLOSING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_ACTIVE) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_OPENING) == 1);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_CLOSING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_ACTIVE) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_OPENING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_CLOSING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_ACTIVE) == 0);
 
     printf("\n===> Atfer ACK Packet <=== \n\n");
     __session_dispatch(sess);
@@ -1326,15 +1185,15 @@ TEST(SESSION_MANAGER, TCP_FULL_STREAM)
      **************************************************************************/
 
     packet_parse(&pkt, (const char *)tcp_pkt4_c2s_http_req, sizeof(tcp_pkt4_c2s_http_req));
-    sess = session_manager_update(mgr, &pkt);
+    sess = session_manager_update_session(mgr, &pkt);
     EXPECT_TRUE(sess);
 
     // check session info
     EXPECT_TRUE(session_get_id(sess) == 0);
     memset(buffer, 0, sizeof(buffer));
-    tuple6_tostring(session_get0_tuple6(sess), buffer, sizeof(buffer));
+    tuple6_tostring(session_get0_key(sess), buffer, sizeof(buffer));
     EXPECT_STREQ(buffer, "192.168.38.105:60111 -> 93.184.216.34:80, proto: 6, domain: 0");
-    EXPECT_TRUE(session_get_tuple6_dir(sess) == SESSION_DIR_C2S);
+    EXPECT_TRUE(session_get_key_dir(sess) == SESSION_DIR_C2S);
     EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_ACTIVE);
     EXPECT_TRUE(session_get_type(sess) == SESSION_TYPE_TCP);
     EXPECT_TRUE(session_get_c2s_bytes(sess) == 78 + 66 + 145);
@@ -1346,15 +1205,15 @@ TEST(SESSION_MANAGER, TCP_FULL_STREAM)
     EXPECT_TRUE(session_get_create_time(sess) == session_get_last_time(sess));
     EXPECT_TRUE(session_get0_cur_pkt(sess) == &pkt);
     EXPECT_TRUE(session_get_cur_dir(sess) == SESSION_DIR_C2S);
-    EXPECT_TRUE((uint64_t)session_get0_ex_data(sess, tcp_builtin_ex) == (TCP_SYN_RECVED | TCP_SYNACK_RECVED | TCP_C2S_DATA_RECVED));
+    EXPECT_TRUE(session_get_tcp_state(sess) == (TCP_SYN_RECVED | TCP_SYNACK_RECVED | TCP_C2S_DATA_RECVED));
 
     // check session manager info
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_OPENING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_CLOSING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_ACTIVE) == 1);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_OPENING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_CLOSING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_ACTIVE) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_OPENING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_CLOSING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_ACTIVE) == 1);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_OPENING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_CLOSING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_ACTIVE) == 0);
 
     printf("\n===> Atfer C2S HTTP Req Packet <=== \n\n");
     __session_dispatch(sess);
@@ -1364,15 +1223,15 @@ TEST(SESSION_MANAGER, TCP_FULL_STREAM)
      **************************************************************************/
 
     packet_parse(&pkt, (const char *)tcp_pkt5_s2c_ack, sizeof(tcp_pkt5_s2c_ack));
-    sess = session_manager_update(mgr, &pkt);
+    sess = session_manager_update_session(mgr, &pkt);
     EXPECT_TRUE(sess);
 
     // check session info
     EXPECT_TRUE(session_get_id(sess) == 0);
     memset(buffer, 0, sizeof(buffer));
-    tuple6_tostring(session_get0_tuple6(sess), buffer, sizeof(buffer));
+    tuple6_tostring(session_get0_key(sess), buffer, sizeof(buffer));
     EXPECT_STREQ(buffer, "192.168.38.105:60111 -> 93.184.216.34:80, proto: 6, domain: 0");
-    EXPECT_TRUE(session_get_tuple6_dir(sess) == SESSION_DIR_C2S);
+    EXPECT_TRUE(session_get_key_dir(sess) == SESSION_DIR_C2S);
     EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_ACTIVE);
     EXPECT_TRUE(session_get_type(sess) == SESSION_TYPE_TCP);
     EXPECT_TRUE(session_get_c2s_bytes(sess) == 78 + 66 + 145);
@@ -1384,15 +1243,15 @@ TEST(SESSION_MANAGER, TCP_FULL_STREAM)
     EXPECT_TRUE(session_get_create_time(sess) == session_get_last_time(sess));
     EXPECT_TRUE(session_get0_cur_pkt(sess) == &pkt);
     EXPECT_TRUE(session_get_cur_dir(sess) == SESSION_DIR_S2C);
-    EXPECT_TRUE((uint64_t)session_get0_ex_data(sess, tcp_builtin_ex) == (TCP_SYN_RECVED | TCP_SYNACK_RECVED | TCP_C2S_DATA_RECVED));
+    EXPECT_TRUE(session_get_tcp_state(sess) == (TCP_SYN_RECVED | TCP_SYNACK_RECVED | TCP_C2S_DATA_RECVED));
 
     // check session manager info
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_OPENING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_CLOSING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_ACTIVE) == 1);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_OPENING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_CLOSING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_ACTIVE) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_OPENING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_CLOSING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_ACTIVE) == 1);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_OPENING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_CLOSING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_ACTIVE) == 0);
 
     printf("\n===> Atfer S2C Ack Packet <=== \n\n");
     __session_dispatch(sess);
@@ -1402,15 +1261,15 @@ TEST(SESSION_MANAGER, TCP_FULL_STREAM)
      **************************************************************************/
 
     packet_parse(&pkt, (const char *)tcp_pkt6_s2c_http_resq_1, sizeof(tcp_pkt6_s2c_http_resq_1));
-    sess = session_manager_update(mgr, &pkt);
+    sess = session_manager_update_session(mgr, &pkt);
     EXPECT_TRUE(sess);
 
     // check session info
     EXPECT_TRUE(session_get_id(sess) == 0);
     memset(buffer, 0, sizeof(buffer));
-    tuple6_tostring(session_get0_tuple6(sess), buffer, sizeof(buffer));
+    tuple6_tostring(session_get0_key(sess), buffer, sizeof(buffer));
     EXPECT_STREQ(buffer, "192.168.38.105:60111 -> 93.184.216.34:80, proto: 6, domain: 0");
-    EXPECT_TRUE(session_get_tuple6_dir(sess) == SESSION_DIR_C2S);
+    EXPECT_TRUE(session_get_key_dir(sess) == SESSION_DIR_C2S);
     EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_ACTIVE);
     EXPECT_TRUE(session_get_type(sess) == SESSION_TYPE_TCP);
     EXPECT_TRUE(session_get_c2s_bytes(sess) == 78 + 66 + 145);
@@ -1422,15 +1281,15 @@ TEST(SESSION_MANAGER, TCP_FULL_STREAM)
     EXPECT_TRUE(session_get_create_time(sess) == session_get_last_time(sess));
     EXPECT_TRUE(session_get0_cur_pkt(sess) == &pkt);
     EXPECT_TRUE(session_get_cur_dir(sess) == SESSION_DIR_S2C);
-    EXPECT_TRUE((uint64_t)session_get0_ex_data(sess, tcp_builtin_ex) == (TCP_SYN_RECVED | TCP_SYNACK_RECVED | TCP_C2S_DATA_RECVED | TCP_S2C_DATA_RECVED));
+    EXPECT_TRUE(session_get_tcp_state(sess) == (TCP_SYN_RECVED | TCP_SYNACK_RECVED | TCP_C2S_DATA_RECVED | TCP_S2C_DATA_RECVED));
 
     // check session manager info
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_OPENING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_CLOSING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_ACTIVE) == 1);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_OPENING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_CLOSING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_ACTIVE) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_OPENING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_CLOSING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_ACTIVE) == 1);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_OPENING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_CLOSING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_ACTIVE) == 0);
 
     printf("\n===> Atfer S2C HTTP Resp Packet1 <=== \n\n");
     __session_dispatch(sess);
@@ -1440,15 +1299,15 @@ TEST(SESSION_MANAGER, TCP_FULL_STREAM)
      **************************************************************************/
 
     packet_parse(&pkt, (const char *)tcp_pkt7_s2c_http_resp_2, sizeof(tcp_pkt7_s2c_http_resp_2));
-    sess = session_manager_update(mgr, &pkt);
+    sess = session_manager_update_session(mgr, &pkt);
     EXPECT_TRUE(sess);
 
     // check session info
     EXPECT_TRUE(session_get_id(sess) == 0);
     memset(buffer, 0, sizeof(buffer));
-    tuple6_tostring(session_get0_tuple6(sess), buffer, sizeof(buffer));
+    tuple6_tostring(session_get0_key(sess), buffer, sizeof(buffer));
     EXPECT_STREQ(buffer, "192.168.38.105:60111 -> 93.184.216.34:80, proto: 6, domain: 0");
-    EXPECT_TRUE(session_get_tuple6_dir(sess) == SESSION_DIR_C2S);
+    EXPECT_TRUE(session_get_key_dir(sess) == SESSION_DIR_C2S);
     EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_ACTIVE);
     EXPECT_TRUE(session_get_type(sess) == SESSION_TYPE_TCP);
     EXPECT_TRUE(session_get_c2s_bytes(sess) == 78 + 66 + 145);
@@ -1460,15 +1319,15 @@ TEST(SESSION_MANAGER, TCP_FULL_STREAM)
     EXPECT_TRUE(session_get_create_time(sess) == session_get_last_time(sess));
     EXPECT_TRUE(session_get0_cur_pkt(sess) == &pkt);
     EXPECT_TRUE(session_get_cur_dir(sess) == SESSION_DIR_S2C);
-    EXPECT_TRUE((uint64_t)session_get0_ex_data(sess, tcp_builtin_ex) == (TCP_SYN_RECVED | TCP_SYNACK_RECVED | TCP_C2S_DATA_RECVED | TCP_S2C_DATA_RECVED));
+    EXPECT_TRUE(session_get_tcp_state(sess) == (TCP_SYN_RECVED | TCP_SYNACK_RECVED | TCP_C2S_DATA_RECVED | TCP_S2C_DATA_RECVED));
 
     // check session manager info
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_OPENING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_CLOSING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_ACTIVE) == 1);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_OPENING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_CLOSING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_ACTIVE) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_OPENING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_CLOSING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_ACTIVE) == 1);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_OPENING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_CLOSING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_ACTIVE) == 0);
 
     printf("\n===> Atfer S2C HTTP Resp Packet2 <=== \n\n");
     __session_dispatch(sess);
@@ -1478,15 +1337,15 @@ TEST(SESSION_MANAGER, TCP_FULL_STREAM)
      **************************************************************************/
 
     packet_parse(&pkt, (const char *)tcp_pkt8_c2s_ack, sizeof(tcp_pkt8_c2s_ack));
-    sess = session_manager_update(mgr, &pkt);
+    sess = session_manager_update_session(mgr, &pkt);
     EXPECT_TRUE(sess);
 
     // check session info
     EXPECT_TRUE(session_get_id(sess) == 0);
     memset(buffer, 0, sizeof(buffer));
-    tuple6_tostring(session_get0_tuple6(sess), buffer, sizeof(buffer));
+    tuple6_tostring(session_get0_key(sess), buffer, sizeof(buffer));
     EXPECT_STREQ(buffer, "192.168.38.105:60111 -> 93.184.216.34:80, proto: 6, domain: 0");
-    EXPECT_TRUE(session_get_tuple6_dir(sess) == SESSION_DIR_C2S);
+    EXPECT_TRUE(session_get_key_dir(sess) == SESSION_DIR_C2S);
     EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_ACTIVE);
     EXPECT_TRUE(session_get_type(sess) == SESSION_TYPE_TCP);
     EXPECT_TRUE(session_get_c2s_bytes(sess) == 78 + 66 + 145 + 66);
@@ -1498,15 +1357,15 @@ TEST(SESSION_MANAGER, TCP_FULL_STREAM)
     EXPECT_TRUE(session_get_create_time(sess) == session_get_last_time(sess));
     EXPECT_TRUE(session_get0_cur_pkt(sess) == &pkt);
     EXPECT_TRUE(session_get_cur_dir(sess) == SESSION_DIR_C2S);
-    EXPECT_TRUE((uint64_t)session_get0_ex_data(sess, tcp_builtin_ex) == (TCP_SYN_RECVED | TCP_SYNACK_RECVED | TCP_C2S_DATA_RECVED | TCP_S2C_DATA_RECVED));
+    EXPECT_TRUE(session_get_tcp_state(sess) == (TCP_SYN_RECVED | TCP_SYNACK_RECVED | TCP_C2S_DATA_RECVED | TCP_S2C_DATA_RECVED));
 
     // check session manager info
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_OPENING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_CLOSING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_ACTIVE) == 1);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_OPENING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_CLOSING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_ACTIVE) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_OPENING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_CLOSING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_ACTIVE) == 1);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_OPENING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_CLOSING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_ACTIVE) == 0);
 
     printf("\n===> Atfer C2S Ack Packet2 <=== \n\n");
     __session_dispatch(sess);
@@ -1516,15 +1375,15 @@ TEST(SESSION_MANAGER, TCP_FULL_STREAM)
      **************************************************************************/
 
     packet_parse(&pkt, (const char *)tcp_pkt9_c2s_fin, sizeof(tcp_pkt9_c2s_fin));
-    sess = session_manager_update(mgr, &pkt);
+    sess = session_manager_update_session(mgr, &pkt);
     EXPECT_TRUE(sess);
 
     // check session info
     EXPECT_TRUE(session_get_id(sess) == 0);
     memset(buffer, 0, sizeof(buffer));
-    tuple6_tostring(session_get0_tuple6(sess), buffer, sizeof(buffer));
+    tuple6_tostring(session_get0_key(sess), buffer, sizeof(buffer));
     EXPECT_STREQ(buffer, "192.168.38.105:60111 -> 93.184.216.34:80, proto: 6, domain: 0");
-    EXPECT_TRUE(session_get_tuple6_dir(sess) == SESSION_DIR_C2S);
+    EXPECT_TRUE(session_get_key_dir(sess) == SESSION_DIR_C2S);
     EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_ACTIVE);
     EXPECT_TRUE(session_get_type(sess) == SESSION_TYPE_TCP);
     EXPECT_TRUE(session_get_c2s_bytes(sess) == 78 + 66 + 145 + 66 + 66);
@@ -1536,15 +1395,15 @@ TEST(SESSION_MANAGER, TCP_FULL_STREAM)
     EXPECT_TRUE(session_get_create_time(sess) == session_get_last_time(sess));
     EXPECT_TRUE(session_get0_cur_pkt(sess) == &pkt);
     EXPECT_TRUE(session_get_cur_dir(sess) == SESSION_DIR_C2S);
-    EXPECT_TRUE((uint64_t)session_get0_ex_data(sess, tcp_builtin_ex) == (TCP_SYN_RECVED | TCP_SYNACK_RECVED | TCP_C2S_DATA_RECVED | TCP_S2C_DATA_RECVED | TCP_C2S_FIN_RECVED));
+    EXPECT_TRUE(session_get_tcp_state(sess) == (TCP_SYN_RECVED | TCP_SYNACK_RECVED | TCP_C2S_DATA_RECVED | TCP_S2C_DATA_RECVED | TCP_C2S_FIN_RECVED));
 
     // check session manager info
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_OPENING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_CLOSING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_ACTIVE) == 1);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_OPENING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_CLOSING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_ACTIVE) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_OPENING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_CLOSING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_ACTIVE) == 1);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_OPENING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_CLOSING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_ACTIVE) == 0);
 
     printf("\n===> Atfer C2S FIN Packet <=== \n\n");
     __session_dispatch(sess);
@@ -1554,15 +1413,15 @@ TEST(SESSION_MANAGER, TCP_FULL_STREAM)
      **************************************************************************/
 
     packet_parse(&pkt, (const char *)tcp_pkt10_s2c_fin, sizeof(tcp_pkt10_s2c_fin));
-    sess = session_manager_update(mgr, &pkt);
+    sess = session_manager_update_session(mgr, &pkt);
     EXPECT_TRUE(sess);
 
     // check session info
     EXPECT_TRUE(session_get_id(sess) == 0);
     memset(buffer, 0, sizeof(buffer));
-    tuple6_tostring(session_get0_tuple6(sess), buffer, sizeof(buffer));
+    tuple6_tostring(session_get0_key(sess), buffer, sizeof(buffer));
     EXPECT_STREQ(buffer, "192.168.38.105:60111 -> 93.184.216.34:80, proto: 6, domain: 0");
-    EXPECT_TRUE(session_get_tuple6_dir(sess) == SESSION_DIR_C2S);
+    EXPECT_TRUE(session_get_key_dir(sess) == SESSION_DIR_C2S);
     EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_CLOSING);
     EXPECT_TRUE(session_get_type(sess) == SESSION_TYPE_TCP);
     EXPECT_TRUE(session_get_c2s_bytes(sess) == 78 + 66 + 145 + 66 + 66);
@@ -1574,15 +1433,15 @@ TEST(SESSION_MANAGER, TCP_FULL_STREAM)
     EXPECT_TRUE(session_get_create_time(sess) == session_get_last_time(sess));
     EXPECT_TRUE(session_get0_cur_pkt(sess) == &pkt);
     EXPECT_TRUE(session_get_cur_dir(sess) == SESSION_DIR_S2C);
-    EXPECT_TRUE((uint64_t)session_get0_ex_data(sess, tcp_builtin_ex) == (TCP_SYN_RECVED | TCP_SYNACK_RECVED | TCP_C2S_DATA_RECVED | TCP_S2C_DATA_RECVED | TCP_C2S_FIN_RECVED | TCP_S2C_FIN_RECVED));
+    EXPECT_TRUE(session_get_tcp_state(sess) == (TCP_SYN_RECVED | TCP_SYNACK_RECVED | TCP_C2S_DATA_RECVED | TCP_S2C_DATA_RECVED | TCP_C2S_FIN_RECVED | TCP_S2C_FIN_RECVED));
 
     // check session manager info
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_OPENING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_CLOSING) == 1);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_ACTIVE) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_OPENING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_CLOSING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_ACTIVE) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_OPENING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_CLOSING) == 1);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_ACTIVE) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_OPENING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_CLOSING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_ACTIVE) == 0);
 
     printf("\n===> Atfer C2S FIN Packet <=== \n\n");
     __session_dispatch(sess);
@@ -1592,15 +1451,15 @@ TEST(SESSION_MANAGER, TCP_FULL_STREAM)
      **************************************************************************/
 
     packet_parse(&pkt, (const char *)tcp_pkt11_c2s_ack, sizeof(tcp_pkt11_c2s_ack));
-    sess = session_manager_update(mgr, &pkt);
+    sess = session_manager_update_session(mgr, &pkt);
     EXPECT_TRUE(sess);
 
     // check session info
     EXPECT_TRUE(session_get_id(sess) == 0);
     memset(buffer, 0, sizeof(buffer));
-    tuple6_tostring(session_get0_tuple6(sess), buffer, sizeof(buffer));
+    tuple6_tostring(session_get0_key(sess), buffer, sizeof(buffer));
     EXPECT_STREQ(buffer, "192.168.38.105:60111 -> 93.184.216.34:80, proto: 6, domain: 0");
-    EXPECT_TRUE(session_get_tuple6_dir(sess) == SESSION_DIR_C2S);
+    EXPECT_TRUE(session_get_key_dir(sess) == SESSION_DIR_C2S);
     EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_CLOSING);
     EXPECT_TRUE(session_get_type(sess) == SESSION_TYPE_TCP);
     EXPECT_TRUE(session_get_c2s_bytes(sess) == 78 + 66 + 145 + 66 + 66);
@@ -1612,15 +1471,15 @@ TEST(SESSION_MANAGER, TCP_FULL_STREAM)
     EXPECT_TRUE(session_get_create_time(sess) == session_get_last_time(sess));
     EXPECT_TRUE(session_get0_cur_pkt(sess) == NULL);
     EXPECT_TRUE(session_get_cur_dir(sess) == SESSION_DIR_NONE);
-    EXPECT_TRUE((uint64_t)session_get0_ex_data(sess, tcp_builtin_ex) == (TCP_SYN_RECVED | TCP_SYNACK_RECVED | TCP_C2S_DATA_RECVED | TCP_S2C_DATA_RECVED | TCP_C2S_FIN_RECVED | TCP_S2C_FIN_RECVED));
+    EXPECT_TRUE(session_get_tcp_state(sess) == (TCP_SYN_RECVED | TCP_SYNACK_RECVED | TCP_C2S_DATA_RECVED | TCP_S2C_DATA_RECVED | TCP_C2S_FIN_RECVED | TCP_S2C_FIN_RECVED));
 
     // check session manager info
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_OPENING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_CLOSING) == 1);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_ACTIVE) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_OPENING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_CLOSING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_ACTIVE) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_OPENING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_CLOSING) == 1);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_ACTIVE) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_OPENING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_CLOSING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_ACTIVE) == 0);
 
     printf("\n===> Atfer C2S ACK Packet <=== \n\n");
     __session_dispatch(sess);
@@ -1633,18 +1492,18 @@ TEST(SESSION_MANAGER, TCP_FULL_STREAM)
     for (int i = 0; i < 4; i++)
     {
         timestamp_update();
-        __session_dispatch(session_manager_expire(mgr));
-        __session_dispatch(session_manager_evicte(mgr));
+        __session_dispatch(session_manager_get_expired_session(mgr));
+        __session_dispatch(session_manager_get_evicted_session(mgr));
         sleep(1);
     }
 
     // check sess mgr
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_OPENING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_CLOSING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_ACTIVE) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_OPENING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_CLOSING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_ACTIVE) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_OPENING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_CLOSING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_ACTIVE) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_OPENING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_CLOSING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_ACTIVE) == 0);
 
     // destory
     session_manager_destroy(mgr);
@@ -1663,7 +1522,7 @@ TEST(SESSION_MANAGER, TCP_FULL_STREAM)
 TEST(SESSION_MANAGER, UDP_FULL_STREAM)
 {
     char buffer[1024];
-    uint64_t max_session_num = 16;
+
     struct packet pkt;
     struct session *sess = NULL;
     struct session_manager *mgr = NULL;
@@ -1671,25 +1530,23 @@ TEST(SESSION_MANAGER, UDP_FULL_STREAM)
     timestamp_update();
     plugin_init();
 
-    mgr = session_manager_create(max_session_num);
+    mgr = session_manager_create(&config);
     EXPECT_TRUE(mgr != NULL);
-    session_manager_set_timeout_toclosing(mgr, 1000);
-    session_manager_set_timeout_toclosed(mgr, 2000);
 
     /**************************************************************************
      * UDP c2s packet
      **************************************************************************/
 
     packet_parse(&pkt, (const char *)udp_pkt1_dns_req, sizeof(udp_pkt1_dns_req));
-    sess = session_manager_update(mgr, &pkt);
+    sess = session_manager_update_session(mgr, &pkt);
     EXPECT_TRUE(sess);
 
     // check session info
     EXPECT_TRUE(session_get_id(sess) == 0);
     memset(buffer, 0, sizeof(buffer));
-    tuple6_tostring(session_get0_tuple6(sess), buffer, sizeof(buffer));
+    tuple6_tostring(session_get0_key(sess), buffer, sizeof(buffer));
     EXPECT_STREQ(buffer, "192.168.38.105:61099 -> 121.14.154.93:53, proto: 17, domain: 0");
-    EXPECT_TRUE(session_get_tuple6_dir(sess) == SESSION_DIR_C2S);
+    EXPECT_TRUE(session_get_key_dir(sess) == SESSION_DIR_C2S);
     EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_ACTIVE);
     EXPECT_TRUE(session_get_type(sess) == SESSION_TYPE_UDP);
     EXPECT_TRUE(session_get_c2s_bytes(sess) == 74);
@@ -1701,15 +1558,15 @@ TEST(SESSION_MANAGER, UDP_FULL_STREAM)
     EXPECT_TRUE(session_get_create_time(sess) == session_get_last_time(sess));
     EXPECT_TRUE(session_get0_cur_pkt(sess) == &pkt);
     EXPECT_TRUE(session_get_cur_dir(sess) == SESSION_DIR_C2S);
-    EXPECT_TRUE((uint64_t)session_get0_ex_data(sess, udp_builtin_ex) == UDP_C2S_RECVED);
+    EXPECT_TRUE(session_get_udp_state(sess) == UDP_C2S_RECVED);
 
     // check session manager info
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_OPENING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_CLOSING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_ACTIVE) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_OPENING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_CLOSING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_ACTIVE) == 1);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_OPENING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_CLOSING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_ACTIVE) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_OPENING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_CLOSING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_ACTIVE) == 1);
 
     printf("\n===> Atfer UDP c2s Packet <=== \n\n");
     __session_dispatch(sess);
@@ -1719,15 +1576,15 @@ TEST(SESSION_MANAGER, UDP_FULL_STREAM)
      **************************************************************************/
 
     packet_parse(&pkt, (const char *)udp_pkt2_dns_resp, sizeof(udp_pkt2_dns_resp));
-    sess = session_manager_update(mgr, &pkt);
+    sess = session_manager_update_session(mgr, &pkt);
     EXPECT_TRUE(sess);
 
     // check session info
     EXPECT_TRUE(session_get_id(sess) == 0);
     memset(buffer, 0, sizeof(buffer));
-    tuple6_tostring(session_get0_tuple6(sess), buffer, sizeof(buffer));
+    tuple6_tostring(session_get0_key(sess), buffer, sizeof(buffer));
     EXPECT_STREQ(buffer, "192.168.38.105:61099 -> 121.14.154.93:53, proto: 17, domain: 0");
-    EXPECT_TRUE(session_get_tuple6_dir(sess) == SESSION_DIR_C2S);
+    EXPECT_TRUE(session_get_key_dir(sess) == SESSION_DIR_C2S);
     EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_ACTIVE);
     EXPECT_TRUE(session_get_type(sess) == SESSION_TYPE_UDP);
     EXPECT_TRUE(session_get_c2s_bytes(sess) == 74);
@@ -1739,15 +1596,15 @@ TEST(SESSION_MANAGER, UDP_FULL_STREAM)
     EXPECT_TRUE(session_get_create_time(sess) == session_get_last_time(sess));
     EXPECT_TRUE(session_get0_cur_pkt(sess) == &pkt);
     EXPECT_TRUE(session_get_cur_dir(sess) == SESSION_DIR_S2C);
-    EXPECT_TRUE((uint64_t)session_get0_ex_data(sess, udp_builtin_ex) == (UDP_C2S_RECVED | UDP_S2C_RECVED));
+    EXPECT_TRUE(session_get_udp_state(sess) == (UDP_C2S_RECVED | UDP_S2C_RECVED));
 
     // check session manager info
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_OPENING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_CLOSING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_ACTIVE) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_OPENING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_CLOSING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_ACTIVE) == 1);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_OPENING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_CLOSING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_ACTIVE) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_OPENING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_CLOSING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_ACTIVE) == 1);
 
     printf("\n===> Atfer UDP c2s Packet <=== \n\n");
     __session_dispatch(sess);
@@ -1759,18 +1616,18 @@ TEST(SESSION_MANAGER, UDP_FULL_STREAM)
     for (int i = 0; i < 4; i++)
     {
         timestamp_update();
-        __session_dispatch(session_manager_expire(mgr));
-        __session_dispatch(session_manager_evicte(mgr));
+        __session_dispatch(session_manager_get_expired_session(mgr));
+        __session_dispatch(session_manager_get_evicted_session(mgr));
         sleep(1);
     }
 
     // check sess mgr
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_OPENING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_CLOSING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_TCP, SESSION_STATE_ACTIVE) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_OPENING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_CLOSING) == 0);
-    EXPECT_TRUE(session_manager_get_sessions(mgr, SESSION_TYPE_UDP, SESSION_STATE_ACTIVE) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_OPENING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_CLOSING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_TCP, SESSION_STATE_ACTIVE) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_OPENING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_CLOSING) == 0);
+    EXPECT_TRUE(session_manager_get_session_number(mgr, SESSION_TYPE_UDP, SESSION_STATE_ACTIVE) == 0);
 
     // destory
     session_manager_destroy(mgr);

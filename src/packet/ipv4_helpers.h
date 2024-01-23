@@ -124,6 +124,11 @@ static inline const uint8_t *ipv4_hdr_get_opt_ptr(const struct ip *hdr)
     return (const uint8_t *)hdr + sizeof(struct ip);
 }
 
+static inline void ipv4_hdr_set_ipid(struct ip *hdr, uint16_t ipid)
+{
+    hdr->ip_id = htons(ipid);
+}
+
 #ifdef __cpluscplus
 }
 #endif

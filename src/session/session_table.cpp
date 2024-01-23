@@ -203,6 +203,13 @@ struct session *session_table_find_session(struct session_table *table, const st
 
     struct session *sess = NULL;
     HASH_FIND(hh, table->root, tuple, sizeof(struct tuple6), sess);
+    if (sess == NULL)
+    {
+        struct tuple6 out;
+        memset(&out, 0, sizeof(struct tuple6));
+        tuple6_reverse(tuple, &out);
+        HASH_FIND(hh, table->root, &out, sizeof(struct tuple6), sess);
+    }
 
     if (sess)
     {

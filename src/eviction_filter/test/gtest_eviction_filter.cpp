@@ -124,7 +124,7 @@ struct config
     .enable = 1,
     .capacity = 1000000,
     .error_rate = 0.00001,
-    .timeout_s = 10,
+    .timeout_s = 3,
 };
 
 TEST(EVICTION_FILTER, TEST)
@@ -143,7 +143,7 @@ TEST(EVICTION_FILTER, TEST)
     EXPECT_TRUE(eviction_filter_lookup(filter, &s2c_pkt) == 0); // no found
     eviction_filter_add(filter, &c2s_pkt);                      // add
 
-    for (int i = 0; i < 12; i++)
+    for (int i = 0; i < 5; i++)
     {
         timestamp_update();
 
