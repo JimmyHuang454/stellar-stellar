@@ -1,5 +1,4 @@
 // TCP state machine test: init -> opening
-// TODO
 
 #include <gtest/gtest.h>
 
