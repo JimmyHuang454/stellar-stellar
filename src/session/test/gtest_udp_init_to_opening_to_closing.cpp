@@ -4,10 +4,12 @@
 
 /******************************************************************************
  * case: UDP init -> opening (by C2S Packet)
- ******************************************************************************/
+ *
+ * case: UDP opening -> closing (by timeout)
+ * ******************************************************************************/
 
 #if 1
-TEST(UDP_INIT_TO_OPENING, BY_C2S)
+TEST(UDP_INIT_TO_OPENING_TO_CLOSING, BY_C2S)
 {
     char buffer[1024] = {0};
     struct packet pkt;
@@ -59,10 +61,12 @@ TEST(UDP_INIT_TO_OPENING, BY_C2S)
 
 /******************************************************************************
  * case: UDP init -> opening (by S2C Packet)
+ *
+ * case: UDP opening -> closing (by timeout)
  ******************************************************************************/
 
 #if 1
-TEST(UDP_INIT_TO_OPENING, BY_S2C)
+TEST(UDP_INIT_TO_OPENING_TO_CLOSING, BY_S2C)
 {
     char buffer[1024] = {0};
     struct packet pkt;
