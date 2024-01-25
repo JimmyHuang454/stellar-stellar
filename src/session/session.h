@@ -58,8 +58,8 @@ enum session_dir
 
 enum dup_traffic_flag
 {
+    DUP_TRAFFIC_NO = 0x0,
     DUP_TRAFFIC_YES = 0x1,
-    DUP_TRAFFIC_NO = 0x2,
 };
 
 enum closing_reasion

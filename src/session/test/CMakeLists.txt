@@ -70,6 +70,13 @@ add_executable(gtest_timeout_udp_data gtest_timeout_udp_data.cpp)
 target_link_libraries(gtest_timeout_udp_data session_manager gtest)
 
 ###############################################################################
+# gtest filter (TCP dupkt)
+###############################################################################
+
+add_executable(gtest_filter_tcp_dupkt gtest_filter_tcp_dupkt.cpp)
+target_link_libraries(gtest_filter_tcp_dupkt session_manager gtest)
+
+###############################################################################
 # gtest
 ###############################################################################
 
@@ -95,3 +102,5 @@ gtest_discover_tests(gtest_timeout_tcp_data)
 gtest_discover_tests(gtest_timeout_tcp_half_closed)
 
 gtest_discover_tests(gtest_timeout_udp_data)
+
+gtest_discover_tests(gtest_filter_tcp_dupkt)

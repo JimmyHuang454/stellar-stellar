@@ -32,7 +32,7 @@ TEST(TCP_OPENING_TO_ACTIVE, BY_SYN_C2S_DATA)
     EXPECT_TRUE(session_get_key_dir(sess) == SESSION_DIR_C2S);
     EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_OPENING);
     EXPECT_TRUE(session_get_type(sess) == SESSION_TYPE_TCP);
-    EXPECT_TRUE(session_get_dup_traffic_flag(sess) == 0);
+    EXPECT_TRUE(session_get_dup_traffic_flag(sess) == DUP_TRAFFIC_NO);
     EXPECT_TRUE(session_get_closing_reasion(sess) == 0);
     EXPECT_TRUE(session_get_c2s_bytes(sess) == 78);
     EXPECT_TRUE(session_get_s2c_bytes(sess) == 0);
@@ -67,7 +67,7 @@ TEST(TCP_OPENING_TO_ACTIVE, BY_SYN_C2S_DATA)
     EXPECT_TRUE(session_get_key_dir(sess) == SESSION_DIR_C2S);
     EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_ACTIVE);
     EXPECT_TRUE(session_get_type(sess) == SESSION_TYPE_TCP);
-    EXPECT_TRUE(session_get_dup_traffic_flag(sess) == 0);
+    EXPECT_TRUE(session_get_dup_traffic_flag(sess) == DUP_TRAFFIC_NO);
     EXPECT_TRUE(session_get_closing_reasion(sess) == 0);
     EXPECT_TRUE(session_get_c2s_bytes(sess) == 78 + 145);
     EXPECT_TRUE(session_get_s2c_bytes(sess) == 0);
@@ -121,7 +121,7 @@ TEST(TCP_OPENING_TO_ACTIVE, BY_SYNACK_S2C_DATA)
     EXPECT_TRUE(session_get_key_dir(sess) == SESSION_DIR_S2C);
     EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_OPENING);
     EXPECT_TRUE(session_get_type(sess) == SESSION_TYPE_TCP);
-    EXPECT_TRUE(session_get_dup_traffic_flag(sess) == 0);
+    EXPECT_TRUE(session_get_dup_traffic_flag(sess) == DUP_TRAFFIC_NO);
     EXPECT_TRUE(session_get_closing_reasion(sess) == 0);
     EXPECT_TRUE(session_get_c2s_bytes(sess) == 0);
     EXPECT_TRUE(session_get_s2c_bytes(sess) == 74);
@@ -156,7 +156,7 @@ TEST(TCP_OPENING_TO_ACTIVE, BY_SYNACK_S2C_DATA)
     EXPECT_TRUE(session_get_key_dir(sess) == SESSION_DIR_S2C);
     EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_ACTIVE);
     EXPECT_TRUE(session_get_type(sess) == SESSION_TYPE_TCP);
-    EXPECT_TRUE(session_get_dup_traffic_flag(sess) == 0);
+    EXPECT_TRUE(session_get_dup_traffic_flag(sess) == DUP_TRAFFIC_NO);
     EXPECT_TRUE(session_get_closing_reasion(sess) == 0);
     EXPECT_TRUE(session_get_c2s_bytes(sess) == 0);
     EXPECT_TRUE(session_get_s2c_bytes(sess) == 74 + 1354);
