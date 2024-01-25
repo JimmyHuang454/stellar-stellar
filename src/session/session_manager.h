@@ -65,10 +65,24 @@ struct session *session_manager_lookup_sesssion(struct session_manager *mgr, con
 struct session *session_manager_update_session(struct session_manager *mgr, const struct packet *pkt);
 struct session *session_manager_get_expired_session(struct session_manager *mgr);
 struct session *session_manager_get_evicted_session(struct session_manager *mgr);
-// return interval (seconds) to next required update, return 0 if no session
+// return  0: have already timeout session
+// return >0: next expire interval
 uint64_t session_manager_get_expire_interval(struct session_manager *mgr);
-uint64_t session_manager_get_session_number(struct session_manager *mgr, enum session_type type, enum session_state state);
 
+struct session_counter
+{
+    uint64_t tcp_sess_num;
+    uint64_t tcp_opening_sess_num;
+    uint64_t tcp_active_sess_num;
+    uint64_t tcp_closing_sess_num;
+
+    uint64_t udp_sess_num;
+    uint64_t udp_opening_sess_num;
+    uint64_t udp_active_sess_num;
+    uint64_t udp_closing_sess_num;
+};
+
+void session_manager_get_session_counter(struct session_manager *mgr, struct session_counter *out);
 void session_manager_print_status(struct session_manager *mgr);
 
 #ifdef __cpluscplus
