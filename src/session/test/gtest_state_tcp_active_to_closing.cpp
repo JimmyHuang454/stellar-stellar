@@ -37,7 +37,7 @@ static void build_active_tcp_session(struct session_manager *mgr, struct session
 
     __session_dispatch(sess);
 
-    __session_manager_check_counter(mgr, 1, 0, 0, 0, 0, 0);
+    __session_manager_check_counter(mgr, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 
     sleep(1);
     timestamp_update();
@@ -71,7 +71,7 @@ static void build_active_tcp_session(struct session_manager *mgr, struct session
 
     __session_dispatch(sess);
 
-    __session_manager_check_counter(mgr, 0, 1, 0, 0, 0, 0);
+    __session_manager_check_counter(mgr, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0);
 
     sleep(1);
     timestamp_update();
@@ -126,7 +126,7 @@ TEST(TCP_ACTIVE_TO_CLOSING, BY_FIN_FIN)
 
     __session_dispatch(sess);
 
-    __session_manager_check_counter(mgr, 0, 1, 0, 0, 0, 0);
+    __session_manager_check_counter(mgr, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0);
 
     sleep(1);
     timestamp_update();
@@ -160,9 +160,9 @@ TEST(TCP_ACTIVE_TO_CLOSING, BY_FIN_FIN)
 
     __session_dispatch(sess);
 
-    __session_manager_check_counter(mgr, 0, 0, 1, 0, 0, 0);
+    __session_manager_check_counter(mgr, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0);
     __session_manager_wait(mgr, CLOSING_BY_CLIENT_FIN);
-    __session_manager_check_counter(mgr, 0, 0, 0, 0, 0, 0);
+    __session_manager_check_counter(mgr, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 
     session_manager_destroy(mgr);
 }
@@ -224,9 +224,9 @@ TEST(TCP_ACTIVE_TO_CLOSING, BY_C2S_RST)
 
     __session_dispatch(sess);
 
-    __session_manager_check_counter(mgr, 0, 0, 1, 0, 0, 0);
+    __session_manager_check_counter(mgr, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0);
     __session_manager_wait(mgr, CLOSING_BY_CLIENT_RST);
-    __session_manager_check_counter(mgr, 0, 0, 0, 0, 0, 0);
+    __session_manager_check_counter(mgr, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 
     session_manager_destroy(mgr);
 }
@@ -288,9 +288,9 @@ TEST(TCP_ACTIVE_TO_CLOSING, BY_S2C_RST)
 
     __session_dispatch(sess);
 
-    __session_manager_check_counter(mgr, 0, 0, 1, 0, 0, 0);
+    __session_manager_check_counter(mgr, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0);
     __session_manager_wait(mgr, CLOSING_BY_SERVER_RST);
-    __session_manager_check_counter(mgr, 0, 0, 0, 0, 0, 0);
+    __session_manager_check_counter(mgr, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 
     session_manager_destroy(mgr);
 }
@@ -314,9 +314,9 @@ TEST(TCP_ACTIVE_TO_CLOSING, BY_DATA_TIMEOUT)
     // C2S SYN Packet & C2S DATA Packet
     build_active_tcp_session(mgr, sess);
 
-    __session_manager_check_counter(mgr, 0, 1, 0, 0, 0, 0);
+    __session_manager_check_counter(mgr, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0);
     __session_manager_wait(mgr, CLOSING_BY_TIMEOUT);
-    __session_manager_check_counter(mgr, 0, 0, 0, 0, 0, 0);
+    __session_manager_check_counter(mgr, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 
     session_manager_destroy(mgr);
 }
@@ -371,9 +371,9 @@ TEST(TCP_ACTIVE_TO_CLOSING, BY_C2S_HALF_CLOSED_TIMEOUT)
 
     __session_dispatch(sess);
 
-    __session_manager_check_counter(mgr, 0, 1, 0, 0, 0, 0);
+    __session_manager_check_counter(mgr, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0);
     __session_manager_wait(mgr, CLOSING_BY_CLIENT_FIN);
-    __session_manager_check_counter(mgr, 0, 0, 0, 0, 0, 0);
+    __session_manager_check_counter(mgr, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 
     session_manager_destroy(mgr);
 }
@@ -428,9 +428,9 @@ TEST(TCP_ACTIVE_TO_CLOSING, BY_S2C_HALF_CLOSED_TIMEOUT)
 
     __session_dispatch(sess);
 
-    __session_manager_check_counter(mgr, 0, 1, 0, 0, 0, 0);
+    __session_manager_check_counter(mgr, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0);
     __session_manager_wait(mgr, CLOSING_BY_SERVER_FIN);
-    __session_manager_check_counter(mgr, 0, 0, 0, 0, 0, 0);
+    __session_manager_check_counter(mgr, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 
     session_manager_destroy(mgr);
 }

@@ -26,12 +26,12 @@ TEST(TIMEOUT, TCP_TIMEOUT_DATA)
     sess = session_manager_update_session(mgr, &pkt);
     EXPECT_TRUE(sess);
 
-    __session_manager_check_counter(mgr, 0, 1, 0, 0, 0, 0);
+    __session_manager_check_counter(mgr, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0);
 
     __session_manager_check_tcp_timeout_data(mgr, &config);
     __session_manager_check_tcp_timeout_time_wait(mgr, &config);
 
-    __session_manager_check_counter(mgr, 0, 0, 0, 0, 0, 0);
+    __session_manager_check_counter(mgr, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 
     session_manager_destroy(mgr);
 }

@@ -20,6 +20,10 @@ struct session_manager_config config = {
     .max_tcp_session_num = 3,
     .max_udp_session_num = 3,
 
+    // session overload
+    .tcp_overload_evict_old_sess = 1, // 1: evict old session, 0: bypass new session
+    .udp_overload_evict_old_sess = 1, // 1: evict old session, 0: bypass new session
+
     // tcp timeout
     .tcp_timeout_init = 2,
     .tcp_timeout_handshake = 2,
@@ -85,7 +89,9 @@ __attribute__((unused)) static void __session_manager_wait(struct session_manage
 
 __attribute__((unused)) static void __session_manager_check_counter(struct session_manager *mgr,
                                                                     uint64_t tcp_opening_sess_num, uint64_t tcp_active_sess_num, uint64_t tcp_closing_sess_num,
-                                                                    uint64_t udp_opening_sess_num, uint64_t udp_active_sess_num, uint64_t udp_closing_sess_num)
+                                                                    uint64_t udp_opening_sess_num, uint64_t udp_active_sess_num, uint64_t udp_closing_sess_num,
+                                                                    uint64_t tcp_overload_evict_new_sess_num, uint64_t tcp_overload_evict_old_sess_num,
+                                                                    uint64_t udp_overload_evict_new_sess_num, uint64_t udp_overload_evict_old_sess_num)
 {
     struct session_counter counter;
     session_manager_get_session_counter(mgr, &counter);
@@ -99,6 +105,11 @@ __attribute__((unused)) static void __session_manager_check_counter(struct sessi
     EXPECT_TRUE(counter.udp_opening_sess_num == udp_opening_sess_num);
     EXPECT_TRUE(counter.udp_active_sess_num == udp_active_sess_num);
     EXPECT_TRUE(counter.udp_closing_sess_num == udp_closing_sess_num);
+
+    EXPECT_TRUE(counter.tcp_overload_evict_new_sess_num == tcp_overload_evict_new_sess_num);
+    EXPECT_TRUE(counter.tcp_overload_evict_old_sess_num == tcp_overload_evict_old_sess_num);
+    EXPECT_TRUE(counter.udp_overload_evict_new_sess_num == udp_overload_evict_new_sess_num);
+    EXPECT_TRUE(counter.udp_overload_evict_old_sess_num == udp_overload_evict_old_sess_num);
 }
 
 __attribute__((unused)) static void __session_manager_check_tcp_timeout_init(struct session_manager *mgr, struct session_manager_config *config)
@@ -119,7 +130,7 @@ __attribute__((unused)) static void __session_manager_check_tcp_timeout_init(str
             printf("timeout_time: %lu, curr_time: %lu, session expired\n",
                    timeout_time, timestamp_get_sec());
 
-            __session_manager_check_counter(mgr, 0, 0, 1, 0, 0, 0);
+            __session_manager_check_counter(mgr, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0);
             EXPECT_TRUE(sess != NULL);
             break;
         }
@@ -129,7 +140,7 @@ __attribute__((unused)) static void __session_manager_check_tcp_timeout_init(str
                    timeout_time, timestamp_get_sec(), interval);
 
             EXPECT_TRUE(interval <= config->tcp_timeout_init);
-            __session_manager_check_counter(mgr, 1, 0, 0, 0, 0, 0);
+            __session_manager_check_counter(mgr, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0);
             EXPECT_TRUE(sess == NULL);
         }
         sleep(1);
@@ -155,7 +166,7 @@ __attribute__((unused)) static void __session_manager_check_tcp_timeout_handshak
             printf("timeout_time: %lu, curr_time: %lu, session expired\n",
                    timeout_time, timestamp_get_sec());
 
-            __session_manager_check_counter(mgr, 0, 0, 1, 0, 0, 0);
+            __session_manager_check_counter(mgr, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0);
             EXPECT_TRUE(sess != NULL);
             break;
         }
@@ -165,7 +176,7 @@ __attribute__((unused)) static void __session_manager_check_tcp_timeout_handshak
                    timeout_time, timestamp_get_sec(), interval);
 
             EXPECT_TRUE(interval <= config->tcp_timeout_handshake);
-            __session_manager_check_counter(mgr, 1, 0, 0, 0, 0, 0);
+            __session_manager_check_counter(mgr, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0);
             EXPECT_TRUE(sess == NULL);
         }
         sleep(1);
@@ -191,7 +202,7 @@ __attribute__((unused)) static void __session_manager_check_tcp_timeout_data(str
             printf("timeout_time: %lu, curr_time: %lu, session expired\n",
                    timeout_time, timestamp_get_sec());
 
-            __session_manager_check_counter(mgr, 0, 0, 1, 0, 0, 0);
+            __session_manager_check_counter(mgr, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0);
             EXPECT_TRUE(sess != NULL);
             break;
         }
@@ -201,7 +212,7 @@ __attribute__((unused)) static void __session_manager_check_tcp_timeout_data(str
                    timeout_time, timestamp_get_sec(), interval);
 
             EXPECT_TRUE(interval <= config->tcp_timeout_data);
-            __session_manager_check_counter(mgr, 0, 1, 0, 0, 0, 0);
+            __session_manager_check_counter(mgr, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0);
             EXPECT_TRUE(sess == NULL);
         }
         sleep(1);
@@ -229,7 +240,7 @@ __attribute__((unused)) static void __session_manager_check_tcp_timeout_half_clo
             printf("timeout_time: %lu, curr_time: %lu, session expired\n",
                    timeout_time, timestamp_get_sec());
 
-            __session_manager_check_counter(mgr, 0, 0, 1, 0, 0, 0);
+            __session_manager_check_counter(mgr, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0);
             EXPECT_TRUE(sess != NULL);
             break;
         }
@@ -241,11 +252,11 @@ __attribute__((unused)) static void __session_manager_check_tcp_timeout_half_clo
             EXPECT_TRUE(interval <= config->tcp_timeout_half_closed);
             if (curr_state == SESSION_STATE_OPENING)
             {
-                __session_manager_check_counter(mgr, 1, 0, 0, 0, 0, 0);
+                __session_manager_check_counter(mgr, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0);
             }
             if (curr_state == SESSION_STATE_ACTIVE)
             {
-                __session_manager_check_counter(mgr, 0, 1, 0, 0, 0, 0);
+                __session_manager_check_counter(mgr, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0);
             }
             EXPECT_TRUE(sess == NULL);
         }
@@ -272,7 +283,7 @@ __attribute__((unused)) static void __session_manager_check_tcp_timeout_time_wai
             printf("timeout_time: %lu, curr_time: %lu, session expired\n",
                    timeout_time, timestamp_get_sec());
 
-            __session_manager_check_counter(mgr, 0, 0, 0, 0, 0, 0);
+            __session_manager_check_counter(mgr, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
             EXPECT_TRUE(sess == NULL);
             break;
         }
@@ -282,7 +293,7 @@ __attribute__((unused)) static void __session_manager_check_tcp_timeout_time_wai
                    timeout_time, timestamp_get_sec(), interval);
 
             EXPECT_TRUE(interval <= config->tcp_timeout_init);
-            __session_manager_check_counter(mgr, 0, 0, 1, 0, 0, 0);
+            __session_manager_check_counter(mgr, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0);
             EXPECT_TRUE(sess == NULL);
         }
         sleep(1);
@@ -310,7 +321,7 @@ __attribute__((unused)) static void __session_manager_check_udp_timeout_data(str
             printf("timeout_time: %lu, curr_time: %lu, session expired\n",
                    timeout_time, timestamp_get_sec());
 
-            __session_manager_check_counter(mgr, 0, 0, 0, 0, 0, 1);
+            __session_manager_check_counter(mgr, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0);
             EXPECT_TRUE(sess != NULL);
             break;
         }
@@ -322,11 +333,11 @@ __attribute__((unused)) static void __session_manager_check_udp_timeout_data(str
             EXPECT_TRUE(interval <= config->udp_timeout_data);
             if (curr_state == SESSION_STATE_OPENING)
             {
-                __session_manager_check_counter(mgr, 0, 0, 0, 1, 0, 0);
+                __session_manager_check_counter(mgr, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0);
             }
             if (curr_state == SESSION_STATE_ACTIVE)
             {
-                __session_manager_check_counter(mgr, 0, 0, 0, 0, 1, 0);
+                __session_manager_check_counter(mgr, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0);
             }
 
             EXPECT_TRUE(sess == NULL);

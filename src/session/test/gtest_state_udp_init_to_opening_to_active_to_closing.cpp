@@ -53,7 +53,7 @@ TEST(UDP_INIT_TO_OPENING_TO_ACTIVE_TO_CLOSING, TEST)
 
     __session_dispatch(sess);
 
-    __session_manager_check_counter(mgr, 0, 0, 0, 1, 0, 0);
+    __session_manager_check_counter(mgr, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0);
 
     sleep(1);
     timestamp_update();
@@ -87,9 +87,9 @@ TEST(UDP_INIT_TO_OPENING_TO_ACTIVE_TO_CLOSING, TEST)
 
     __session_dispatch(sess);
 
-    __session_manager_check_counter(mgr, 0, 0, 0, 0, 1, 0);
+    __session_manager_check_counter(mgr, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0);
     __session_manager_wait(mgr, CLOSING_BY_TIMEOUT);
-    __session_manager_check_counter(mgr, 0, 0, 0, 0, 0, 0);
+    __session_manager_check_counter(mgr, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 
     session_manager_destroy(mgr);
 }

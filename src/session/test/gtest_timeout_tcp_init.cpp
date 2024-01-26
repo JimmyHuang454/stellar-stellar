@@ -19,12 +19,12 @@ TEST(TIMEOUT, TCP_TIMEOUT_INIT1)
     sess = session_manager_update_session(mgr, &pkt);
     EXPECT_TRUE(sess);
 
-    __session_manager_check_counter(mgr, 1, 0, 0, 0, 0, 0);
+    __session_manager_check_counter(mgr, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 
     __session_manager_check_tcp_timeout_init(mgr, &config);
     __session_manager_check_tcp_timeout_time_wait(mgr, &config);
 
-    __session_manager_check_counter(mgr, 0, 0, 0, 0, 0, 0);
+    __session_manager_check_counter(mgr, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 
     session_manager_destroy(mgr);
 }
@@ -49,12 +49,12 @@ TEST(TIMEOUT, TCP_TIMEOUT_INIT2)
     sess = session_manager_update_session(mgr, &pkt);
     EXPECT_TRUE(sess);
 
-    __session_manager_check_counter(mgr, 1, 0, 0, 0, 0, 0);
+    __session_manager_check_counter(mgr, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 
     __session_manager_check_tcp_timeout_init(mgr, &config);
     __session_manager_check_tcp_timeout_time_wait(mgr, &config);
 
-    __session_manager_check_counter(mgr, 0, 0, 0, 0, 0, 0);
+    __session_manager_check_counter(mgr, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 
     session_manager_destroy(mgr);
 }

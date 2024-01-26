@@ -21,9 +21,9 @@ TEST(UDP_EVICTION_FILTER_ENABLE, HIT_FILTER_THEN_EVICT_SESS)
     __session_dispatch(sess);
 
     // wait session timeout
-    __session_manager_check_counter(mgr, 0, 0, 0, 1, 0, 0);
+    __session_manager_check_counter(mgr, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0);
     __session_manager_wait(mgr, CLOSING_BY_TIMEOUT);
-    __session_manager_check_counter(mgr, 0, 0, 0, 0, 0, 0);
+    __session_manager_check_counter(mgr, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 
     // C2S REQ Packet
     printf("=> packet parse: UDP C2S REQ packet\n");
@@ -61,9 +61,9 @@ TEST(UDP_EVICTION_FILTER_ENABLE, MISS_FILTER_THEN_NEW_SESS)
     __session_dispatch(sess);
 
     // wait session timeout
-    __session_manager_check_counter(mgr, 0, 0, 0, 1, 0, 0);
+    __session_manager_check_counter(mgr, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0);
     __session_manager_wait(mgr, CLOSING_BY_TIMEOUT);
-    __session_manager_check_counter(mgr, 0, 0, 0, 0, 0, 0);
+    __session_manager_check_counter(mgr, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 
     // wait udp eviction filter timeout
     sleep(_config.udp_eviction_filter_timeout);
@@ -77,9 +77,9 @@ TEST(UDP_EVICTION_FILTER_ENABLE, MISS_FILTER_THEN_NEW_SESS)
     EXPECT_TRUE(sess); // add new udp session
     __session_dispatch(sess);
 
-    __session_manager_check_counter(mgr, 0, 0, 0, 1, 0, 0);
+    __session_manager_check_counter(mgr, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0);
     __session_manager_wait(mgr, CLOSING_BY_TIMEOUT);
-    __session_manager_check_counter(mgr, 0, 0, 0, 0, 0, 0);
+    __session_manager_check_counter(mgr, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 
     session_manager_destroy(mgr);
 }
@@ -109,9 +109,9 @@ TEST(UDP_EVICTION_FILTER_DISABLE, MISS_FILTER_THEN_NEW_SESS)
     __session_dispatch(sess);
 
     // wait session timeout
-    __session_manager_check_counter(mgr, 0, 0, 0, 1, 0, 0);
+    __session_manager_check_counter(mgr, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0);
     __session_manager_wait(mgr, CLOSING_BY_TIMEOUT);
-    __session_manager_check_counter(mgr, 0, 0, 0, 0, 0, 0);
+    __session_manager_check_counter(mgr, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 
     // C2S REQ Packet
     printf("=> packet parse: UDP C2S REQ packet\n");
@@ -121,9 +121,9 @@ TEST(UDP_EVICTION_FILTER_DISABLE, MISS_FILTER_THEN_NEW_SESS)
     EXPECT_TRUE(sess); // add new udp session
     __session_dispatch(sess);
 
-    __session_manager_check_counter(mgr, 0, 0, 0, 1, 0, 0);
+    __session_manager_check_counter(mgr, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0);
     __session_manager_wait(mgr, CLOSING_BY_TIMEOUT);
-    __session_manager_check_counter(mgr, 0, 0, 0, 0, 0, 0);
+    __session_manager_check_counter(mgr, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 
     session_manager_destroy(mgr);
 }

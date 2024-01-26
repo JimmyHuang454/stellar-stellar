@@ -44,16 +44,16 @@ TEST(TCP_DUPKT_FILTER_ENABLE, SYN_DUP)
     EXPECT_TRUE(session_get_dup_traffic_flag(sess) == DUP_TRAFFIC_YES);
     __session_dispatch(sess);
 
-    __session_manager_check_counter(mgr, 1, 0, 0, 0, 0, 0);
+    __session_manager_check_counter(mgr, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0);
     __session_manager_wait(mgr, CLOSING_BY_TIMEOUT);
-    __session_manager_check_counter(mgr, 0, 0, 0, 0, 0, 0);
+    __session_manager_check_counter(mgr, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 
     session_manager_destroy(mgr);
 }
 #endif
 
 #if 1
-TEST(TCP_DUPKT_FILTER_ENABLE, S2C_DUPKT)
+TEST(TCP_DUPKT_FILTER_ENABLE, S2C_DUP)
 {
     struct packet pkt;
     struct session *sess = NULL;
@@ -96,9 +96,9 @@ TEST(TCP_DUPKT_FILTER_ENABLE, S2C_DUPKT)
     EXPECT_TRUE(session_get_dup_traffic_flag(sess) == DUP_TRAFFIC_YES);
     __session_dispatch(sess);
 
-    __session_manager_check_counter(mgr, 1, 0, 0, 0, 0, 0);
+    __session_manager_check_counter(mgr, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0);
     __session_manager_wait(mgr, CLOSING_BY_TIMEOUT);
-    __session_manager_check_counter(mgr, 0, 0, 0, 0, 0, 0);
+    __session_manager_check_counter(mgr, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 
     session_manager_destroy(mgr);
 }
@@ -164,9 +164,9 @@ TEST(TCP_DUPKT_FILTER_ENABLE, SKIP_FILTER)
     EXPECT_TRUE(sess);
     __session_dispatch(sess);
 
-    __session_manager_check_counter(mgr, 1, 0, 0, 0, 0, 0);
+    __session_manager_check_counter(mgr, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0);
     __session_manager_wait(mgr, CLOSING_BY_TIMEOUT);
-    __session_manager_check_counter(mgr, 0, 0, 0, 0, 0, 0);
+    __session_manager_check_counter(mgr, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 
     session_manager_destroy(mgr);
 }
@@ -219,16 +219,16 @@ TEST(TCP_DUPKT_FILTER_DISABLE, C2S_DUPKT)
     EXPECT_TRUE(session_get_dup_traffic_flag(sess) == DUP_TRAFFIC_NO);
     __session_dispatch(sess);
 
-    __session_manager_check_counter(mgr, 1, 0, 0, 0, 0, 0);
+    __session_manager_check_counter(mgr, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0);
     __session_manager_wait(mgr, CLOSING_BY_TIMEOUT);
-    __session_manager_check_counter(mgr, 0, 0, 0, 0, 0, 0);
+    __session_manager_check_counter(mgr, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 
     session_manager_destroy(mgr);
 }
 #endif
 
 #if 1
-TEST(TCP_DUPKT_FILTER_DISABLE, S2C_DUPKT)
+TEST(TCP_DUPKT_FILTER_DISABLE, S2C_DUP)
 {
     struct packet pkt;
     struct session *sess = NULL;
@@ -274,9 +274,9 @@ TEST(TCP_DUPKT_FILTER_DISABLE, S2C_DUPKT)
     EXPECT_TRUE(session_get_dup_traffic_flag(sess) == DUP_TRAFFIC_NO);
     __session_dispatch(sess);
 
-    __session_manager_check_counter(mgr, 1, 0, 0, 0, 0, 0);
+    __session_manager_check_counter(mgr, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0);
     __session_manager_wait(mgr, CLOSING_BY_TIMEOUT);
-    __session_manager_check_counter(mgr, 0, 0, 0, 0, 0, 0);
+    __session_manager_check_counter(mgr, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 
     session_manager_destroy(mgr);
 }

@@ -129,6 +129,16 @@ static inline void ipv4_hdr_set_ipid(struct ip *hdr, uint16_t ipid)
     hdr->ip_id = htons(ipid);
 }
 
+static inline void ipv4_hdr_set_host_order_saddr(struct ip *hdr, uint32_t saddr)
+{
+    hdr->ip_src.s_addr = htonl(saddr);
+}
+
+static inline void ipv4_hdr_set_host_order_daddr(struct ip *hdr, uint32_t daddr)
+{
+    hdr->ip_dst.s_addr = htonl(daddr);
+}
+
 #ifdef __cpluscplus
 }
 #endif

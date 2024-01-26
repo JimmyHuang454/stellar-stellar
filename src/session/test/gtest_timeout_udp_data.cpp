@@ -19,12 +19,12 @@ TEST(TIMEOUT, UDP_TIMEOUT_DATA1)
     sess = session_manager_update_session(mgr, &pkt);
     EXPECT_TRUE(sess);
 
-    __session_manager_check_counter(mgr, 0, 0, 0, 1, 0, 0);
+    __session_manager_check_counter(mgr, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0);
 
     __session_manager_check_udp_timeout_data(mgr, &config, SESSION_STATE_OPENING);
 
     EXPECT_TRUE(session_manager_get_expired_session(mgr) == NULL);
-    __session_manager_check_counter(mgr, 0, 0, 0, 0, 0, 0);
+    __session_manager_check_counter(mgr, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 
     session_manager_destroy(mgr);
 }
@@ -56,12 +56,12 @@ TEST(TIMEOUT, UDP_TIMEOUT_DATA2)
     sess = session_manager_update_session(mgr, &pkt);
     EXPECT_TRUE(sess);
 
-    __session_manager_check_counter(mgr, 0, 0, 0, 0, 1, 0);
+    __session_manager_check_counter(mgr, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0);
 
     __session_manager_check_udp_timeout_data(mgr, &config, SESSION_STATE_ACTIVE);
 
     EXPECT_TRUE(session_manager_get_expired_session(mgr) == NULL);
-    __session_manager_check_counter(mgr, 0, 0, 0, 0, 0, 0);
+    __session_manager_check_counter(mgr, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 
     session_manager_destroy(mgr);
 }
