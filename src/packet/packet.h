@@ -9,14 +9,15 @@ extern "C"
 #include <stdint.h>
 #include <stdio.h>
 #include "tuple.h"
+#include "log.h"
 
 #define PACKET_MAX_LAYERS 16
-// #define PACKET_LOG_ERROR(format, ...) void(0)
+#define PACKET_LOG_ERROR(format, ...) LOG_ERROR("packet", format, ##__VA_ARGS__)
 #ifndef PACKET_LOG_ERROR
 #define PACKET_LOG_ERROR(format, ...) \
     fprintf(stderr, "ERROR (packet), " format "\n", ##__VA_ARGS__);
 #endif
-// #define PACKET_LOG_DEBUG(format, ...) void(0)
+#define PACKET_LOG_DEBUG(format, ...) LOG_DEBUG("packet", format, ##__VA_ARGS__)
 #ifndef PACKET_LOG_DEBUG
 #define PACKET_LOG_DEBUG(format, ...) \
     fprintf(stderr, "DEBUG (packet), " format "\n", ##__VA_ARGS__);
