@@ -1,1 +1,1 @@
-install(FILES stellar.conf DESTINATION conf COMPONENT Profile)
+install(FILES stellar.toml DESTINATION conf COMPONENT Profile)
