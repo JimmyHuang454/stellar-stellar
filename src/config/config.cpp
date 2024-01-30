@@ -304,7 +304,7 @@ void config_dump(struct config *cfg)
     CONFIG_LOG_DEBUG("system.nr_threads       : %d", cfg->sys_cfg.nr_threads);
     for (uint16_t i = 0; i < cfg->sys_cfg.nr_threads; i++)
     {
-        CONFIG_LOG_DEBUG("system.cpu_mask[%d] : %d", i, cfg->sys_cfg.cpu_mask[i]);
+        CONFIG_LOG_DEBUG("system.cpu_mask[%d]      : %d", i, cfg->sys_cfg.cpu_mask[i]);
     }
 
     CONFIG_LOG_DEBUG("session_manager.max_tcp_session_num            : %ld", cfg->sess_mgr_cfg.max_tcp_session_num);

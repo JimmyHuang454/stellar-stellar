@@ -32,6 +32,11 @@ env | sort
 : "${NO_RTTI:=OFF}"
 : "${COMPILER_IS_GNUCXX:=OFF}"
 
+# Install dependency from YUM
+yum install -y mrzcpd
+yum install -y numactl-libs # required by mrzcpd
+yum install -y libibverbs   # required by mrzcpd
+
 if [ $ASAN_OPTION ] && [ -f "/opt/rh/devtoolset-7/enable" ]; then
   source /opt/rh/devtoolset-7/enable
 fi
