@@ -7,6 +7,7 @@ extern "C"
 #endif
 
 #include "session_manager.h"
+#include "stellar.h"
 
 #define CONFIG_LOG_ERROR(format, ...) LOG_ERROR("config", format, ##__VA_ARGS__)
 #ifndef CONFIG_LOG_ERROR
@@ -19,13 +20,15 @@ extern "C"
     fprintf(stderr, "DEBUG (config), " format "\n", ##__VA_ARGS__);
 #endif
 
-#define MAX_THREAD_NUM 256
-
 struct system_config
 {
     char app_symbol[64];
     char dev_symbol[64];
-    uint16_t nr_threads;
+
+    uint8_t device_base;
+    uint8_t device_offset;
+
+    uint8_t nr_threads;
     uint16_t cpu_mask[MAX_THREAD_NUM];
 };
 
