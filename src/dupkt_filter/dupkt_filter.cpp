@@ -2,7 +2,7 @@
 
 #include "timestamp.h"
 #include "dablooms.h"
-#include "tcp_helpers.h"
+#include "tcp_utils.h"
 #include "ipv4_helpers.h"
 #include "dupkt_filter.h"
 
@@ -11,8 +11,8 @@ struct dupkt_filter_key
     // TCP
     uint32_t seq;
     uint32_t ack;
-    uint16_t src_port; /* network order */
-    uint16_t dst_port; /* network order */
+    uint16_t src_port; /* host order */
+    uint16_t dst_port; /* host order */
     uint16_t l4_checksum;
 
     // IPv4
@@ -53,15 +53,15 @@ static inline int packet_get_dupkt_filter_key(const struct packet *packet, struc
     memset(key, 0, sizeof(struct dupkt_filter_key));
 
     const struct ip *iphdr = (const struct ip *)ipv4_layer->hdr_ptr;
-    key->ip_id = ipv4_hdr_get_ipid(iphdr);
+    key->ip_id = ipv4_hdr_get_id(iphdr);
     key->src_addr = ipv4_hdr_get_net_order_saddr(iphdr);
     key->dst_addr = ipv4_hdr_get_net_order_daddr(iphdr);
 
     const struct tcphdr *tcphdr = (const struct tcphdr *)tcp_layer->hdr_ptr;
     key->seq = tcp_hdr_get_seq(tcphdr);
     key->ack = tcp_hdr_get_ack(tcphdr);
-    key->src_port = tcp_hdr_get_net_order_sport(tcphdr);
-    key->dst_port = tcp_hdr_get_net_order_dport(tcphdr);
+    key->src_port = tcp_hdr_get_src_port(tcphdr);
+    key->dst_port = tcp_hdr_get_dst_port(tcphdr);
     key->l4_checksum = tcp_hdr_get_checksum(tcphdr);
 
     return 0;
