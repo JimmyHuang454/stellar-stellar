@@ -11,8 +11,8 @@ extern "C"
 #include "session_private.h"
 #include "timestamp.h"
 #include "session_manager.h"
-#include "ipv4_helpers.h"
-#include "tcp_helpers.h"
+#include "tcp_utils.h"
+#include "ipv4_utils.h"
 #include "test_packets.h"
 
 struct session_manager_config config = {

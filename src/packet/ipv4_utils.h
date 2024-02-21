@@ -109,6 +109,16 @@ static inline uint32_t ipv4_hdr_get_dst_addr(const struct ip *hdr)
     return ntohl(hdr->ip_dst.s_addr);
 }
 
+static inline struct in_addr ipv4_hdr_get_src_in_addr(const struct ip *hdr)
+{
+    return hdr->ip_src;
+}
+
+static inline struct in_addr ipv4_hdr_get_dst_in_addr(const struct ip *hdr)
+{
+    return hdr->ip_dst;
+}
+
 static inline uint8_t ipv4_hdr_get_opt_len(const struct ip *hdr)
 {
     return ipv4_hdr_get_hdr_len(hdr) - sizeof(struct ip);
@@ -217,6 +227,16 @@ static inline void ipv4_hdr_set_src_addr(struct ip *hdr, uint32_t saddr)
 static inline void ipv4_hdr_set_dst_addr(struct ip *hdr, uint32_t daddr)
 {
     hdr->ip_dst.s_addr = htonl(daddr);
+}
+
+static inline void ipv4_hdr_set_src_in_addr(struct ip *hdr, struct in_addr saddr)
+{
+    hdr->ip_src = saddr;
+}
+
+static inline void ipv4_hdr_set_dst_in_addr(struct ip *hdr, struct in_addr daddr)
+{
+    hdr->ip_dst = daddr;
 }
 
 static inline void ipv4_hdr_set_opt_len(struct ip *hdr, uint8_t opt_len)

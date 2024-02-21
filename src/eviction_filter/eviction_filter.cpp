@@ -6,7 +6,7 @@
 #include "dablooms.h"
 #include "udp_utils.h"
 #include "ipv4_helpers.h"
-#include "ipv6_helpers.h"
+#include "ipv6_utils.h"
 #include "eviction_filter.h"
 
 struct eviction_filter_key
@@ -66,14 +66,14 @@ static inline int packet_get_eviction_filter_key(const struct packet *packet, st
     if (l3_layer->type == LAYER_TYPE_IPV4)
     {
         const struct ip *iphdr = (const struct ip *)l3_layer->hdr_ptr;
-        key->src_addr.v4 = ipv4_hdr_get_net_order_saddr(iphdr);
-        key->dst_addr.v4 = ipv4_hdr_get_net_order_daddr(iphdr);
+        key->src_addr.v4 = ipv4_hdr_get_src_in_addr(iphdr);
+        key->dst_addr.v4 = ipv4_hdr_get_dst_in_addr(iphdr);
     }
     if (l3_layer->type == LAYER_TYPE_IPV6)
     {
         const struct ip6_hdr *iphdr = (const struct ip6_hdr *)l3_layer->hdr_ptr;
-        key->src_addr.v6 = ipv6_hdr_get_net_order_saddr(iphdr);
-        key->dst_addr.v6 = ipv6_hdr_get_net_order_daddr(iphdr);
+        key->src_addr.v6 = ipv6_hdr_get_src_in6_addr(iphdr);
+        key->dst_addr.v6 = ipv6_hdr_get_dst_in6_addr(iphdr);
     }
 
     const struct udphdr *udphdr = (const struct udphdr *)l4_layer->hdr_ptr;
