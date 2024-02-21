@@ -4,7 +4,7 @@
 
 #include "timestamp.h"
 #include "dablooms.h"
-#include "udp_helpers.h"
+#include "udp_utils.h"
 #include "ipv4_helpers.h"
 #include "ipv6_helpers.h"
 #include "eviction_filter.h"
@@ -12,8 +12,8 @@
 struct eviction_filter_key
 {
     // UDP
-    uint16_t src_port; /* network order */
-    uint16_t dst_port; /* network order */
+    uint16_t src_port; /* host order */
+    uint16_t dst_port; /* host order */
 
     // IPv4 or IPv6
     union ip_address src_addr; /* network order */
@@ -77,8 +77,8 @@ static inline int packet_get_eviction_filter_key(const struct packet *packet, st
     }
 
     const struct udphdr *udphdr = (const struct udphdr *)l4_layer->hdr_ptr;
-    key->src_port = udp_hdr_get_net_order_sport(udphdr);
-    key->dst_port = udp_hdr_get_net_order_dport(udphdr);
+    key->src_port = udp_hdr_get_src_port(udphdr);
+    key->dst_port = udp_hdr_get_dst_port(udphdr);
 
     return 0;
 }

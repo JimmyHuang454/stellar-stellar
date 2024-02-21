@@ -74,6 +74,7 @@ struct layer_record
 struct packet
 {
     struct layer_record layers[PACKET_MAX_LAYERS];
+    struct layer_record *frag_layer; // fragment layer
     int8_t layers_used;
     int8_t layers_size;
 
