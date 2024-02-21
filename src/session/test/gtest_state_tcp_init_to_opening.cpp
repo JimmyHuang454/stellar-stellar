@@ -387,8 +387,8 @@ TEST(TCP_INIT_TO_OPENING, BY_SYN_RETRANSMISSION)
     packet_parse(&pkt, (const char *)tcp_pkt_c2s_syn_retransmission, sizeof(tcp_pkt1_c2s_syn));
     const struct layer_record *ipv4_layer = packet_get_innermost_layer(&pkt, LAYER_TYPE_IPV4);
     EXPECT_TRUE(ipv4_layer);
-    const struct ip *hdr = (const struct ip *)ipv4_layer->hdr_ptr;
-    ipv4_hdr_set_ipid((struct ip *)hdr, 0x1234);
+    struct ip *hdr = (struct ip *)ipv4_layer->hdr_ptr;
+    ipv4_hdr_set_ipid(hdr, 0x1234);
     printf("<= packet parse\n\n");
     sess = session_manager_update_session(mgr, &pkt);
     EXPECT_TRUE(sess);
@@ -485,8 +485,8 @@ TEST(TCP_INIT_TO_OPENING, BY_SYNACK_RETRANSMISSION)
     packet_parse(&pkt, (const char *)tcp_pkt_s2c_synack_retransmission, sizeof(tcp_pkt2_s2c_syn_ack));
     const struct layer_record *ipv4_layer = packet_get_innermost_layer(&pkt, LAYER_TYPE_IPV4);
     EXPECT_TRUE(ipv4_layer);
-    const struct ip *hdr = (const struct ip *)ipv4_layer->hdr_ptr;
-    ipv4_hdr_set_ipid((struct ip *)hdr, 0x1234);
+    struct ip *hdr = (struct ip *)ipv4_layer->hdr_ptr;
+    ipv4_hdr_set_ipid(hdr, 0x1234);
     printf("<= packet parse\n\n");
     sess = session_manager_update_session(mgr, &pkt);
     EXPECT_TRUE(sess);

@@ -17,8 +17,8 @@ struct dupkt_filter_key
 
     // IPv4
     uint16_t ip_id;
-    struct in_addr src_addr; /* network order */
-    struct in_addr dst_addr; /* network order */
+    uint32_t src_addr; /* host order */
+    uint32_t dst_addr; /* host order */
 } __attribute__((__packed__));
 
 struct dupkt_filter
@@ -53,9 +53,9 @@ static inline int packet_get_dupkt_filter_key(const struct packet *packet, struc
     memset(key, 0, sizeof(struct dupkt_filter_key));
 
     const struct ip *iphdr = (const struct ip *)ipv4_layer->hdr_ptr;
-    key->ip_id = ipv4_hdr_get_id(iphdr);
-    key->src_addr = ipv4_hdr_get_net_order_saddr(iphdr);
-    key->dst_addr = ipv4_hdr_get_net_order_daddr(iphdr);
+    key->ip_id = ipv4_hdr_get_ipid(iphdr);
+    key->src_addr = ipv4_hdr_get_src_addr(iphdr);
+    key->dst_addr = ipv4_hdr_get_dst_addr(iphdr);
 
     const struct tcphdr *tcphdr = (const struct tcphdr *)tcp_layer->hdr_ptr;
     key->seq = tcp_hdr_get_seq(tcphdr);
