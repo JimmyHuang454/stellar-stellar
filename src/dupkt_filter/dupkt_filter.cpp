@@ -3,7 +3,7 @@
 #include "timestamp.h"
 #include "dablooms.h"
 #include "tcp_utils.h"
-#include "ipv4_helpers.h"
+#include "ipv4_utils.h"
 #include "dupkt_filter.h"
 
 struct dupkt_filter_key

@@ -197,7 +197,7 @@ TEST(TCP_ACTIVE_TO_CLOSING, BY_C2S_RST)
     EXPECT_TRUE(tcp_layer);
     struct tcphdr *hdr = (struct tcphdr *)tcp_layer->hdr_ptr;
     tcp_hdr_set_flags(hdr, 0);
-    tcp_hdr_set_flag_rst(hdr);
+    tcp_hdr_set_rst_flag(hdr, true);
     printf("<= packet parse\n\n");
     sess = session_manager_update_session(mgr, &pkt);
     EXPECT_TRUE(sess);
@@ -261,7 +261,7 @@ TEST(TCP_ACTIVE_TO_CLOSING, BY_S2C_RST)
     EXPECT_TRUE(tcp_layer);
     struct tcphdr *hdr = (struct tcphdr *)tcp_layer->hdr_ptr;
     tcp_hdr_set_flags(hdr, 0);
-    tcp_hdr_set_flag_rst(hdr);
+    tcp_hdr_set_rst_flag(hdr, true);
     printf("<= packet parse\n\n");
     sess = session_manager_update_session(mgr, &pkt);
     EXPECT_TRUE(sess);

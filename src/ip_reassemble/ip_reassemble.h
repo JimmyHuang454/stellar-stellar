@@ -14,10 +14,9 @@ extern "C"
 
 struct ip_reassemble_config
 {
-    bool enable_reassemble;
+    bool enable;
 
-    uint32_t max_cycles;
-    uint32_t max_entries;
+    uint32_t timeout;
     uint32_t bucket_entries;
     uint32_t bucket_num;
 };
@@ -30,6 +29,7 @@ void ip_reassemble_manager_stat(struct ip_reassemble_manager *mgr);
  * Returns the reassembled packet, or NULL if the packet is not reassembled
  * The returned packet should be freed by calling the packet_free() function
  */
+struct packet *ip_reassemble_packet(struct ip_reassemble_manager *mgr, const struct packet *pkt);
 struct packet *ipv4_reassemble_packet(struct ip_reassemble_manager *mgr, const struct packet *pkt);
 struct packet *ipv6_reassemble_packet(struct ip_reassemble_manager *mgr, const struct packet *pkt);
 

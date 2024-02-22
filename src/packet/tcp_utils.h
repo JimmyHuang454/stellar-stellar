@@ -121,6 +121,11 @@ static inline uint16_t tcp_hdr_get_opt_len(const struct tcphdr *hdr)
 
 static inline const char *tcp_hdr_get_opt_data(const struct tcphdr *hdr)
 {
+    if (tcp_hdr_get_opt_len(hdr) == 0)
+    {
+        return NULL;
+    }
+
     return ((const char *)hdr) + sizeof(struct tcphdr);
 }
 

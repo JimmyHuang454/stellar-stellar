@@ -5,7 +5,7 @@
 #include "timestamp.h"
 #include "dablooms.h"
 #include "udp_utils.h"
-#include "ipv4_helpers.h"
+#include "ipv4_utils.h"
 #include "ipv6_utils.h"
 #include "eviction_filter.h"
 

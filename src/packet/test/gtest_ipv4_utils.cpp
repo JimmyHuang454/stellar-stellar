@@ -52,7 +52,7 @@ TEST(IPV4_UTILS, GET1)
     EXPECT_TRUE(ipv4_hdr_get_src_addr(hdr) == 0xc0a82467);
     EXPECT_TRUE(ipv4_hdr_get_dst_addr(hdr) == 0xc0a82889);
     EXPECT_TRUE(ipv4_hdr_get_opt_len(hdr) == 0);
-    EXPECT_TRUE(ipv4_hdr_get_opt_data(hdr) == data + 20);
+    EXPECT_TRUE(ipv4_hdr_get_opt_data(hdr) == NULL);
 }
 
 TEST(IPV4_UTILS, SET1)
@@ -143,7 +143,7 @@ TEST(IPV4_UTILS, GET2)
     EXPECT_TRUE(ipv4_hdr_get_src_addr(hdr) == 0xc0a82467);
     EXPECT_TRUE(ipv4_hdr_get_dst_addr(hdr) == 0xc0a82889);
     EXPECT_TRUE(ipv4_hdr_get_opt_len(hdr) == 0);
-    EXPECT_TRUE(ipv4_hdr_get_opt_data(hdr) == data + 20);
+    EXPECT_TRUE(ipv4_hdr_get_opt_data(hdr) == NULL);
 }
 
 TEST(IPV4_UTILS, SET2)
@@ -236,7 +236,7 @@ TEST(IPV4_UTILS, GET3)
     EXPECT_TRUE(ipv4_hdr_get_src_addr(hdr) == 0x7f000001);
     EXPECT_TRUE(ipv4_hdr_get_dst_addr(hdr) == 0x7f000001);
     EXPECT_TRUE(ipv4_hdr_get_opt_len(hdr) == 40);
-    EXPECT_TRUE(ipv4_hdr_get_opt_data(hdr) == data + 20);
+    EXPECT_TRUE(ipv4_hdr_get_opt_data(hdr) == (const char *)(data3 + 20));
 }
 
 TEST(IPV4_UTILS, SET3)
@@ -256,7 +256,7 @@ TEST(IPV4_UTILS, SET3)
     ipv4_hdr_set_src_addr(hdr, 0x7f000001);
     ipv4_hdr_set_dst_addr(hdr, 0x7f000001);
     ipv4_hdr_set_opt_len(hdr, 40);
-    ipv4_hdr_set_opt_data(hdr, data3 + 20);
+    ipv4_hdr_set_opt_data(hdr, (const char *)(data3 + 20));
 
     ipv4_hdr_set_flags(hdr, 2);
     EXPECT_TRUE(memcmp(buff, data3, 60) == 0);

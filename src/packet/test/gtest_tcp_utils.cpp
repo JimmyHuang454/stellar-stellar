@@ -93,7 +93,7 @@ TEST(TCP_UTILS, GET)
     EXPECT_TRUE(tcp_hdr_get_checksum(hdr) == 0xfe30);
     EXPECT_TRUE(tcp_hdr_get_urg_ptr(hdr) == 0);
     EXPECT_TRUE(tcp_hdr_get_opt_len(hdr) == 20);
-    EXPECT_TRUE(tcp_hdr_get_opt_data(hdr) == data + 20);
+    EXPECT_TRUE(tcp_hdr_get_opt_data(hdr) == (const char *)(data + 20));
 }
 
 TEST(TCP_UTILS, SET1)
@@ -111,7 +111,7 @@ TEST(TCP_UTILS, SET1)
     tcp_hdr_set_checksum(hdr, 0xfe30);
     tcp_hdr_set_urg_ptr(hdr, 0);
     tcp_hdr_set_opt_len(hdr, 20);
-    tcp_hdr_set_opt_data(hdr, data + 20);
+    tcp_hdr_set_opt_data(hdr, (const char *)(data + 20));
 
     EXPECT_TRUE(memcmp(buff, data, 40) == 0);
 }
@@ -136,7 +136,7 @@ TEST(TCP_UTILS, SET2)
     tcp_hdr_set_checksum(hdr, 0xfe30);
     tcp_hdr_set_urg_ptr(hdr, 0);
     tcp_hdr_set_opt_len(hdr, 20);
-    tcp_hdr_set_opt_data(hdr, data + 20);
+    tcp_hdr_set_opt_data(hdr, (const char *)(data + 20));
 
     EXPECT_TRUE(memcmp(buff, data, 40) == 0);
 }

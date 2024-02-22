@@ -126,6 +126,11 @@ static inline uint8_t ipv4_hdr_get_opt_len(const struct ip *hdr)
 
 static inline const char *ipv4_hdr_get_opt_data(const struct ip *hdr)
 {
+    if (ipv4_hdr_get_opt_len(hdr) == 0)
+    {
+        return NULL;
+    }
+
     return (const char *)hdr + sizeof(struct ip);
 }
 
