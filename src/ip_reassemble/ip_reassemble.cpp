@@ -12,39 +12,45 @@
 #include "packet_helpers.h"
 #include "ip_reassemble.h"
 
-#define IP_FRAG_HASH_FNUM 2
-#define PRIME_VALUE 0xeaad8405
-
-#define IP_FRAG_TBL_POS(mgr, sig) ((mgr)->table + ((sig) & (mgr)->entry_mask))
-
 #define IPV4_KEYLEN 1
 #define IPV6_KEYLEN 4
-#define IPv6_KEY_BYTES(key) (key)[0], (key)[1], (key)[2], (key)[3]
+#define PRIME_VALUE 0xeaad8405
+#define IP_FRAG_HASH_FNUM 2
+#define IP_FRAG_TBL_POS(mgr, sig) ((mgr)->table + ((sig) & (mgr)->entry_mask))
 
-#define IP_REASSEMBLE_DEBUG_ARG1(desc, key, ...)                                                                             \
-    do                                                                                                                       \
-    {                                                                                                                        \
-        if ((key)->src_dst_len == IPV4_KEYLEN)                                                                               \
-        {                                                                                                                    \
-            IP_REASSEMBLE_DEBUG(desc, "key <%lu, %#x>", (key)->src_dst_addr[0], (key)->ip_id);                               \
-        }                                                                                                                    \
-        else                                                                                                                 \
-        {                                                                                                                    \
-            IP_REASSEMBLE_DEBUG(desc, "key <%08lu%08lu%08lu%08lu, %#x>", IPv6_KEY_BYTES((key)->src_dst_addr), (key)->ip_id); \
-        }                                                                                                                    \
+#define KEY_TO_STR(key, str_str, dst_str)                                            \
+    do                                                                               \
+    {                                                                                \
+        if ((key)->src_dst_len == IPV4_KEYLEN)                                       \
+        {                                                                            \
+            uint32_t src_addr = (key)->src_dst_addr[0] >> 32;                        \
+            uint32_t dst_addr = (key)->src_dst_addr[0] & 0xffffffff;                 \
+            inet_ntop(AF_INET, &src_addr, src_str, INET6_ADDRSTRLEN);                \
+            inet_ntop(AF_INET, &dst_addr, dst_str, INET6_ADDRSTRLEN);                \
+        }                                                                            \
+        else                                                                         \
+        {                                                                            \
+            inet_ntop(AF_INET6, &(key)->src_dst_addr[0], src_str, INET6_ADDRSTRLEN); \
+            inet_ntop(AF_INET6, &(key)->src_dst_addr[2], dst_str, INET6_ADDRSTRLEN); \
+        }                                                                            \
     } while (0)
 
-#define IP_REASSEMBLE_ERROR_ARG1(desc, key, ...)                                                                             \
-    do                                                                                                                       \
-    {                                                                                                                        \
-        if ((key)->src_dst_len == IPV4_KEYLEN)                                                                               \
-        {                                                                                                                    \
-            IP_REASSEMBLE_ERROR(desc, "key <%lu, %#x>", (key)->src_dst_addr[0], (key)->ip_id);                               \
-        }                                                                                                                    \
-        else                                                                                                                 \
-        {                                                                                                                    \
-            IP_REASSEMBLE_ERROR(desc, "key <%08lu%08lu%08lu%08lu, %#x>", IPv6_KEY_BYTES((key)->src_dst_addr), (key)->ip_id); \
-        }                                                                                                                    \
+#define IP_REASSEMBLE_DEBUG1(desc, key, ...)                                            \
+    do                                                                                  \
+    {                                                                                   \
+        char src_str[INET6_ADDRSTRLEN] = {0};                                           \
+        char dst_str[INET6_ADDRSTRLEN] = {0};                                           \
+        KEY_TO_STR(key, src_str, dst_str);                                              \
+        IP_REASSEMBLE_DEBUG("%s (%s->%s 0x%0x)", desc, src_str, dst_str, (key)->ip_id); \
+    } while (0)
+
+#define IP_REASSEMBLE_ERROR1(desc, key, ...)                                            \
+    do                                                                                  \
+    {                                                                                   \
+        char src_str[INET6_ADDRSTRLEN] = {0};                                           \
+        char dst_str[INET6_ADDRSTRLEN] = {0};                                           \
+        KEY_TO_STR(key, src_str, dst_str);                                              \
+        IP_REASSEMBLE_ERROR("%s (%s->%s 0x%0x)", desc, src_str, dst_str, (key)->ip_id); \
     } while (0)
 
 /******************************************************************************
@@ -61,18 +67,21 @@ enum
 
 struct ip_frag_hdr
 {
+    void *hdr_data; // need be freed
+    uint16_t hdr_len;
+
     uint16_t l3_offset;
     uint16_t l3_len;
-    uint16_t hdr_len;
+
     uint8_t next_proto;
-    void *hdr_data; // need be freed
 };
 
 struct ip_frag_pkt
 {
-    uint16_t offset;
-    uint16_t len;
     void *data; // need be freed
+    uint16_t len;
+
+    uint16_t offset;
 };
 
 struct ip_flow_key
@@ -99,15 +108,6 @@ struct ip_flow
     struct ip_frag_pkt frags[IP_MAX_FRAG_NUM]; // first two entries in the frags[] array are for the last and first fragments.
 };
 
-struct ip_reassemble_stat
-{
-    uint64_t find_num;
-    uint64_t add_num;
-    uint64_t del_num;
-    uint64_t fail_total;
-    uint64_t fail_nospace;
-};
-
 struct ip_reassemble_manager
 {
     // config
@@ -131,12 +131,39 @@ struct ip_reassemble_manager
         struct ip_flow **tqh_last;
     } lru;
     struct ip_flow *last;
-    struct ip_flow *table; // array of ip_frag_pkt
+    struct ip_flow *table; // array of ip_flow
 };
 
 /******************************************************************************
- * Private API
+ * utils
  ******************************************************************************/
+
+#define ip_reassemble_stat_inc(mgr, filed, key) \
+    {                                           \
+        if ((key)->src_dst_len == IPV4_KEYLEN)  \
+        {                                       \
+            (mgr)->stat.ip4_flow_##filed++;     \
+        }                                       \
+        else                                    \
+        {                                       \
+            (mgr)->stat.ip6_flow_##filed++;     \
+        }                                       \
+    }
+
+static inline void *memdup(const void *src, size_t len)
+{
+    if (src == NULL || len == 0)
+    {
+        return NULL;
+    }
+
+    void *dst = malloc(len);
+    if (dst == NULL)
+    {
+        return NULL;
+    }
+    return memcpy(dst, src, len);
+}
 
 static inline uint32_t combine32ms1b(uint32_t x)
 {
@@ -195,7 +222,7 @@ static inline int ip_reassemble_check_config(const struct ip_reassemble_config *
 }
 
 /******************************************************************************
- * struct ip_flow_key
+ * ip flow key
  ******************************************************************************/
 
 static inline void ipv4_flow_key_hash(const struct ip_flow_key *key, uint32_t *value1, uint32_t *value2)
@@ -267,26 +294,12 @@ static inline void ip_flow_key_zero(struct ip_flow_key *key)
 
     key->src_dst_len = 0;
     key->ip_id = 0;
+    key->proto = 0;
 }
 
 /******************************************************************************
- * struct ip_frag_hdr
+ * ip frag hdr
  ******************************************************************************/
-
-static inline void *memdup(const void *src, size_t len)
-{
-    if (src == NULL || len == 0)
-    {
-        return NULL;
-    }
-
-    void *dst = malloc(len);
-    if (dst == NULL)
-    {
-        return NULL;
-    }
-    return memcpy(dst, src, len);
-}
 
 static inline void ip_frag_hdr_init(struct ip_frag_hdr *hdr, const struct packet *pkt)
 {
@@ -325,21 +338,47 @@ static inline void ip_frag_hdr_free(struct ip_frag_hdr *hdr)
 }
 
 /******************************************************************************
- * struct ip_flow
+ * ip frag pkt
+ ******************************************************************************/
+
+static inline void ip_frag_pkt_init(struct ip_frag_pkt *frag, void *data, uint16_t len, uint16_t offset)
+{
+    frag->data = memdup(data, len);
+    frag->len = len;
+    frag->offset = offset;
+}
+
+static inline void ip_frag_pkt_free(struct ip_frag_pkt *frag)
+{
+    if (frag)
+    {
+        if (frag->data)
+        {
+            free(frag->data);
+            frag->data = NULL;
+        }
+
+        frag->len = 0;
+        frag->offset = 0;
+    }
+}
+
+/******************************************************************************
+ * ip flow
  ******************************************************************************/
 
 static inline void ip_flow_init(struct ip_flow *flow, const struct ip_flow_key *key)
 {
     static const struct ip_frag_pkt zero_frag = {
-        .offset = 0,
-        .len = 0,
         .data = NULL,
+        .len = 0,
+        .offset = 0,
     };
 
     flow->lru.tqe_next = NULL;
     flow->lru.tqe_prev = NULL;
     flow->key = *key;
-    flow->create_time = timestamp_get_msec();
+    flow->create_time = timestamp_get_sec();
     flow->expected_total_size = UINT32_MAX;
     flow->received_frag_size = 0;
     flow->next_fill_idx = IP_MIN_FRAG_NUM;
@@ -352,13 +391,7 @@ static inline void ip_flow_free(struct ip_flow *flow)
     for (uint32_t i = 0; i < IP_MAX_FRAG_NUM; i++)
     {
         struct ip_frag_pkt *frag = &flow->frags[i];
-        frag->offset = 0;
-        frag->len = 0;
-        if (frag->data != NULL)
-        {
-            free(frag->data);
-            frag->data = NULL;
-        }
+        ip_frag_pkt_free(frag);
     }
     ip_flow_key_zero(&flow->key);
     ip_frag_hdr_free(&flow->hdr);
@@ -371,17 +404,30 @@ static inline int ip_flow_is_ready(struct ip_flow *flow)
 
 // return  0 : success
 // return -1 : failed
-static inline int ip_flow_update(struct ip_flow *flow, const struct packet *pkt,
-                                 char *data, uint16_t len, uint16_t offset, bool more_frags)
+static inline int ip_flow_update(struct ip_reassemble_manager *mgr,
+                                 struct ip_flow *flow, const struct packet *pkt,
+                                 char *frag_data, uint16_t frag_len, uint16_t frag_offset, bool more_frags)
 {
     uint32_t idx;
-
-    if (offset == 0)
+    struct ip_frag_pkt *frag_pkt;
+    /*
+     * Internet Protocol, Version 6 (IPv6) Specification
+     *
+     * https://datatracker.ietf.org/doc/html/rfc8200#section-4.5
+     *
+     * It should be noted that fragments may be duplicated in the
+     * network.  Instead of treating these exact duplicate fragments
+     * as overlapping fragments, an implementation may choose to
+     * detect this case and drop exact duplicate fragments while
+     * keeping the other fragments belonging to the same packet.
+     */
+    if (frag_offset == 0)
     {
         if (flow->frags[IP_FIRST_FRAG_IDX].data != NULL)
         {
-            IP_REASSEMBLE_ERROR_ARG1("duplicate first fragment encountered: ", &flow->key);
-            return -1;
+            IP_REASSEMBLE_DEBUG1("duplicate first fragment bypass", &flow->key);
+            ip_reassemble_stat_inc(mgr, bypass_dup_fist_frag, &flow->key);
+            return 0;
         }
         idx = IP_FIRST_FRAG_IDX;
         ip_frag_hdr_init(&flow->hdr, pkt);
@@ -390,53 +436,56 @@ static inline int ip_flow_update(struct ip_flow *flow, const struct packet *pkt,
     {
         if (flow->frags[IP_LAST_FRAG_IDX].data != NULL)
         {
-            IP_REASSEMBLE_ERROR_ARG1("duplicate last fragment encountered: ", &flow->key);
-            return -1;
+            IP_REASSEMBLE_DEBUG1("duplicate last fragment bypass", &flow->key);
+            ip_reassemble_stat_inc(mgr, bypass_dup_last_frag, &flow->key);
+            return 0;
         }
         idx = IP_LAST_FRAG_IDX;
-        flow->expected_total_size = offset + len;
+        flow->expected_total_size = frag_offset + frag_len;
     }
     else
     {
         if (flow->next_fill_idx >= IP_MAX_FRAG_NUM)
         {
-            IP_REASSEMBLE_ERROR_ARG1("max number of fragment exceeded: ", &flow->key);
+            IP_REASSEMBLE_ERROR1("max number of fragment exceeded", &flow->key);
+            ip_reassemble_stat_inc(mgr, fail_many_frag, &flow->key);
             return -1;
         }
         idx = flow->next_fill_idx;
         flow->next_fill_idx++;
     }
 
-    flow->received_frag_size += len;
-    flow->frags[idx].data = memdup(data, len);
-    flow->frags[idx].offset = offset;
-    flow->frags[idx].len = len;
+    flow->received_frag_size += frag_len;
+    frag_pkt = &flow->frags[idx];
+    ip_frag_pkt_init(frag_pkt, frag_data, frag_len, frag_offset);
 
     return 0;
 }
 
 /******************************************************************************
- * ip flow table
+ * ip reassemble manager add/del/reuse/find/update flow
  ******************************************************************************/
 
-static inline void ip_flow_table_add(struct ip_reassemble_manager *mgr, struct ip_flow *flow)
+static inline void ip_reassemble_manager_add_flow(struct ip_reassemble_manager *mgr, struct ip_flow *flow)
 {
+    ip_reassemble_stat_inc(mgr, add, &flow->key);
     TAILQ_INSERT_TAIL(&mgr->lru, flow, lru);
     mgr->entry_used++;
-    mgr->stat.add_num++;
 }
 
-static inline void ip_flow_table_del(struct ip_reassemble_manager *mgr, struct ip_flow *flow)
+static inline void ip_reassemble_manager_del_flow(struct ip_reassemble_manager *mgr, struct ip_flow *flow)
 {
+    ip_reassemble_stat_inc(mgr, del, &flow->key);
     TAILQ_REMOVE(&mgr->lru, flow, lru);
     mgr->entry_used--;
-    mgr->stat.del_num++;
 }
 
-static inline void ip_flow_table_reuse(struct ip_reassemble_manager *mgr, struct ip_flow *flow)
+static inline void ip_reassemble_manager_reuse_flow(struct ip_reassemble_manager *mgr, struct ip_flow *flow, const struct ip_flow_key *key)
 {
-    ip_flow_table_del(mgr, flow);
-    ip_flow_table_add(mgr, flow);
+    ip_reassemble_manager_del_flow(mgr, flow);
+    ip_flow_free(flow);
+    ip_flow_init(flow, key);
+    ip_reassemble_manager_add_flow(mgr, flow);
 }
 
 /*
@@ -444,9 +493,9 @@ static inline void ip_flow_table_reuse(struct ip_reassemble_manager *mgr, struct
  *      free   : the first empty entry in the bucket
  *      expired: the first timed-out entry in the bucket
  */
-static struct ip_flow *ip_flow_table_find(struct ip_reassemble_manager *mgr, const struct ip_flow_key *key, struct ip_flow **free, struct ip_flow **expired)
+static struct ip_flow *ip_reassemble_manager_find_flow(struct ip_reassemble_manager *mgr, const struct ip_flow_key *key, struct ip_flow **free, struct ip_flow **expired)
 {
-    mgr->stat.find_num++;
+    ip_reassemble_stat_inc(mgr, find, key);
 
     if (mgr->last != NULL && ip_flow_key_cmp(key, &mgr->last->key) == 0)
     {
@@ -455,10 +504,6 @@ static struct ip_flow *ip_flow_table_find(struct ip_reassemble_manager *mgr, con
 
     uint32_t sig1 = 0;
     uint32_t sig2 = 0;
-    uint64_t timeout = mgr->timeout;
-    uint32_t assoc = mgr->bucket_entries;
-    uint64_t tms = timestamp_get_msec();
-
     if (key->src_dst_len == IPV4_KEYLEN)
     {
         ipv4_flow_key_hash(key, &sig1, &sig2);
@@ -475,6 +520,9 @@ static struct ip_flow *ip_flow_table_find(struct ip_reassemble_manager *mgr, con
     // search in the bucket
     struct ip_flow *old = NULL;
     struct ip_flow *empty = NULL;
+    uint64_t timeout = mgr->timeout;
+    uint32_t assoc = mgr->bucket_entries;
+    uint64_t tms = timestamp_get_sec();
     for (uint32_t i = 0; i != assoc; i++)
     {
         if (ip_flow_key_cmp(key, &p1[i].key) == 0)
@@ -487,7 +535,7 @@ static struct ip_flow *ip_flow_table_find(struct ip_reassemble_manager *mgr, con
         {
             empty = (empty == NULL) ? (p1 + i) : empty;
         }
-        else if (timeout + p1[i].create_time < tms)
+        else if (timeout + p1[i].create_time <= tms)
         {
             old = (old == NULL) ? (p1 + i) : old;
         }
@@ -502,7 +550,7 @@ static struct ip_flow *ip_flow_table_find(struct ip_reassemble_manager *mgr, con
         {
             empty = (empty == NULL) ? (p2 + i) : empty;
         }
-        else if (timeout + p2[i].create_time < tms)
+        else if (timeout + p2[i].create_time <= tms)
         {
             old = (old == NULL) ? (p2 + i) : old;
         }
@@ -513,22 +561,20 @@ static struct ip_flow *ip_flow_table_find(struct ip_reassemble_manager *mgr, con
     return NULL;
 }
 
-static struct ip_flow *ip_flow_table_update(struct ip_reassemble_manager *mgr, const struct ip_flow_key *key)
+static struct ip_flow *ip_reassemble_manager_update_flow(struct ip_reassemble_manager *mgr, const struct ip_flow_key *key)
 {
+    struct ip_flow *flow = NULL;
     struct ip_flow *free = NULL;
     struct ip_flow *expired = NULL;
-    struct ip_flow *flow = NULL;
-    uint64_t tms = timestamp_get_msec();
 
-    flow = ip_flow_table_find(mgr, key, &free, &expired);
+    flow = ip_reassemble_manager_find_flow(mgr, key, &free, &expired);
     if (flow == NULL)
     {
         if (expired)
         {
-            IP_REASSEMBLE_DEBUG_ARG1("ip flow new (use expired iterm): ", key);
-            ip_flow_free(expired);
-            ip_flow_init(expired, key);
-            ip_flow_table_reuse(mgr, expired);
+            IP_REASSEMBLE_DEBUG1("add ip flow success: reuse expired entry", key);
+            ip_reassemble_manager_reuse_flow(mgr, expired, key);
+            ip_reassemble_stat_inc(mgr, timeout, key);
 
             mgr->last = expired;
             return expired;
@@ -536,28 +582,27 @@ static struct ip_flow *ip_flow_table_update(struct ip_reassemble_manager *mgr, c
 
         if (free)
         {
-            IP_REASSEMBLE_DEBUG_ARG1("ip flow new (use free iterm): ", key);
+            IP_REASSEMBLE_DEBUG1("add ip flow success: use free entry", key);
             ip_flow_init(free, key);
-            ip_flow_table_add(mgr, free);
+            ip_reassemble_manager_add_flow(mgr, free);
 
             mgr->last = free;
             return free;
         }
 
         // no space
-        IP_REASSEMBLE_DEBUG_ARG1("bucket full discarding new fragmented packets: ", key);
-        mgr->stat.fail_nospace++;
+        IP_REASSEMBLE_ERROR1("add ip flow failed: bucket full", key);
+        ip_reassemble_stat_inc(mgr, fail_no_space, key);
         return NULL;
     }
     else
     {
         // expired
-        if (mgr->timeout + flow->create_time < tms)
+        if (mgr->timeout + flow->create_time <= timestamp_get_sec())
         {
-            IP_REASSEMBLE_DEBUG_ARG1("ip flow find, but expired: ", key);
-            ip_flow_free(flow);
-            ip_flow_init(flow, key);
-            ip_flow_table_reuse(mgr, flow);
+            IP_REASSEMBLE_DEBUG1("add ip flow success: reuse expired entry", key);
+            ip_reassemble_manager_reuse_flow(mgr, flow, key);
+            ip_reassemble_stat_inc(mgr, timeout, key);
 
             mgr->last = flow;
             return flow;
@@ -565,25 +610,11 @@ static struct ip_flow *ip_flow_table_update(struct ip_reassemble_manager *mgr, c
         // not expired
         else
         {
-            IP_REASSEMBLE_DEBUG_ARG1("ip flow find, not expired: ", key);
+            IP_REASSEMBLE_DEBUG1("find ip flow success: not expire", key);
+
             mgr->last = flow;
             return flow;
         }
-    }
-}
-
-void ip_flow_table_expire(struct ip_reassemble_manager *mgr)
-{
-    struct ip_flow *flow = NULL;
-    uint64_t curr_ts = timestamp_get_msec();
-    uint64_t timeout = mgr->timeout;
-
-    TAILQ_FOREACH(flow, &mgr->lru, lru)
-    if (timeout + flow->create_time < curr_ts)
-    {
-        IP_REASSEMBLE_DEBUG_ARG1("time expires discarding old fragmented packets: ", &flow->key);
-        ip_flow_free(flow);
-        ip_flow_table_del(mgr, flow);
     }
 }
 
@@ -591,15 +622,21 @@ void ip_flow_table_expire(struct ip_reassemble_manager *mgr)
  * frag reassemble
  ******************************************************************************/
 
-static struct packet *ip_frag_reassemble(struct ip_flow *flow)
+static struct packet *ip_frag_reassemble(struct ip_reassemble_manager *mgr, struct ip_flow *flow)
 {
     struct ip_frag_pkt *first = &flow->frags[IP_FIRST_FRAG_IDX];
     struct ip_frag_pkt *last = &flow->frags[IP_LAST_FRAG_IDX];
     struct ip_frag_pkt *temp = NULL;
 
+    uint32_t loop = 0;
+    uint16_t last_offset = last->offset;
+
+    struct ip *ip4_hdr = NULL;
+    struct ip6_hdr *ip6_hdr = NULL;
+
     // calculate the length of the reassembled packet
-    uint32_t buff_len = flow->expected_total_size + flow->hdr.hdr_len;
-    char *buff = (char *)calloc(1, buff_len + sizeof(struct packet));
+    uint32_t packet_len = flow->expected_total_size + flow->hdr.hdr_len;
+    char *buff = (char *)calloc(1, packet_len + sizeof(struct packet));
     if (buff == NULL)
     {
         IP_REASSEMBLE_ERROR("unable to allocate memory");
@@ -607,20 +644,17 @@ static struct packet *ip_frag_reassemble(struct ip_flow *flow)
     }
 
     char *ptr = buff + sizeof(struct packet);
-    char *end = ptr + buff_len;
+    char *end = ptr + packet_len;
 
     // copy last frag
     if (last->len > end - ptr)
     {
-        IP_REASSEMBLE_ERROR_ARG1("last packet length is greater than the expected reassembled length: ", &flow->key);
-        free(buff);
-        return NULL;
+        IP_REASSEMBLE_ERROR1("last frag length not match expected reassembled length", &flow->key);
+        goto error_out_invalid_length;
     }
     end -= last->len;
     memcpy(end, last->data, last->len);
 
-    uint32_t loop = 0;
-    uint16_t last_offset = last->offset;
     while (first->len != last_offset)
     {
         /*
@@ -631,22 +665,15 @@ static struct packet *ip_frag_reassemble(struct ip_flow *flow)
          * will use the more recently arrived copy in the data buffer and
          * datagram delivered.
          */
-
         for (uint32_t i = flow->next_fill_idx - 1; i >= IP_MIN_FRAG_NUM; i--)
         {
-            if (i == IP_FIRST_FRAG_IDX || i == IP_LAST_FRAG_IDX)
-            {
-                continue;
-            }
-
             temp = &flow->frags[i];
             if (temp->offset + temp->len == last_offset)
             {
                 if (temp->len > end - ptr)
                 {
-                    IP_REASSEMBLE_ERROR_ARG1("middle fragment packet length doesn't match last fragment packet offset: ", &flow->key);
-                    free(buff);
-                    return NULL;
+                    IP_REASSEMBLE_ERROR1("middle frag length not match expected reassembled length", &flow->key);
+                    goto error_out_invalid_length;
                 }
 
                 end -= temp->len;
@@ -656,11 +683,10 @@ static struct packet *ip_frag_reassemble(struct ip_flow *flow)
             }
         }
 
-        if (loop > flow->next_fill_idx)
+        if (loop > flow->next_fill_idx - IP_MIN_FRAG_NUM)
         {
-            IP_REASSEMBLE_ERROR_ARG1("holes appear during frag reassemble: ", &flow->key);
-            free(buff);
-            return NULL;
+            IP_REASSEMBLE_ERROR1("overlap appear during frag reassemble", &flow->key);
+            goto error_out_overlap;
         }
 
         loop++;
@@ -669,9 +695,8 @@ static struct packet *ip_frag_reassemble(struct ip_flow *flow)
     // copy fist fragment data
     if (first->len > end - ptr)
     {
-        IP_REASSEMBLE_ERROR_ARG1("last packet length is greater than the expected reassembled length: ", &flow->key);
-        free(buff);
-        return NULL;
+        IP_REASSEMBLE_ERROR1("first frag length not match expected reassembled length", &flow->key);
+        goto error_out_invalid_length;
     }
     end -= first->len;
     memcpy(end, first->data, first->len);
@@ -679,37 +704,46 @@ static struct packet *ip_frag_reassemble(struct ip_flow *flow)
     // copy frag hdr
     if (flow->hdr.hdr_len > end - ptr)
     {
-        IP_REASSEMBLE_ERROR_ARG1("hdr length is greater than the expected reassembled length: ", &flow->key);
-        free(buff);
-        return NULL;
+        IP_REASSEMBLE_ERROR1("packet header length not match expected reassembled length", &flow->key);
+        goto error_out_invalid_length;
     }
     end -= flow->hdr.hdr_len;
     memcpy(end, flow->hdr.hdr_data, flow->hdr.hdr_len);
+
+    // assert
     assert(ptr == end);
 
     if (flow->key.src_dst_len == IPV4_KEYLEN)
     {
         // update ip total length & ip checksum
-        struct ip *hdr = (struct ip *)(ptr + flow->hdr.l3_offset);
-        ipv4_hdr_set_total_len(hdr, buff_len - flow->hdr.l3_offset); // update total length
-        ipv4_hdr_set_mf_flag(hdr, false);                            // update more fragment flag
-        ipv4_hdr_set_frag_offset(hdr, 0);                            // update fragment offset
-        hdr->ip_sum = 0;                                             // update checksum
-        hdr->ip_sum = checksum((char *)hdr, flow->hdr.l3_len);
+        ip4_hdr = (struct ip *)(ptr + flow->hdr.l3_offset);
+        ipv4_hdr_set_total_len(ip4_hdr, packet_len - flow->hdr.l3_offset); // update total length
+        ipv4_hdr_set_mf_flag(ip4_hdr, false);                              // update more fragment flag
+        ipv4_hdr_set_frag_offset(ip4_hdr, 0);                              // update fragment offset
+        ip4_hdr->ip_sum = 0;                                               // update checksum
+        ip4_hdr->ip_sum = checksum((char *)ip4_hdr, flow->hdr.l3_len);
     }
     else
     {
         // update ipv6 payload length & next header
-        struct ip6_hdr *hdr = (struct ip6_hdr *)(ptr + flow->hdr.l3_offset);
-        ipv6_hdr_set_payload_len(hdr, flow->expected_total_size); // update payload length
-        ipv6_hdr_set_next_header(hdr, flow->hdr.next_proto);      // update next header
+        ip6_hdr = (struct ip6_hdr *)(ptr + flow->hdr.l3_offset);
+        ipv6_hdr_set_payload_len(ip6_hdr, flow->expected_total_size); // update payload length
+        ipv6_hdr_set_next_header(ip6_hdr, flow->hdr.next_proto);      // update next header
     }
 
     // create a new packet
-    struct packet *new_pkt = (struct packet *)buff;
-    packet_parse(new_pkt, buff + sizeof(struct packet), buff_len);
+    packet_parse((struct packet *)buff, buff + sizeof(struct packet), packet_len);
+    return (struct packet *)buff;
 
-    return new_pkt;
+error_out_invalid_length:
+    ip_reassemble_stat_inc(mgr, fail_invalid_length, &flow->key);
+    free(buff);
+    return NULL;
+
+error_out_overlap:
+    ip_reassemble_stat_inc(mgr, fail_overlap, &flow->key);
+    free(buff);
+    return NULL;
 }
 
 /******************************************************************************
@@ -781,9 +815,60 @@ void ip_reassemble_manager_destory(struct ip_reassemble_manager *mgr)
     }
 }
 
-void ip_reassemble_manager_stat(struct ip_reassemble_manager *mgr)
+void ip_reassemble_manager_expire(struct ip_reassemble_manager *mgr)
 {
-    // TODO
+    struct ip_flow *flow = NULL;
+    uint64_t curr_ts = timestamp_get_sec();
+    uint64_t timeout = mgr->timeout;
+
+    TAILQ_FOREACH(flow, &mgr->lru, lru)
+    if (timeout + flow->create_time <= curr_ts)
+    {
+        IP_REASSEMBLE_DEBUG1("expire ip flow: discarding old fragmented packets", &flow->key);
+        ip_reassemble_manager_del_flow(mgr, flow);
+        ip_reassemble_stat_inc(mgr, timeout, &flow->key);
+        ip_flow_free(flow);
+    }
+}
+
+void ip_reassemble_manager_print_stat(struct ip_reassemble_manager *mgr)
+{
+    if (mgr)
+    {
+        IP_REASSEMBLE_DEBUG("ip4_flow_find                 : %lu", mgr->stat.ip4_flow_find);
+        IP_REASSEMBLE_DEBUG("ip4_flow_add                  : %lu", mgr->stat.ip4_flow_add);
+        IP_REASSEMBLE_DEBUG("ip4_flow_del                  : %lu", mgr->stat.ip4_flow_del);
+        IP_REASSEMBLE_DEBUG("ip4_flow_timeout              : %lu", mgr->stat.ip4_flow_timeout);
+        IP_REASSEMBLE_DEBUG("ip4_flow_fail_no_space        : %lu", mgr->stat.ip4_flow_fail_no_space);
+        IP_REASSEMBLE_DEBUG("ip4_flow_fail_overlap         : %lu", mgr->stat.ip4_flow_fail_overlap);
+        IP_REASSEMBLE_DEBUG("ip4_flow_fail_many_frag       : %lu", mgr->stat.ip4_flow_fail_many_frag);
+        IP_REASSEMBLE_DEBUG("ip4_flow_fail_invalid_length  : %lu", mgr->stat.ip4_flow_fail_invalid_length);
+        IP_REASSEMBLE_DEBUG("ip4_flow_bypass_dup_fist_frag : %lu", mgr->stat.ip4_flow_bypass_dup_fist_frag);
+        IP_REASSEMBLE_DEBUG("ip4_flow_bypass_dup_last_frag : %lu", mgr->stat.ip4_flow_bypass_dup_last_frag);
+
+        IP_REASSEMBLE_DEBUG("ip6_flow_find                 : %lu", mgr->stat.ip6_flow_find);
+        IP_REASSEMBLE_DEBUG("ip6_flow_add                  : %lu", mgr->stat.ip6_flow_add);
+        IP_REASSEMBLE_DEBUG("ip6_flow_del                  : %lu", mgr->stat.ip6_flow_del);
+        IP_REASSEMBLE_DEBUG("ip6_flow_timeout              : %lu", mgr->stat.ip6_flow_timeout);
+        IP_REASSEMBLE_DEBUG("ip6_flow_fail_no_space        : %lu", mgr->stat.ip6_flow_fail_no_space);
+        IP_REASSEMBLE_DEBUG("ip6_flow_fail_overlap         : %lu", mgr->stat.ip6_flow_fail_overlap);
+        IP_REASSEMBLE_DEBUG("ip6_flow_fail_many_frag       : %lu", mgr->stat.ip6_flow_fail_many_frag);
+        IP_REASSEMBLE_DEBUG("ip6_flow_fail_invalid_length  : %lu", mgr->stat.ip6_flow_fail_invalid_length);
+        IP_REASSEMBLE_DEBUG("ip6_flow_bypass_dup_fist_frag : %lu", mgr->stat.ip6_flow_bypass_dup_fist_frag);
+        IP_REASSEMBLE_DEBUG("ip6_flow_bypass_dup_last_frag : %lu", mgr->stat.ip6_flow_bypass_dup_last_frag);
+    }
+}
+
+struct ip_reassemble_stat *ip_reassemble_manager_get_stat(struct ip_reassemble_manager *mgr)
+{
+    if (mgr)
+    {
+        return &(mgr->stat);
+    }
+    else
+    {
+        return NULL;
+    }
 }
 
 /*
@@ -812,7 +897,7 @@ struct packet *ip_reassemble_packet(struct ip_reassemble_manager *mgr, const str
         pkt1 = ipv4_reassemble_packet(mgr, pkt);
         if (pkt1 && pkt1->frag_layer)
         {
-            pkt2 = ip_reassemble_packet(mgr, pkt);
+            pkt2 = ip_reassemble_packet(mgr, pkt1);
             packet_free(pkt1);
             return pkt2;
         }
@@ -824,7 +909,7 @@ struct packet *ip_reassemble_packet(struct ip_reassemble_manager *mgr, const str
         pkt1 = ipv6_reassemble_packet(mgr, pkt);
         if (pkt1 && pkt1->frag_layer)
         {
-            pkt2 = ip_reassemble_packet(mgr, pkt);
+            pkt2 = ip_reassemble_packet(mgr, pkt1);
             packet_free(pkt1);
             return pkt2;
         }
@@ -839,13 +924,12 @@ struct packet *ip_reassemble_packet(struct ip_reassemble_manager *mgr, const str
 
 struct packet *ipv4_reassemble_packet(struct ip_reassemble_manager *mgr, const struct packet *pkt)
 {
-    struct layer_record *layer = pkt->frag_layer;
-    struct ip *hdr = (struct ip *)layer->hdr_ptr;
-    char *data = (char *)layer->pld_ptr;
-    uint16_t len = ipv4_hdr_get_total_len(hdr) - ipv4_hdr_get_hdr_len(hdr);
-    if (len > layer->pld_len)
+    const struct layer_record *layer = pkt->frag_layer;
+    const struct ip *hdr = (const struct ip *)layer->hdr_ptr;
+    uint16_t frag_len = ipv4_hdr_get_total_len(hdr) - ipv4_hdr_get_hdr_len(hdr);
+    if (frag_len > layer->pld_len)
     {
-        IP_REASSEMBLE_ERROR("unexpected header length on fragmented packet, ip_id: %lu", ipv4_hdr_get_ipid(hdr));
+        IP_REASSEMBLE_ERROR("unexpected header length, ip id: %lu", ipv4_hdr_get_ipid(hdr));
         return NULL;
     }
 
@@ -856,18 +940,20 @@ struct packet *ipv4_reassemble_packet(struct ip_reassemble_manager *mgr, const s
     key.src_dst_len = IPV4_KEYLEN;
     key.ip_id = ipv4_hdr_get_ipid(hdr);
     key.proto = ipv4_hdr_get_proto(hdr);
-    struct ip_flow *flow = ip_flow_table_update(mgr, &key);
+
+    struct ip_flow *flow = ip_reassemble_manager_update_flow(mgr, &key);
     if (flow == NULL)
     {
         return NULL;
     }
 
+    char *frag_data = (char *)layer->pld_ptr;
     bool more_frags = ipv4_hdr_get_mf_flag(hdr);
-    uint16_t offset = ipv4_hdr_get_frag_offset(hdr);
-    if (ip_flow_update(flow, pkt, data, len, offset, more_frags) != 0)
+    uint16_t frag_offset = ipv4_hdr_get_frag_offset(hdr);
+    if (ip_flow_update(mgr, flow, pkt, frag_data, frag_len, frag_offset, more_frags) != 0)
     {
+        ip_reassemble_manager_del_flow(mgr, flow);
         ip_flow_free(flow);
-        ip_flow_table_del(mgr, flow);
         return NULL;
     }
 
@@ -876,9 +962,9 @@ struct packet *ipv4_reassemble_packet(struct ip_reassemble_manager *mgr, const s
         return NULL;
     }
 
-    struct packet *new_pkt = ip_frag_reassemble(flow);
+    struct packet *new_pkt = ip_frag_reassemble(mgr, flow);
+    ip_reassemble_manager_del_flow(mgr, flow);
     ip_flow_free(flow);
-    ip_flow_table_del(mgr, flow);
 
     return new_pkt;
 }
@@ -924,41 +1010,41 @@ struct packet *ipv4_reassemble_packet(struct ip_reassemble_manager *mgr, const s
 
 struct packet *ipv6_reassemble_packet(struct ip_reassemble_manager *mgr, const struct packet *pkt)
 {
-    struct layer_record *layer = pkt->frag_layer;
+    const struct layer_record *layer = pkt->frag_layer;
     const struct ip6_hdr *hdr = (const struct ip6_hdr *)layer->hdr_ptr;
-    struct ip6_frag *frag_ext = ipv6_hdr_get_frag_ext(hdr);
-    if (frag_ext == NULL)
+    const struct ip6_frag *frag_hdr = ipv6_hdr_get_frag_ext(hdr);
+    if (frag_hdr == NULL)
     {
         return NULL;
     }
+
+    char *frag_data = (char *)frag_hdr + sizeof(struct ip6_frag);
+    uint16_t frag_len = ipv6_hdr_get_payload_len(hdr) - sizeof(struct ip6_frag);
+    if (frag_data + frag_len > pkt->data_ptr + pkt->data_len)
+    {
+        IP_REASSEMBLE_ERROR("unexpected header length, frag id: %lu", ipv6_frag_get_ident(frag_hdr));
+        return NULL;
+    }
+
     struct ip_flow_key key = {0};
     memcpy(&key.src_dst_addr[0], hdr->ip6_src.s6_addr, 16);
     memcpy(&key.src_dst_addr[2], hdr->ip6_dst.s6_addr, 16);
     key.src_dst_len = IPV6_KEYLEN;
-    key.ip_id = frag_ext->ip6f_ident;
+    key.ip_id = ipv6_frag_get_ident(frag_hdr);
     key.proto = 0; // only first fragment has the upper layer protocol
 
-    struct ip_flow *flow = ip_flow_table_update(mgr, &key);
+    struct ip_flow *flow = ip_reassemble_manager_update_flow(mgr, &key);
     if (flow == NULL)
     {
         return NULL;
     }
 
-    char *data = (char *)layer->hdr_ptr + sizeof(struct ip6_hdr) + sizeof(struct ip6_frag);
-    uint16_t len = ipv6_hdr_get_payload_len(hdr) - sizeof(struct ip6_frag);
-
-    if (data + len > pkt->data_ptr + pkt->data_len)
+    bool more_frags = ipv6_frag_get_more(frag_hdr);
+    uint16_t frag_offset = ipv6_frag_get_offset(frag_hdr);
+    if (ip_flow_update(mgr, flow, pkt, frag_data, frag_len, frag_offset, more_frags) != 0)
     {
-        IP_REASSEMBLE_ERROR("unexpected header length on fragmented packet, frag_id: %lu", frag_ext->ip6f_ident);
-        return NULL;
-    }
-
-    bool more_frags = (frag_ext->ip6f_offlg & IP6F_MORE_FRAG);
-    uint16_t offset = ntohs(frag_ext->ip6f_offlg & IP6F_OFF_MASK);
-    if (ip_flow_update(flow, pkt, data, len, offset, more_frags) != 0)
-    {
+        ip_reassemble_manager_del_flow(mgr, flow);
         ip_flow_free(flow);
-        ip_flow_table_del(mgr, flow);
         return NULL;
     }
 
@@ -967,9 +1053,9 @@ struct packet *ipv6_reassemble_packet(struct ip_reassemble_manager *mgr, const s
         return NULL;
     }
 
-    struct packet *new_pkt = ip_frag_reassemble(flow);
+    struct packet *new_pkt = ip_frag_reassemble(mgr, flow);
+    ip_reassemble_manager_del_flow(mgr, flow);
     ip_flow_free(flow);
-    ip_flow_table_del(mgr, flow);
 
     return new_pkt;
 }
