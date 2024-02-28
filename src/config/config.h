@@ -6,8 +6,10 @@ extern "C"
 {
 #endif
 
-#include "session_manager.h"
 #include "stellar.h"
+#include "packet_io.h"
+#include "ip_reassemble.h"
+#include "session_manager.h"
 
 #define CONFIG_LOG_ERROR(format, ...) LOG_ERROR("config", format, ##__VA_ARGS__)
 #ifndef CONFIG_LOG_ERROR
@@ -20,21 +22,17 @@ extern "C"
     fprintf(stderr, "DEBUG (config), " format "\n", ##__VA_ARGS__);
 #endif
 
-struct system_config
+struct device_config
 {
-    char app_symbol[64];
-    char dev_symbol[64];
-
     uint8_t device_base;
     uint8_t device_offset;
-
-    uint8_t nr_threads;
-    uint16_t cpu_mask[MAX_THREAD_NUM];
 };
 
 struct config
 {
-    struct system_config sys_cfg;
+    struct device_config dev_cfg;
+    struct packet_io_config pkt_io_cfg;
+    struct ip_reassemble_config ip_reass_cfg;
     struct session_manager_config sess_mgr_cfg;
 };
 

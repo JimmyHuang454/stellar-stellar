@@ -1,7 +1,7 @@
 #include <assert.h>
 
 #include "session_private.h"
-#include "packet_helpers.h"
+#include "packet_utils.h"
 
 #define EX_KEY_MAX_LEN 64
 

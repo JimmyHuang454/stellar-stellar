@@ -13,7 +13,7 @@ extern "C"
 #include "tcp_utils.h"
 #include "ipv4_utils.h"
 #include "ipv6_utils.h"
-#include "packet_helpers.h"
+#include "packet_utils.h"
 #include "ip_reassemble.h"
 
 static inline void packet_set_ipv4_src_addr(struct packet *pkt, uint32_t saddr)

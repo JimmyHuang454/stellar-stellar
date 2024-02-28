@@ -1115,7 +1115,6 @@ const char *packet_parse(struct packet *handler, const char *data, uint16_t len)
     handler->data_ptr = data;
     handler->data_len = len;
     handler->domain = 0;
-    handler->user_data = NULL;
 
     // TESTED
     return parse_ether(handler, data, len);
