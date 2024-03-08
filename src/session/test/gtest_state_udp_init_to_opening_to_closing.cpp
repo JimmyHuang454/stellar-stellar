@@ -29,7 +29,7 @@ TEST(UDP_INIT_TO_OPENING_TO_CLOSING, BY_C2S)
     EXPECT_TRUE(sess);
 
     EXPECT_TRUE(session_get_id(sess) != 0);
-    tuple6_tostring(session_get0_key(sess), buffer, sizeof(buffer));
+    tuple6_to_str(session_get0_key(sess), buffer, sizeof(buffer));
     EXPECT_STREQ(buffer, "192.168.38.105:61099 -> 121.14.154.93:53, proto: 17, domain: 0");
     EXPECT_TRUE(session_get_key_dir(sess) == SESSION_DIR_C2S);
     EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_OPENING);
@@ -86,7 +86,7 @@ TEST(UDP_INIT_TO_OPENING_TO_CLOSING, BY_S2C)
     EXPECT_TRUE(sess);
 
     EXPECT_TRUE(session_get_id(sess) != 0);
-    tuple6_tostring(session_get0_key(sess), buffer, sizeof(buffer));
+    tuple6_to_str(session_get0_key(sess), buffer, sizeof(buffer));
     EXPECT_STREQ(buffer, "121.14.154.93:53 -> 192.168.38.105:61099, proto: 17, domain: 0");
     EXPECT_TRUE(session_get_key_dir(sess) == SESSION_DIR_S2C);
     EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_OPENING);

@@ -27,7 +27,7 @@ TEST(TCP_INIT_TO_OPENING, BY_SYN)
     EXPECT_TRUE(sess);
 
     EXPECT_TRUE(session_get_id(sess) != 0);
-    tuple6_tostring(session_get0_key(sess), buffer, sizeof(buffer));
+    tuple6_to_str(session_get0_key(sess), buffer, sizeof(buffer));
     EXPECT_STREQ(buffer, "192.168.38.105:60111 -> 93.184.216.34:80, proto: 6, domain: 0");
     EXPECT_TRUE(session_get_key_dir(sess) == SESSION_DIR_C2S);
     EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_OPENING);
@@ -82,7 +82,7 @@ TEST(TCP_INIT_TO_OPENING, BY_SYNACK)
     EXPECT_TRUE(sess);
 
     EXPECT_TRUE(session_get_id(sess) != 0);
-    tuple6_tostring(session_get0_key(sess), buffer, sizeof(buffer));
+    tuple6_to_str(session_get0_key(sess), buffer, sizeof(buffer));
     EXPECT_STREQ(buffer, "93.184.216.34:80 -> 192.168.38.105:60111, proto: 6, domain: 0");
     EXPECT_TRUE(session_get_key_dir(sess) == SESSION_DIR_S2C);
     EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_OPENING);
@@ -137,7 +137,7 @@ TEST(TCP_INIT_TO_OPENING, BY_SYN_SYNACK)
     EXPECT_TRUE(sess);
 
     EXPECT_TRUE(session_get_id(sess) != 0);
-    tuple6_tostring(session_get0_key(sess), buffer, sizeof(buffer));
+    tuple6_to_str(session_get0_key(sess), buffer, sizeof(buffer));
     EXPECT_STREQ(buffer, "192.168.38.105:60111 -> 93.184.216.34:80, proto: 6, domain: 0");
     EXPECT_TRUE(session_get_key_dir(sess) == SESSION_DIR_C2S);
     EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_OPENING);
@@ -172,7 +172,7 @@ TEST(TCP_INIT_TO_OPENING, BY_SYN_SYNACK)
     EXPECT_TRUE(sess);
 
     EXPECT_TRUE(session_get_id(sess) != 0);
-    tuple6_tostring(session_get0_key(sess), buffer, sizeof(buffer));
+    tuple6_to_str(session_get0_key(sess), buffer, sizeof(buffer));
     EXPECT_STREQ(buffer, "192.168.38.105:60111 -> 93.184.216.34:80, proto: 6, domain: 0");
     EXPECT_TRUE(session_get_key_dir(sess) == SESSION_DIR_C2S);
     EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_OPENING);
@@ -227,7 +227,7 @@ TEST(TCP_INIT_TO_OPENING, BY_SYN_SYNACK_ACK)
     EXPECT_TRUE(sess);
 
     EXPECT_TRUE(session_get_id(sess) != 0);
-    tuple6_tostring(session_get0_key(sess), buffer, sizeof(buffer));
+    tuple6_to_str(session_get0_key(sess), buffer, sizeof(buffer));
     EXPECT_STREQ(buffer, "192.168.38.105:60111 -> 93.184.216.34:80, proto: 6, domain: 0");
     EXPECT_TRUE(session_get_key_dir(sess) == SESSION_DIR_C2S);
     EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_OPENING);
@@ -262,7 +262,7 @@ TEST(TCP_INIT_TO_OPENING, BY_SYN_SYNACK_ACK)
     EXPECT_TRUE(sess);
 
     EXPECT_TRUE(session_get_id(sess) != 0);
-    tuple6_tostring(session_get0_key(sess), buffer, sizeof(buffer));
+    tuple6_to_str(session_get0_key(sess), buffer, sizeof(buffer));
     EXPECT_STREQ(buffer, "192.168.38.105:60111 -> 93.184.216.34:80, proto: 6, domain: 0");
     EXPECT_TRUE(session_get_key_dir(sess) == SESSION_DIR_C2S);
     EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_OPENING);
@@ -297,7 +297,7 @@ TEST(TCP_INIT_TO_OPENING, BY_SYN_SYNACK_ACK)
     EXPECT_TRUE(sess);
 
     EXPECT_TRUE(session_get_id(sess) != 0);
-    tuple6_tostring(session_get0_key(sess), buffer, sizeof(buffer));
+    tuple6_to_str(session_get0_key(sess), buffer, sizeof(buffer));
     EXPECT_STREQ(buffer, "192.168.38.105:60111 -> 93.184.216.34:80, proto: 6, domain: 0");
     EXPECT_TRUE(session_get_key_dir(sess) == SESSION_DIR_C2S);
     EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_OPENING);
@@ -353,7 +353,7 @@ TEST(TCP_INIT_TO_OPENING, BY_SYN_RETRANSMISSION)
     EXPECT_TRUE(sess);
 
     EXPECT_TRUE(session_get_id(sess) != 0);
-    tuple6_tostring(session_get0_key(sess), buffer, sizeof(buffer));
+    tuple6_to_str(session_get0_key(sess), buffer, sizeof(buffer));
     EXPECT_STREQ(buffer, "192.168.38.105:60111 -> 93.184.216.34:80, proto: 6, domain: 0");
     EXPECT_TRUE(session_get_key_dir(sess) == SESSION_DIR_C2S);
     EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_OPENING);
@@ -394,7 +394,7 @@ TEST(TCP_INIT_TO_OPENING, BY_SYN_RETRANSMISSION)
     EXPECT_TRUE(sess);
 
     EXPECT_TRUE(session_get_id(sess) != 0);
-    tuple6_tostring(session_get0_key(sess), buffer, sizeof(buffer));
+    tuple6_to_str(session_get0_key(sess), buffer, sizeof(buffer));
     EXPECT_STREQ(buffer, "192.168.38.105:60111 -> 93.184.216.34:80, proto: 6, domain: 0");
     EXPECT_TRUE(session_get_key_dir(sess) == SESSION_DIR_C2S);
     EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_OPENING);
@@ -451,7 +451,7 @@ TEST(TCP_INIT_TO_OPENING, BY_SYNACK_RETRANSMISSION)
     EXPECT_TRUE(sess);
 
     EXPECT_TRUE(session_get_id(sess) != 0);
-    tuple6_tostring(session_get0_key(sess), buffer, sizeof(buffer));
+    tuple6_to_str(session_get0_key(sess), buffer, sizeof(buffer));
     EXPECT_STREQ(buffer, "93.184.216.34:80 -> 192.168.38.105:60111, proto: 6, domain: 0");
     EXPECT_TRUE(session_get_key_dir(sess) == SESSION_DIR_S2C);
     EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_OPENING);
@@ -492,7 +492,7 @@ TEST(TCP_INIT_TO_OPENING, BY_SYNACK_RETRANSMISSION)
     EXPECT_TRUE(sess);
 
     EXPECT_TRUE(session_get_id(sess) != 0);
-    tuple6_tostring(session_get0_key(sess), buffer, sizeof(buffer));
+    tuple6_to_str(session_get0_key(sess), buffer, sizeof(buffer));
     EXPECT_STREQ(buffer, "93.184.216.34:80 -> 192.168.38.105:60111, proto: 6, domain: 0");
     EXPECT_TRUE(session_get_key_dir(sess) == SESSION_DIR_S2C);
     EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_OPENING);
@@ -547,7 +547,7 @@ TEST(TCP_INIT_TO_OPENING, BY_C2S_ASMMETRIC)
     EXPECT_TRUE(sess);
 
     EXPECT_TRUE(session_get_id(sess) != 0);
-    tuple6_tostring(session_get0_key(sess), buffer, sizeof(buffer));
+    tuple6_to_str(session_get0_key(sess), buffer, sizeof(buffer));
     EXPECT_STREQ(buffer, "192.168.38.105:60111 -> 93.184.216.34:80, proto: 6, domain: 0");
     EXPECT_TRUE(session_get_key_dir(sess) == SESSION_DIR_C2S);
     EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_OPENING);
@@ -582,7 +582,7 @@ TEST(TCP_INIT_TO_OPENING, BY_C2S_ASMMETRIC)
     EXPECT_TRUE(sess);
 
     EXPECT_TRUE(session_get_id(sess) != 0);
-    tuple6_tostring(session_get0_key(sess), buffer, sizeof(buffer));
+    tuple6_to_str(session_get0_key(sess), buffer, sizeof(buffer));
     EXPECT_STREQ(buffer, "192.168.38.105:60111 -> 93.184.216.34:80, proto: 6, domain: 0");
     EXPECT_TRUE(session_get_key_dir(sess) == SESSION_DIR_C2S);
     EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_OPENING);
@@ -637,7 +637,7 @@ TEST(TCP_INIT_TO_OPENING, BY_S2C_ASMMETRIC)
     EXPECT_TRUE(sess);
 
     EXPECT_TRUE(session_get_id(sess) != 0);
-    tuple6_tostring(session_get0_key(sess), buffer, sizeof(buffer));
+    tuple6_to_str(session_get0_key(sess), buffer, sizeof(buffer));
     EXPECT_STREQ(buffer, "93.184.216.34:80 -> 192.168.38.105:60111, proto: 6, domain: 0");
     EXPECT_TRUE(session_get_key_dir(sess) == SESSION_DIR_S2C);
     EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_OPENING);
@@ -672,7 +672,7 @@ TEST(TCP_INIT_TO_OPENING, BY_S2C_ASMMETRIC)
     EXPECT_TRUE(sess);
 
     EXPECT_TRUE(session_get_id(sess) != 0);
-    tuple6_tostring(session_get0_key(sess), buffer, sizeof(buffer));
+    tuple6_to_str(session_get0_key(sess), buffer, sizeof(buffer));
     EXPECT_STREQ(buffer, "93.184.216.34:80 -> 192.168.38.105:60111, proto: 6, domain: 0");
     EXPECT_TRUE(session_get_key_dir(sess) == SESSION_DIR_S2C);
     EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_OPENING);

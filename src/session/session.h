@@ -192,10 +192,10 @@ void session_run_expirecb(struct session *sess);
  * session dump
  ******************************************************************************/
 
-const char *session_closing_reason_tostring(enum closing_reason reason);
-const char *session_state_tostring(enum session_state state);
-const char *session_type_tostring(enum session_type type);
-const char *session_dir_tostring(enum session_dir dir);
+const char *session_closing_reason_to_str(enum closing_reason reason);
+const char *session_state_to_str(enum session_state state);
+const char *session_type_to_str(enum session_type type);
+const char *session_dir_to_str(enum session_dir dir);
 void session_dump(struct session *sess);
 
 #ifdef __cpluscplus

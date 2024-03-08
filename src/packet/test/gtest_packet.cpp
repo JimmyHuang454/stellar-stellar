@@ -182,10 +182,10 @@ TEST(PACKET, ETH_VLAN_VLAN_IP4_IP4_UDP)
 	EXPECT_TRUE(packet_get_outermost_tuple2(&handler, &outer_tuple2) == 0);
 	EXPECT_TRUE(packet_get_innermost_tuple2(&handler, &inner_tuple2) == 0);
 	memset(buffer, 0, sizeof(buffer));
-	tuple2_tostring(&outer_tuple2, buffer, sizeof(buffer));
+	tuple2_to_str(&outer_tuple2, buffer, sizeof(buffer));
 	EXPECT_STREQ(buffer, "69.67.35.146 -> 41.202.46.110");
 	memset(buffer, 0, sizeof(buffer));
-	tuple2_tostring(&inner_tuple2, buffer, sizeof(buffer));
+	tuple2_to_str(&inner_tuple2, buffer, sizeof(buffer));
 	EXPECT_STREQ(buffer, "10.10.100.25 -> 10.10.101.2");
 
 	/******************************************************
@@ -197,10 +197,10 @@ TEST(PACKET, ETH_VLAN_VLAN_IP4_IP4_UDP)
 	EXPECT_TRUE(packet_get_outermost_tuple4(&handler, &outer_tuple4) == 0);
 	EXPECT_TRUE(packet_get_innermost_tuple4(&handler, &inner_tuple4) == 0);
 	memset(buffer, 0, sizeof(buffer));
-	tuple4_tostring(&outer_tuple4, buffer, sizeof(buffer));
+	tuple4_to_str(&outer_tuple4, buffer, sizeof(buffer));
 	EXPECT_STREQ(buffer, "10.10.100.25:62367 -> 10.10.101.2:17000");
 	memset(buffer, 0, sizeof(buffer));
-	tuple4_tostring(&inner_tuple4, buffer, sizeof(buffer));
+	tuple4_to_str(&inner_tuple4, buffer, sizeof(buffer));
 	EXPECT_STREQ(buffer, "10.10.100.25:62367 -> 10.10.101.2:17000");
 
 	/******************************************************
@@ -212,10 +212,10 @@ TEST(PACKET, ETH_VLAN_VLAN_IP4_IP4_UDP)
 	EXPECT_TRUE(packet_get_outermost_tuple6(&handler, &outer_tuple6) == 0);
 	EXPECT_TRUE(packet_get_innermost_tuple6(&handler, &inner_tuple6) == 0);
 	memset(buffer, 0, sizeof(buffer));
-	tuple6_tostring(&outer_tuple6, buffer, sizeof(buffer));
+	tuple6_to_str(&outer_tuple6, buffer, sizeof(buffer));
 	EXPECT_STREQ(buffer, "10.10.100.25:62367 -> 10.10.101.2:17000, proto: 17, domain: 0");
 	memset(buffer, 0, sizeof(buffer));
-	tuple6_tostring(&inner_tuple6, buffer, sizeof(buffer));
+	tuple6_to_str(&inner_tuple6, buffer, sizeof(buffer));
 	EXPECT_STREQ(buffer, "10.10.100.25:62367 -> 10.10.101.2:17000, proto: 17, domain: 0");
 }
 #endif
@@ -409,10 +409,10 @@ TEST(PACKET, ETH_IP6_IP4_TCP_SSH)
 	EXPECT_TRUE(packet_get_outermost_tuple2(&handler, &outer_tuple2) == 0);
 	EXPECT_TRUE(packet_get_innermost_tuple2(&handler, &inner_tuple2) == 0);
 	memset(buffer, 0, sizeof(buffer));
-	tuple2_tostring(&outer_tuple2, buffer, sizeof(buffer));
+	tuple2_to_str(&outer_tuple2, buffer, sizeof(buffer));
 	EXPECT_STREQ(buffer, "2001::192:168:40:134 -> 2001::192:168:40:133");
 	memset(buffer, 0, sizeof(buffer));
-	tuple2_tostring(&inner_tuple2, buffer, sizeof(buffer));
+	tuple2_to_str(&inner_tuple2, buffer, sizeof(buffer));
 	EXPECT_STREQ(buffer, "1.1.1.1 -> 2.2.2.2");
 
 	/******************************************************
@@ -424,9 +424,9 @@ TEST(PACKET, ETH_IP6_IP4_TCP_SSH)
 	EXPECT_TRUE(packet_get_outermost_tuple4(&handler, &outer_tuple4) == 0);
 	EXPECT_TRUE(packet_get_innermost_tuple4(&handler, &inner_tuple4) == 0);
 	memset(buffer, 0, sizeof(buffer));
-	tuple4_tostring(&outer_tuple4, buffer, sizeof(buffer));
+	tuple4_to_str(&outer_tuple4, buffer, sizeof(buffer));
 	EXPECT_STREQ(buffer, "1.1.1.1:57639 -> 2.2.2.2:22");
-	tuple4_tostring(&inner_tuple4, buffer, sizeof(buffer));
+	tuple4_to_str(&inner_tuple4, buffer, sizeof(buffer));
 	EXPECT_STREQ(buffer, "1.1.1.1:57639 -> 2.2.2.2:22");
 
 	/******************************************************
@@ -438,10 +438,10 @@ TEST(PACKET, ETH_IP6_IP4_TCP_SSH)
 	EXPECT_TRUE(packet_get_outermost_tuple6(&handler, &outer_tuple6) == 0);
 	EXPECT_TRUE(packet_get_innermost_tuple6(&handler, &inner_tuple6) == 0);
 	memset(buffer, 0, sizeof(buffer));
-	tuple6_tostring(&outer_tuple6, buffer, sizeof(buffer));
+	tuple6_to_str(&outer_tuple6, buffer, sizeof(buffer));
 	EXPECT_STREQ(buffer, "1.1.1.1:57639 -> 2.2.2.2:22, proto: 6, domain: 0");
 	memset(buffer, 0, sizeof(buffer));
-	tuple6_tostring(&inner_tuple6, buffer, sizeof(buffer));
+	tuple6_to_str(&inner_tuple6, buffer, sizeof(buffer));
 	EXPECT_STREQ(buffer, "1.1.1.1:57639 -> 2.2.2.2:22, proto: 6, domain: 0");
 }
 #endif
@@ -691,10 +691,10 @@ TEST(PACKET, ETH_VLAN_IP6_IP4_GRE_PPP_IP4_UDP_DNS)
 	EXPECT_TRUE(packet_get_outermost_tuple2(&handler, &outer_tuple2) == 0);
 	EXPECT_TRUE(packet_get_innermost_tuple2(&handler, &inner_tuple2) == 0);
 	memset(buffer, 0, sizeof(buffer));
-	tuple2_tostring(&outer_tuple2, buffer, sizeof(buffer));
+	tuple2_to_str(&outer_tuple2, buffer, sizeof(buffer));
 	EXPECT_STREQ(buffer, "2607:fcd0:100:2300::b108:2a6b -> 2402:f000:1:8e01::5555");
 	memset(buffer, 0, sizeof(buffer));
-	tuple2_tostring(&inner_tuple2, buffer, sizeof(buffer));
+	tuple2_to_str(&inner_tuple2, buffer, sizeof(buffer));
 	EXPECT_STREQ(buffer, "8.8.8.8 -> 172.16.44.3");
 
 	/******************************************************
@@ -706,10 +706,10 @@ TEST(PACKET, ETH_VLAN_IP6_IP4_GRE_PPP_IP4_UDP_DNS)
 	EXPECT_TRUE(packet_get_outermost_tuple4(&handler, &outer_tuple4) == 0);
 	EXPECT_TRUE(packet_get_innermost_tuple4(&handler, &inner_tuple4) == 0);
 	memset(buffer, 0, sizeof(buffer));
-	tuple4_tostring(&outer_tuple4, buffer, sizeof(buffer));
+	tuple4_to_str(&outer_tuple4, buffer, sizeof(buffer));
 	EXPECT_STREQ(buffer, "8.8.8.8:53 -> 172.16.44.3:9879");
 	memset(buffer, 0, sizeof(buffer));
-	tuple4_tostring(&inner_tuple4, buffer, sizeof(buffer));
+	tuple4_to_str(&inner_tuple4, buffer, sizeof(buffer));
 	EXPECT_STREQ(buffer, "8.8.8.8:53 -> 172.16.44.3:9879");
 
 	/******************************************************
@@ -721,10 +721,10 @@ TEST(PACKET, ETH_VLAN_IP6_IP4_GRE_PPP_IP4_UDP_DNS)
 	EXPECT_TRUE(packet_get_outermost_tuple6(&handler, &outer_tuple6) == 0);
 	EXPECT_TRUE(packet_get_innermost_tuple6(&handler, &inner_tuple6) == 0);
 	memset(buffer, 0, sizeof(buffer));
-	tuple6_tostring(&outer_tuple6, buffer, sizeof(buffer));
+	tuple6_to_str(&outer_tuple6, buffer, sizeof(buffer));
 	EXPECT_STREQ(buffer, "8.8.8.8:53 -> 172.16.44.3:9879, proto: 17, domain: 0");
 	memset(buffer, 0, sizeof(buffer));
-	tuple6_tostring(&inner_tuple6, buffer, sizeof(buffer));
+	tuple6_to_str(&inner_tuple6, buffer, sizeof(buffer));
 	EXPECT_STREQ(buffer, "8.8.8.8:53 -> 172.16.44.3:9879, proto: 17, domain: 0");
 }
 #endif
@@ -890,10 +890,10 @@ TEST(PACKET, ETH_IP4_IP6_TCP)
 	EXPECT_TRUE(packet_get_outermost_tuple2(&handler, &outer_tuple2) == 0);
 	EXPECT_TRUE(packet_get_innermost_tuple2(&handler, &inner_tuple2) == 0);
 	memset(buffer, 0, sizeof(buffer));
-	tuple2_tostring(&outer_tuple2, buffer, sizeof(buffer));
+	tuple2_to_str(&outer_tuple2, buffer, sizeof(buffer));
 	EXPECT_STREQ(buffer, "210.77.88.163 -> 59.66.4.50");
 	memset(buffer, 0, sizeof(buffer));
-	tuple2_tostring(&inner_tuple2, buffer, sizeof(buffer));
+	tuple2_to_str(&inner_tuple2, buffer, sizeof(buffer));
 	EXPECT_STREQ(buffer, "2001:da8:200:900e:200:5efe:d24d:58a3 -> 2600:140e:6::1702:1058");
 
 	/******************************************************
@@ -905,10 +905,10 @@ TEST(PACKET, ETH_IP4_IP6_TCP)
 	EXPECT_TRUE(packet_get_outermost_tuple4(&handler, &outer_tuple4) == 0);
 	EXPECT_TRUE(packet_get_innermost_tuple4(&handler, &inner_tuple4) == 0);
 	memset(buffer, 0, sizeof(buffer));
-	tuple4_tostring(&outer_tuple4, buffer, sizeof(buffer));
+	tuple4_to_str(&outer_tuple4, buffer, sizeof(buffer));
 	EXPECT_STREQ(buffer, "2001:da8:200:900e:200:5efe:d24d:58a3:52556 -> 2600:140e:6::1702:1058:80");
 	memset(buffer, 0, sizeof(buffer));
-	tuple4_tostring(&inner_tuple4, buffer, sizeof(buffer));
+	tuple4_to_str(&inner_tuple4, buffer, sizeof(buffer));
 	EXPECT_STREQ(buffer, "2001:da8:200:900e:200:5efe:d24d:58a3:52556 -> 2600:140e:6::1702:1058:80");
 
 	/******************************************************
@@ -920,10 +920,10 @@ TEST(PACKET, ETH_IP4_IP6_TCP)
 	EXPECT_TRUE(packet_get_outermost_tuple6(&handler, &outer_tuple6) == 0);
 	EXPECT_TRUE(packet_get_innermost_tuple6(&handler, &inner_tuple6) == 0);
 	memset(buffer, 0, sizeof(buffer));
-	tuple6_tostring(&outer_tuple6, buffer, sizeof(buffer));
+	tuple6_to_str(&outer_tuple6, buffer, sizeof(buffer));
 	EXPECT_STREQ(buffer, "2001:da8:200:900e:200:5efe:d24d:58a3:52556 -> 2600:140e:6::1702:1058:80, proto: 6, domain: 0");
 	memset(buffer, 0, sizeof(buffer));
-	tuple6_tostring(&inner_tuple6, buffer, sizeof(buffer));
+	tuple6_to_str(&inner_tuple6, buffer, sizeof(buffer));
 	EXPECT_STREQ(buffer, "2001:da8:200:900e:200:5efe:d24d:58a3:52556 -> 2600:140e:6::1702:1058:80, proto: 6, domain: 0");
 }
 #endif
@@ -1069,10 +1069,10 @@ TEST(PACKET, ETH_IP6_IP6_UDP)
 	EXPECT_TRUE(packet_get_outermost_tuple2(&handler, &outer_tuple2) == 0);
 	EXPECT_TRUE(packet_get_innermost_tuple2(&handler, &inner_tuple2) == 0);
 	memset(buffer, 0, sizeof(buffer));
-	tuple2_tostring(&outer_tuple2, buffer, sizeof(buffer));
+	tuple2_to_str(&outer_tuple2, buffer, sizeof(buffer));
 	EXPECT_STREQ(buffer, "2001:4f8:4:7:2e0:81ff:fe52:ffff -> 2001:4f8:4:7:2e0:81ff:fe52:9a6b");
 	memset(buffer, 0, sizeof(buffer));
-	tuple2_tostring(&inner_tuple2, buffer, sizeof(buffer));
+	tuple2_to_str(&inner_tuple2, buffer, sizeof(buffer));
 	EXPECT_STREQ(buffer, "dead::beef -> cafe::babe");
 
 	/******************************************************
@@ -1084,10 +1084,10 @@ TEST(PACKET, ETH_IP6_IP6_UDP)
 	EXPECT_TRUE(packet_get_outermost_tuple4(&handler, &outer_tuple4) == 0);
 	EXPECT_TRUE(packet_get_innermost_tuple4(&handler, &inner_tuple4) == 0);
 	memset(buffer, 0, sizeof(buffer));
-	tuple4_tostring(&outer_tuple4, buffer, sizeof(buffer));
+	tuple4_to_str(&outer_tuple4, buffer, sizeof(buffer));
 	EXPECT_STREQ(buffer, "dead::beef:30000 -> cafe::babe:13000");
 	memset(buffer, 0, sizeof(buffer));
-	tuple4_tostring(&inner_tuple4, buffer, sizeof(buffer));
+	tuple4_to_str(&inner_tuple4, buffer, sizeof(buffer));
 	EXPECT_STREQ(buffer, "dead::beef:30000 -> cafe::babe:13000");
 
 	/******************************************************
@@ -1099,10 +1099,10 @@ TEST(PACKET, ETH_IP6_IP6_UDP)
 	EXPECT_TRUE(packet_get_outermost_tuple6(&handler, &outer_tuple6) == 0);
 	EXPECT_TRUE(packet_get_innermost_tuple6(&handler, &inner_tuple6) == 0);
 	memset(buffer, 0, sizeof(buffer));
-	tuple6_tostring(&outer_tuple6, buffer, sizeof(buffer));
+	tuple6_to_str(&outer_tuple6, buffer, sizeof(buffer));
 	EXPECT_STREQ(buffer, "dead::beef:30000 -> cafe::babe:13000, proto: 17, domain: 0");
 	memset(buffer, 0, sizeof(buffer));
-	tuple6_tostring(&inner_tuple6, buffer, sizeof(buffer));
+	tuple6_to_str(&inner_tuple6, buffer, sizeof(buffer));
 	EXPECT_STREQ(buffer, "dead::beef:30000 -> cafe::babe:13000, proto: 17, domain: 0");
 }
 #endif
@@ -1267,10 +1267,10 @@ TEST(PACKET, ETH_MPLS_IP4_TCP)
 	EXPECT_TRUE(packet_get_outermost_tuple2(&handler, &outer_tuple2) == 0);
 	EXPECT_TRUE(packet_get_innermost_tuple2(&handler, &inner_tuple2) == 0);
 	memset(buffer, 0, sizeof(buffer));
-	tuple2_tostring(&outer_tuple2, buffer, sizeof(buffer));
+	tuple2_to_str(&outer_tuple2, buffer, sizeof(buffer));
 	EXPECT_STREQ(buffer, "119.40.37.65 -> 123.125.29.250");
 	memset(buffer, 0, sizeof(buffer));
-	tuple2_tostring(&inner_tuple2, buffer, sizeof(buffer));
+	tuple2_to_str(&inner_tuple2, buffer, sizeof(buffer));
 	EXPECT_STREQ(buffer, "119.40.37.65 -> 123.125.29.250");
 
 	/******************************************************
@@ -1282,10 +1282,10 @@ TEST(PACKET, ETH_MPLS_IP4_TCP)
 	EXPECT_TRUE(packet_get_outermost_tuple4(&handler, &outer_tuple4) == 0);
 	EXPECT_TRUE(packet_get_innermost_tuple4(&handler, &inner_tuple4) == 0);
 	memset(buffer, 0, sizeof(buffer));
-	tuple4_tostring(&outer_tuple4, buffer, sizeof(buffer));
+	tuple4_to_str(&outer_tuple4, buffer, sizeof(buffer));
 	EXPECT_STREQ(buffer, "119.40.37.65:61853 -> 123.125.29.250:80");
 	memset(buffer, 0, sizeof(buffer));
-	tuple4_tostring(&inner_tuple4, buffer, sizeof(buffer));
+	tuple4_to_str(&inner_tuple4, buffer, sizeof(buffer));
 	EXPECT_STREQ(buffer, "119.40.37.65:61853 -> 123.125.29.250:80");
 
 	/******************************************************
@@ -1297,10 +1297,10 @@ TEST(PACKET, ETH_MPLS_IP4_TCP)
 	EXPECT_TRUE(packet_get_outermost_tuple6(&handler, &outer_tuple6) == 0);
 	EXPECT_TRUE(packet_get_innermost_tuple6(&handler, &inner_tuple6) == 0);
 	memset(buffer, 0, sizeof(buffer));
-	tuple6_tostring(&outer_tuple6, buffer, sizeof(buffer));
+	tuple6_to_str(&outer_tuple6, buffer, sizeof(buffer));
 	EXPECT_STREQ(buffer, "119.40.37.65:61853 -> 123.125.29.250:80, proto: 6, domain: 0");
 	memset(buffer, 0, sizeof(buffer));
-	tuple6_tostring(&inner_tuple6, buffer, sizeof(buffer));
+	tuple6_to_str(&inner_tuple6, buffer, sizeof(buffer));
 	EXPECT_STREQ(buffer, "119.40.37.65:61853 -> 123.125.29.250:80, proto: 6, domain: 0");
 }
 #endif
@@ -1478,10 +1478,10 @@ TEST(PACKET, ETH_MPLS_MPLS_IP4_TCP)
 	EXPECT_TRUE(packet_get_outermost_tuple2(&handler, &outer_tuple2) == 0);
 	EXPECT_TRUE(packet_get_innermost_tuple2(&handler, &inner_tuple2) == 0);
 	memset(buffer, 0, sizeof(buffer));
-	tuple2_tostring(&outer_tuple2, buffer, sizeof(buffer));
+	tuple2_to_str(&outer_tuple2, buffer, sizeof(buffer));
 	EXPECT_STREQ(buffer, "10.31.0.1 -> 10.34.0.1");
 	memset(buffer, 0, sizeof(buffer));
-	tuple2_tostring(&inner_tuple2, buffer, sizeof(buffer));
+	tuple2_to_str(&inner_tuple2, buffer, sizeof(buffer));
 	EXPECT_STREQ(buffer, "10.31.0.1 -> 10.34.0.1");
 
 	/******************************************************
@@ -1493,10 +1493,10 @@ TEST(PACKET, ETH_MPLS_MPLS_IP4_TCP)
 	EXPECT_TRUE(packet_get_outermost_tuple4(&handler, &outer_tuple4) == 0);
 	EXPECT_TRUE(packet_get_innermost_tuple4(&handler, &inner_tuple4) == 0);
 	memset(buffer, 0, sizeof(buffer));
-	tuple4_tostring(&outer_tuple4, buffer, sizeof(buffer));
+	tuple4_to_str(&outer_tuple4, buffer, sizeof(buffer));
 	EXPECT_STREQ(buffer, "10.31.0.1:11001 -> 10.34.0.1:23");
 	memset(buffer, 0, sizeof(buffer));
-	tuple4_tostring(&inner_tuple4, buffer, sizeof(buffer));
+	tuple4_to_str(&inner_tuple4, buffer, sizeof(buffer));
 	EXPECT_STREQ(buffer, "10.31.0.1:11001 -> 10.34.0.1:23");
 
 	/******************************************************
@@ -1508,10 +1508,10 @@ TEST(PACKET, ETH_MPLS_MPLS_IP4_TCP)
 	EXPECT_TRUE(packet_get_outermost_tuple6(&handler, &outer_tuple6) == 0);
 	EXPECT_TRUE(packet_get_innermost_tuple6(&handler, &inner_tuple6) == 0);
 	memset(buffer, 0, sizeof(buffer));
-	tuple6_tostring(&outer_tuple6, buffer, sizeof(buffer));
+	tuple6_to_str(&outer_tuple6, buffer, sizeof(buffer));
 	EXPECT_STREQ(buffer, "10.31.0.1:11001 -> 10.34.0.1:23, proto: 6, domain: 0");
 	memset(buffer, 0, sizeof(buffer));
-	tuple6_tostring(&inner_tuple6, buffer, sizeof(buffer));
+	tuple6_to_str(&inner_tuple6, buffer, sizeof(buffer));
 	EXPECT_STREQ(buffer, "10.31.0.1:11001 -> 10.34.0.1:23, proto: 6, domain: 0");
 }
 #endif
@@ -1701,9 +1701,9 @@ TEST(PACKET, ETH_VLAN_PPPOE_IP4_TCP)
 	EXPECT_TRUE(packet_get_outermost_tuple2(&handler, &outer_tuple2) == 0);
 	EXPECT_TRUE(packet_get_innermost_tuple2(&handler, &inner_tuple2) == 0);
 	memset(buffer, 0, sizeof(buffer));
-	tuple2_tostring(&outer_tuple2, buffer, sizeof(buffer));
+	tuple2_to_str(&outer_tuple2, buffer, sizeof(buffer));
 	EXPECT_STREQ(buffer, "100.65.55.0 -> 91.185.14.33");
-	tuple2_tostring(&inner_tuple2, buffer, sizeof(buffer));
+	tuple2_to_str(&inner_tuple2, buffer, sizeof(buffer));
 	EXPECT_STREQ(buffer, "100.65.55.0 -> 91.185.14.33");
 
 	/******************************************************
@@ -1715,10 +1715,10 @@ TEST(PACKET, ETH_VLAN_PPPOE_IP4_TCP)
 	EXPECT_TRUE(packet_get_outermost_tuple4(&handler, &outer_tuple4) == 0);
 	EXPECT_TRUE(packet_get_innermost_tuple4(&handler, &inner_tuple4) == 0);
 	memset(buffer, 0, sizeof(buffer));
-	tuple4_tostring(&outer_tuple4, buffer, sizeof(buffer));
+	tuple4_to_str(&outer_tuple4, buffer, sizeof(buffer));
 	EXPECT_STREQ(buffer, "100.65.55.0:34532 -> 91.185.14.33:443");
 	memset(buffer, 0, sizeof(buffer));
-	tuple4_tostring(&inner_tuple4, buffer, sizeof(buffer));
+	tuple4_to_str(&inner_tuple4, buffer, sizeof(buffer));
 	EXPECT_STREQ(buffer, "100.65.55.0:34532 -> 91.185.14.33:443");
 
 	/******************************************************
@@ -1730,10 +1730,10 @@ TEST(PACKET, ETH_VLAN_PPPOE_IP4_TCP)
 	EXPECT_TRUE(packet_get_outermost_tuple6(&handler, &outer_tuple6) == 0);
 	EXPECT_TRUE(packet_get_innermost_tuple6(&handler, &inner_tuple6) == 0);
 	memset(buffer, 0, sizeof(buffer));
-	tuple6_tostring(&outer_tuple6, buffer, sizeof(buffer));
+	tuple6_to_str(&outer_tuple6, buffer, sizeof(buffer));
 	EXPECT_STREQ(buffer, "100.65.55.0:34532 -> 91.185.14.33:443, proto: 6, domain: 0");
 	memset(buffer, 0, sizeof(buffer));
-	tuple6_tostring(&inner_tuple6, buffer, sizeof(buffer));
+	tuple6_to_str(&inner_tuple6, buffer, sizeof(buffer));
 	EXPECT_STREQ(buffer, "100.65.55.0:34532 -> 91.185.14.33:443, proto: 6, domain: 0");
 }
 #endif
@@ -1980,10 +1980,10 @@ TEST(PACKET, ETH_IP6_UDP_GTP_IP6_TCP_TLS)
 	EXPECT_TRUE(packet_get_outermost_tuple2(&handler, &outer_tuple2) == 0);
 	EXPECT_TRUE(packet_get_innermost_tuple2(&handler, &inner_tuple2) == 0);
 	memset(buffer, 0, sizeof(buffer));
-	tuple2_tostring(&outer_tuple2, buffer, sizeof(buffer));
+	tuple2_to_str(&outer_tuple2, buffer, sizeof(buffer));
 	EXPECT_STREQ(buffer, "2409:8034:4040:5300::105 -> 2409:8034:4025::60:61");
 	memset(buffer, 0, sizeof(buffer));
-	tuple2_tostring(&inner_tuple2, buffer, sizeof(buffer));
+	tuple2_to_str(&inner_tuple2, buffer, sizeof(buffer));
 	EXPECT_STREQ(buffer, "2409:8c34:4400:700:0:4:0:3 -> 2409:8934:5082:2100:ecad:e0e4:530a:c269");
 
 	/******************************************************
@@ -1995,10 +1995,10 @@ TEST(PACKET, ETH_IP6_UDP_GTP_IP6_TCP_TLS)
 	EXPECT_TRUE(packet_get_outermost_tuple4(&handler, &outer_tuple4) == 0);
 	EXPECT_TRUE(packet_get_innermost_tuple4(&handler, &inner_tuple4) == 0);
 	memset(buffer, 0, sizeof(buffer));
-	tuple4_tostring(&outer_tuple4, buffer, sizeof(buffer));
+	tuple4_to_str(&outer_tuple4, buffer, sizeof(buffer));
 	EXPECT_STREQ(buffer, "2409:8034:4040:5300::105:2152 -> 2409:8034:4025::60:61:2152");
 	memset(buffer, 0, sizeof(buffer));
-	tuple4_tostring(&inner_tuple4, buffer, sizeof(buffer));
+	tuple4_to_str(&inner_tuple4, buffer, sizeof(buffer));
 	EXPECT_STREQ(buffer, "2409:8c34:4400:700:0:4:0:3:443 -> 2409:8934:5082:2100:ecad:e0e4:530a:c269:46582");
 
 	/******************************************************
@@ -2010,10 +2010,10 @@ TEST(PACKET, ETH_IP6_UDP_GTP_IP6_TCP_TLS)
 	EXPECT_TRUE(packet_get_outermost_tuple6(&handler, &outer_tuple6) == 0);
 	EXPECT_TRUE(packet_get_innermost_tuple6(&handler, &inner_tuple6) == 0);
 	memset(buffer, 0, sizeof(buffer));
-	tuple6_tostring(&outer_tuple6, buffer, sizeof(buffer));
+	tuple6_to_str(&outer_tuple6, buffer, sizeof(buffer));
 	EXPECT_STREQ(buffer, "2409:8034:4040:5300::105:2152 -> 2409:8034:4025::60:61:2152, proto: 17, domain: 0");
 	memset(buffer, 0, sizeof(buffer));
-	tuple6_tostring(&inner_tuple6, buffer, sizeof(buffer));
+	tuple6_to_str(&inner_tuple6, buffer, sizeof(buffer));
 	EXPECT_STREQ(buffer, "2409:8c34:4400:700:0:4:0:3:443 -> 2409:8934:5082:2100:ecad:e0e4:530a:c269:46582, proto: 6, domain: 0");
 }
 #endif
@@ -2273,10 +2273,10 @@ TEST(PACKET, ETH_IP6_UDP_GTP_IP4_TCP_TLS)
 	EXPECT_TRUE(packet_get_outermost_tuple2(&handler, &outer_tuple2) == 0);
 	EXPECT_TRUE(packet_get_innermost_tuple2(&handler, &inner_tuple2) == 0);
 	memset(buffer, 0, sizeof(buffer));
-	tuple2_tostring(&outer_tuple2, buffer, sizeof(buffer));
+	tuple2_to_str(&outer_tuple2, buffer, sizeof(buffer));
 	EXPECT_STREQ(buffer, "2409:8034:4025::50:a31 -> 2409:8034:4040:5301::204");
 	memset(buffer, 0, sizeof(buffer));
-	tuple2_tostring(&inner_tuple2, buffer, sizeof(buffer));
+	tuple2_to_str(&inner_tuple2, buffer, sizeof(buffer));
 	EXPECT_STREQ(buffer, "10.49.115.138 -> 121.196.250.66");
 
 	/******************************************************
@@ -2288,10 +2288,10 @@ TEST(PACKET, ETH_IP6_UDP_GTP_IP4_TCP_TLS)
 	EXPECT_TRUE(packet_get_outermost_tuple4(&handler, &outer_tuple4) == 0);
 	EXPECT_TRUE(packet_get_innermost_tuple4(&handler, &inner_tuple4) == 0);
 	memset(buffer, 0, sizeof(buffer));
-	tuple4_tostring(&outer_tuple4, buffer, sizeof(buffer));
+	tuple4_to_str(&outer_tuple4, buffer, sizeof(buffer));
 	EXPECT_STREQ(buffer, "2409:8034:4025::50:a31:2152 -> 2409:8034:4040:5301::204:2152");
 	memset(buffer, 0, sizeof(buffer));
-	tuple4_tostring(&inner_tuple4, buffer, sizeof(buffer));
+	tuple4_to_str(&inner_tuple4, buffer, sizeof(buffer));
 	EXPECT_STREQ(buffer, "10.49.115.138:50081 -> 121.196.250.66:443");
 
 	/******************************************************
@@ -2303,10 +2303,10 @@ TEST(PACKET, ETH_IP6_UDP_GTP_IP4_TCP_TLS)
 	EXPECT_TRUE(packet_get_outermost_tuple6(&handler, &outer_tuple6) == 0);
 	EXPECT_TRUE(packet_get_innermost_tuple6(&handler, &inner_tuple6) == 0);
 	memset(buffer, 0, sizeof(buffer));
-	tuple6_tostring(&outer_tuple6, buffer, sizeof(buffer));
+	tuple6_to_str(&outer_tuple6, buffer, sizeof(buffer));
 	EXPECT_STREQ(buffer, "2409:8034:4025::50:a31:2152 -> 2409:8034:4040:5301::204:2152, proto: 17, domain: 0");
 	memset(buffer, 0, sizeof(buffer));
-	tuple6_tostring(&inner_tuple6, buffer, sizeof(buffer));
+	tuple6_to_str(&inner_tuple6, buffer, sizeof(buffer));
 	EXPECT_STREQ(buffer, "10.49.115.138:50081 -> 121.196.250.66:443, proto: 6, domain: 0");
 }
 #endif
@@ -2505,10 +2505,10 @@ TEST(PACKET, ETH_IP4_UDP_VXLAN_ETH_IP4_UDP_DNS)
 	EXPECT_TRUE(packet_get_outermost_tuple2(&handler, &outer_tuple2) == 0);
 	EXPECT_TRUE(packet_get_innermost_tuple2(&handler, &inner_tuple2) == 0);
 	memset(buffer, 0, sizeof(buffer));
-	tuple2_tostring(&outer_tuple2, buffer, sizeof(buffer));
+	tuple2_to_str(&outer_tuple2, buffer, sizeof(buffer));
 	EXPECT_STREQ(buffer, "10.1.1.1 -> 192.168.1.10");
 	memset(buffer, 0, sizeof(buffer));
-	tuple2_tostring(&inner_tuple2, buffer, sizeof(buffer));
+	tuple2_to_str(&inner_tuple2, buffer, sizeof(buffer));
 	EXPECT_STREQ(buffer, "192.168.11.193 -> 114.114.114.114");
 
 	/******************************************************
@@ -2520,10 +2520,10 @@ TEST(PACKET, ETH_IP4_UDP_VXLAN_ETH_IP4_UDP_DNS)
 	EXPECT_TRUE(packet_get_outermost_tuple4(&handler, &outer_tuple4) == 0);
 	EXPECT_TRUE(packet_get_innermost_tuple4(&handler, &inner_tuple4) == 0);
 	memset(buffer, 0, sizeof(buffer));
-	tuple4_tostring(&outer_tuple4, buffer, sizeof(buffer));
+	tuple4_to_str(&outer_tuple4, buffer, sizeof(buffer));
 	EXPECT_STREQ(buffer, "10.1.1.1:50709 -> 192.168.1.10:4789");
 	memset(buffer, 0, sizeof(buffer));
-	tuple4_tostring(&inner_tuple4, buffer, sizeof(buffer));
+	tuple4_to_str(&inner_tuple4, buffer, sizeof(buffer));
 	EXPECT_STREQ(buffer, "192.168.11.193:65290 -> 114.114.114.114:53");
 
 	/******************************************************
@@ -2535,10 +2535,10 @@ TEST(PACKET, ETH_IP4_UDP_VXLAN_ETH_IP4_UDP_DNS)
 	EXPECT_TRUE(packet_get_outermost_tuple6(&handler, &outer_tuple6) == 0);
 	EXPECT_TRUE(packet_get_innermost_tuple6(&handler, &inner_tuple6) == 0);
 	memset(buffer, 0, sizeof(buffer));
-	tuple6_tostring(&outer_tuple6, buffer, sizeof(buffer));
+	tuple6_to_str(&outer_tuple6, buffer, sizeof(buffer));
 	EXPECT_STREQ(buffer, "10.1.1.1:50709 -> 192.168.1.10:4789, proto: 17, domain: 0");
 	memset(buffer, 0, sizeof(buffer));
-	tuple6_tostring(&inner_tuple6, buffer, sizeof(buffer));
+	tuple6_to_str(&inner_tuple6, buffer, sizeof(buffer));
 	EXPECT_STREQ(buffer, "192.168.11.193:65290 -> 114.114.114.114:53, proto: 17, domain: 0");
 }
 #endif

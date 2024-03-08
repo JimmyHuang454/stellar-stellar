@@ -367,7 +367,7 @@ void tuple6_reverse(const struct tuple6 *in, struct tuple6 *out)
     }
 }
 
-void tuple2_tostring(const struct tuple2 *tuple, char *buf, uint32_t size)
+void tuple2_to_str(const struct tuple2 *tuple, char *buf, uint32_t size)
 {
     char src_addr[INET6_ADDRSTRLEN] = {0};
     char dst_addr[INET6_ADDRSTRLEN] = {0};
@@ -386,7 +386,7 @@ void tuple2_tostring(const struct tuple2 *tuple, char *buf, uint32_t size)
     snprintf(buf, size, "%s -> %s", src_addr, dst_addr);
 }
 
-void tuple4_tostring(const struct tuple4 *tuple, char *buf, uint32_t size)
+void tuple4_to_str(const struct tuple4 *tuple, char *buf, uint32_t size)
 {
     char src_addr[INET6_ADDRSTRLEN] = {0};
     char dst_addr[INET6_ADDRSTRLEN] = {0};
@@ -407,7 +407,7 @@ void tuple4_tostring(const struct tuple4 *tuple, char *buf, uint32_t size)
              dst_addr, ntohs(tuple->dst_port));
 }
 
-void tuple5_tostring(const struct tuple5 *tuple, char *buf, uint32_t size)
+void tuple5_to_str(const struct tuple5 *tuple, char *buf, uint32_t size)
 {
     char src_addr[INET6_ADDRSTRLEN] = {0};
     char dst_addr[INET6_ADDRSTRLEN] = {0};
@@ -429,7 +429,7 @@ void tuple5_tostring(const struct tuple5 *tuple, char *buf, uint32_t size)
              tuple->ip_proto);
 }
 
-void tuple6_tostring(const struct tuple6 *tuple, char *buf, uint32_t size)
+void tuple6_to_str(const struct tuple6 *tuple, char *buf, uint32_t size)
 {
     char src_addr[INET6_ADDRSTRLEN] = {0};
     char dst_addr[INET6_ADDRSTRLEN] = {0};
