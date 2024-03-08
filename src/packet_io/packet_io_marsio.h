@@ -8,7 +8,7 @@ extern "C"
 
 #include "packet.h"
 
-struct packet_io_marsio_confg
+struct packet_io_marsio_opts
 {
     char app_symbol[64];
     char dev_symbol[64];
@@ -18,7 +18,7 @@ struct packet_io_marsio_confg
 
 struct packet_io_marsio;
 
-struct packet_io_marsio *packet_io_marsio_new(struct packet_io_marsio_confg *config);
+struct packet_io_marsio *packet_io_marsio_new(struct packet_io_marsio_opts *opts);
 void packet_io_marsio_free(struct packet_io_marsio *handle);
 struct packet_io_stat *packet_io_marsio_stat(struct packet_io_marsio *handle);
 

@@ -16,7 +16,7 @@ TEST(TCP_OPENING_TO_ACTIVE, BY_SYN_C2S_DATA)
 
     timestamp_update();
 
-    mgr = session_manager_new(&config);
+    mgr = session_manager_new(&opts);
     EXPECT_TRUE(mgr != NULL);
 
     // C2S SYN Packet
@@ -105,7 +105,7 @@ TEST(TCP_OPENING_TO_ACTIVE, BY_SYNACK_S2C_DATA)
 
     timestamp_update();
 
-    mgr = session_manager_new(&config);
+    mgr = session_manager_new(&opts);
     EXPECT_TRUE(mgr != NULL);
 
     // SYNACK Packet

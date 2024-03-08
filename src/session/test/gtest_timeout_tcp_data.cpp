@@ -9,7 +9,7 @@ TEST(TIMEOUT, TCP_TIMEOUT_DATA)
 
     timestamp_update();
 
-    mgr = session_manager_new(&config);
+    mgr = session_manager_new(&opts);
     EXPECT_TRUE(mgr != NULL);
 
     // C2S SYN Packet
@@ -28,8 +28,8 @@ TEST(TIMEOUT, TCP_TIMEOUT_DATA)
 
     __session_manager_check_counter(mgr, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0);
 
-    __session_manager_check_tcp_timeout_data(mgr, &config);
-    __session_manager_check_tcp_timeout_time_wait(mgr, &config);
+    __session_manager_check_tcp_timeout_data(mgr, &opts);
+    __session_manager_check_tcp_timeout_time_wait(mgr, &opts);
 
     __session_manager_check_counter(mgr, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 

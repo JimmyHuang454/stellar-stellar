@@ -9,7 +9,7 @@ TEST(TIMEOUT, TCP_TIMEOUT_INIT1)
 
     timestamp_update();
 
-    mgr = session_manager_new(&config);
+    mgr = session_manager_new(&opts);
     EXPECT_TRUE(mgr != NULL);
 
     // C2S SYN Packet
@@ -21,8 +21,8 @@ TEST(TIMEOUT, TCP_TIMEOUT_INIT1)
 
     __session_manager_check_counter(mgr, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 
-    __session_manager_check_tcp_timeout_init(mgr, &config);
-    __session_manager_check_tcp_timeout_time_wait(mgr, &config);
+    __session_manager_check_tcp_timeout_init(mgr, &opts);
+    __session_manager_check_tcp_timeout_time_wait(mgr, &opts);
 
     __session_manager_check_counter(mgr, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 
@@ -39,7 +39,7 @@ TEST(TIMEOUT, TCP_TIMEOUT_INIT2)
 
     timestamp_update();
 
-    mgr = session_manager_new(&config);
+    mgr = session_manager_new(&opts);
     EXPECT_TRUE(mgr != NULL);
 
     // S2C SYNACK Packet
@@ -51,8 +51,8 @@ TEST(TIMEOUT, TCP_TIMEOUT_INIT2)
 
     __session_manager_check_counter(mgr, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 
-    __session_manager_check_tcp_timeout_init(mgr, &config);
-    __session_manager_check_tcp_timeout_time_wait(mgr, &config);
+    __session_manager_check_tcp_timeout_init(mgr, &opts);
+    __session_manager_check_tcp_timeout_time_wait(mgr, &opts);
 
     __session_manager_check_counter(mgr, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 

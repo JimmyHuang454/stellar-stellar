@@ -12,7 +12,7 @@ extern "C"
 #define IP_REASSEMBLE_DEBUG(format, ...) LOG_DEBUG("ip_reassembly", format, ##__VA_ARGS__)
 #define IP_REASSEMBLE_ERROR(format, ...) LOG_ERROR("ip_reassembly", format, ##__VA_ARGS__)
 
-struct ip_reassembly_config
+struct ip_reassembly_options
 {
     bool enable;
 
@@ -50,7 +50,7 @@ struct ip_reassembly_stat
     uint64_t ip6_flow_bypass_dup_last_frag;
 };
 
-struct ip_reassembly *ip_reassembly_new(const struct ip_reassembly_config *config);
+struct ip_reassembly *ip_reassembly_new(const struct ip_reassembly_options *opts);
 void ip_reassembly_free(struct ip_reassembly *mgr);
 void ip_reassembly_expire(struct ip_reassembly *mgr);
 void ip_reassembly_print_stat(struct ip_reassembly *mgr);

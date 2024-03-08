@@ -9,7 +9,7 @@ TEST(UDP_EVICTION_FILTER_ENABLE, HIT_FILTER_THEN_EVICT_SESS)
 
     timestamp_update();
 
-    mgr = session_manager_new(&config);
+    mgr = session_manager_new(&opts);
     EXPECT_TRUE(mgr != NULL);
 
     // C2S REQ Packet
@@ -43,13 +43,13 @@ TEST(UDP_EVICTION_FILTER_ENABLE, MISS_FILTER_THEN_NEW_SESS)
     struct packet pkt;
     struct session *sess = NULL;
     struct session_manager *mgr = NULL;
-    struct session_manager_config _config;
-    memcpy(&_config, &config, sizeof(struct session_manager_config));
-    _config.udp_eviction_filter_timeout = 2;
+    struct session_manager_options _opts;
+    memcpy(&_opts, &opts, sizeof(struct session_manager_options));
+    _opts.udp_eviction_filter_timeout = 2;
 
     timestamp_update();
 
-    mgr = session_manager_new(&_config);
+    mgr = session_manager_new(&_opts);
     EXPECT_TRUE(mgr != NULL);
 
     // C2S REQ Packet
@@ -66,7 +66,7 @@ TEST(UDP_EVICTION_FILTER_ENABLE, MISS_FILTER_THEN_NEW_SESS)
     __session_manager_check_counter(mgr, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 
     // wait udp eviction filter timeout
-    sleep(_config.udp_eviction_filter_timeout);
+    sleep(_opts.udp_eviction_filter_timeout);
     timestamp_update();
 
     // C2S REQ Packet
@@ -91,13 +91,13 @@ TEST(UDP_EVICTION_FILTER_DISABLE, MISS_FILTER_THEN_NEW_SESS)
     struct packet pkt;
     struct session *sess = NULL;
     struct session_manager *mgr = NULL;
-    struct session_manager_config _config;
-    memcpy(&_config, &config, sizeof(struct session_manager_config));
-    _config.udp_eviction_filter_enable = 0;
+    struct session_manager_options _opts;
+    memcpy(&_opts, &opts, sizeof(struct session_manager_options));
+    _opts.udp_eviction_filter_enable = 0;
 
     timestamp_update();
 
-    mgr = session_manager_new(&_config);
+    mgr = session_manager_new(&_opts);
     EXPECT_TRUE(mgr != NULL);
 
     // C2S REQ Packet

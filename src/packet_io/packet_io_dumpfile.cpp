@@ -91,7 +91,7 @@ static void *dumpfile_thread_cycle(void *arg)
  * Public API
  ******************************************************************************/
 
-struct packet_io_dumpfile *packet_io_dumpfile_new(struct packet_io_dumpfile_confg *config)
+struct packet_io_dumpfile *packet_io_dumpfile_new(struct packet_io_dumpfile_opts *opts)
 {
     pthread_t tid;
     struct packet_io_dumpfile *handle = (struct packet_io_dumpfile *)calloc(1, sizeof(struct packet_io_dumpfile));
@@ -101,8 +101,8 @@ struct packet_io_dumpfile *packet_io_dumpfile_new(struct packet_io_dumpfile_conf
         return NULL;
     }
 
-    handle->nr_threads = config->nr_threads;
-    strncpy(handle->dumpfile_dir, config->dumpfile_dir, sizeof(handle->dumpfile_dir));
+    handle->nr_threads = opts->nr_threads;
+    strncpy(handle->dumpfile_dir, opts->dumpfile_dir, sizeof(handle->dumpfile_dir));
 
     for (uint16_t i = 0; i < handle->nr_threads; i++)
     {

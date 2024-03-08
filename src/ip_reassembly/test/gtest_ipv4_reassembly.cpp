@@ -198,7 +198,7 @@ TEST(IPV4_REASSEMBLE, PADDING_ORDER)
     struct packet *new_pkt;
     const struct layer_record *layer;
     struct ip_reassembly *mgr;
-    struct ip_reassembly_config config = {
+    struct ip_reassembly_options opts = {
         .enable = true,
         .timeout = 1,
         .bucket_entries = 16,
@@ -207,7 +207,7 @@ TEST(IPV4_REASSEMBLE, PADDING_ORDER)
 
     timestamp_update();
 
-    mgr = ip_reassembly_new(&config);
+    mgr = ip_reassembly_new(&opts);
     EXPECT_TRUE(mgr != NULL);
     // ip_reassembly_print_stat(mgr);
     check_stat(ip_reassembly_get_stat(mgr),
@@ -293,7 +293,7 @@ TEST(IPV4_REASSEMBLE, PADDING_UNORDER)
     struct packet *new_pkt;
     const struct layer_record *layer;
     struct ip_reassembly *mgr;
-    struct ip_reassembly_config config = {
+    struct ip_reassembly_options opts = {
         .enable = true,
         .timeout = 1,
         .bucket_entries = 16,
@@ -302,7 +302,7 @@ TEST(IPV4_REASSEMBLE, PADDING_UNORDER)
 
     timestamp_update();
 
-    mgr = ip_reassembly_new(&config);
+    mgr = ip_reassembly_new(&opts);
     EXPECT_TRUE(mgr != NULL);
     // ip_reassembly_print_stat(mgr);
     check_stat(ip_reassembly_get_stat(mgr),
@@ -387,7 +387,7 @@ TEST(IPV4_REASSEMBLE, EXPIRE)
     struct packet pkt;
     struct packet *new_pkt;
     struct ip_reassembly *mgr;
-    struct ip_reassembly_config config = {
+    struct ip_reassembly_options opts = {
         .enable = true,
         .timeout = 1,
         .bucket_entries = 16,
@@ -396,7 +396,7 @@ TEST(IPV4_REASSEMBLE, EXPIRE)
 
     timestamp_update();
 
-    mgr = ip_reassembly_new(&config);
+    mgr = ip_reassembly_new(&opts);
     EXPECT_TRUE(mgr != NULL);
     // ip_reassembly_print_stat(mgr);
     check_stat(ip_reassembly_get_stat(mgr),
@@ -445,7 +445,7 @@ TEST(IPV4_REASSEMBLE, DUP_FIRST_FRAG)
     struct packet *new_pkt;
     const struct layer_record *layer;
     struct ip_reassembly *mgr;
-    struct ip_reassembly_config config = {
+    struct ip_reassembly_options opts = {
         .enable = true,
         .timeout = 1,
         .bucket_entries = 16,
@@ -454,7 +454,7 @@ TEST(IPV4_REASSEMBLE, DUP_FIRST_FRAG)
 
     timestamp_update();
 
-    mgr = ip_reassembly_new(&config);
+    mgr = ip_reassembly_new(&opts);
     EXPECT_TRUE(mgr != NULL);
     // ip_reassembly_print_stat(mgr);
     check_stat(ip_reassembly_get_stat(mgr),
@@ -551,7 +551,7 @@ TEST(IPV4_REASSEMBLE, DUP_LAST_FRAG)
     struct packet *new_pkt;
     const struct layer_record *layer;
     struct ip_reassembly *mgr;
-    struct ip_reassembly_config config = {
+    struct ip_reassembly_options opts = {
         .enable = true,
         .timeout = 1,
         .bucket_entries = 16,
@@ -560,7 +560,7 @@ TEST(IPV4_REASSEMBLE, DUP_LAST_FRAG)
 
     timestamp_update();
 
-    mgr = ip_reassembly_new(&config);
+    mgr = ip_reassembly_new(&opts);
     EXPECT_TRUE(mgr != NULL);
     // ip_reassembly_print_stat(mgr);
     check_stat(ip_reassembly_get_stat(mgr),
@@ -656,7 +656,7 @@ TEST(IPV4_REASSEMBLE, FULL)
     struct packet pkt;
     struct packet *new_pkt;
     struct ip_reassembly *mgr;
-    struct ip_reassembly_config config = {
+    struct ip_reassembly_options opts = {
         .enable = true,
         .timeout = 1,
         .bucket_entries = 1,
@@ -665,7 +665,7 @@ TEST(IPV4_REASSEMBLE, FULL)
 
     timestamp_update();
 
-    mgr = ip_reassembly_new(&config);
+    mgr = ip_reassembly_new(&opts);
     EXPECT_TRUE(mgr != NULL);
     // ip_reassembly_print_stat(mgr);
     check_stat(ip_reassembly_get_stat(mgr),

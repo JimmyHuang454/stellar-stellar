@@ -22,7 +22,7 @@ extern "C"
     fprintf(stderr, "DEBUG (config), " format "\n", ##__VA_ARGS__);
 #endif
 
-struct device_config
+struct device_options
 {
     uint8_t device_base;
     uint8_t device_offset;
@@ -30,10 +30,10 @@ struct device_config
 
 struct config
 {
-    struct device_config dev_cfg;
-    struct packet_io_config pkt_io_cfg;
-    struct ip_reassembly_config ip_reass_cfg;
-    struct session_manager_config sess_mgr_cfg;
+    struct device_options dev_opts;
+    struct packet_io_options pkt_io_opts;
+    struct ip_reassembly_options ip_reass_opts;
+    struct session_manager_options sess_mgr_opts;
 };
 
 int config_load(struct config *cfg, const char *cfg_file);

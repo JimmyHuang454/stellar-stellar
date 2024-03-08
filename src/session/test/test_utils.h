@@ -15,7 +15,7 @@ extern "C"
 #include "ipv4_utils.h"
 #include "test_packets.h"
 
-struct session_manager_config config = {
+struct session_manager_options opts = {
     // max session number
     .max_tcp_session_num = 3,
     .max_udp_session_num = 3,
@@ -112,20 +112,20 @@ __attribute__((unused)) static void __session_manager_check_counter(struct sessi
     EXPECT_TRUE(counter.udp_overload_evict_old_sess_num == udp_overload_evict_old_sess_num);
 }
 
-__attribute__((unused)) static void __session_manager_check_tcp_timeout_init(struct session_manager *mgr, struct session_manager_config *config)
+__attribute__((unused)) static void __session_manager_check_tcp_timeout_init(struct session_manager *mgr, struct session_manager_options *opts)
 {
     struct session *sess;
     uint64_t interval;
-    uint64_t timeout_time = timestamp_get_sec() + config->tcp_timeout_init;
+    uint64_t timeout_time = timestamp_get_sec() + opts->tcp_timeout_init;
     printf("\n=> tcp_timeout_init\n");
-    for (uint64_t i = 0; i <= config->tcp_timeout_init; i++)
+    for (uint64_t i = 0; i <= opts->tcp_timeout_init; i++)
     {
         timestamp_update();
 
         sess = session_manager_get_expired_session(mgr);
         interval = session_manager_get_expire_interval(mgr);
 
-        if (i == config->tcp_timeout_init)
+        if (i == opts->tcp_timeout_init)
         {
             printf("timeout_time: %lu, curr_time: %lu, session expired\n",
                    timeout_time, timestamp_get_sec());
@@ -139,7 +139,7 @@ __attribute__((unused)) static void __session_manager_check_tcp_timeout_init(str
             printf("timeout_time: %lu, curr_time: %lu, interval : %lu, session not expire\n",
                    timeout_time, timestamp_get_sec(), interval);
 
-            EXPECT_TRUE(interval <= config->tcp_timeout_init);
+            EXPECT_TRUE(interval <= opts->tcp_timeout_init);
             __session_manager_check_counter(mgr, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0);
             EXPECT_TRUE(sess == NULL);
         }
@@ -148,20 +148,20 @@ __attribute__((unused)) static void __session_manager_check_tcp_timeout_init(str
     printf("<= tcp_timeout_init\n\n");
 }
 
-__attribute__((unused)) static void __session_manager_check_tcp_timeout_handshake(struct session_manager *mgr, struct session_manager_config *config)
+__attribute__((unused)) static void __session_manager_check_tcp_timeout_handshake(struct session_manager *mgr, struct session_manager_options *opts)
 {
     struct session *sess;
     uint64_t interval;
-    uint64_t timeout_time = timestamp_get_sec() + config->tcp_timeout_handshake;
+    uint64_t timeout_time = timestamp_get_sec() + opts->tcp_timeout_handshake;
     printf("\n=> tcp_timeout_handshake\n");
-    for (uint64_t i = 0; i <= config->tcp_timeout_handshake; i++)
+    for (uint64_t i = 0; i <= opts->tcp_timeout_handshake; i++)
     {
         timestamp_update();
 
         sess = session_manager_get_expired_session(mgr);
         interval = session_manager_get_expire_interval(mgr);
 
-        if (i == config->tcp_timeout_handshake)
+        if (i == opts->tcp_timeout_handshake)
         {
             printf("timeout_time: %lu, curr_time: %lu, session expired\n",
                    timeout_time, timestamp_get_sec());
@@ -175,7 +175,7 @@ __attribute__((unused)) static void __session_manager_check_tcp_timeout_handshak
             printf("timeout_time: %lu, curr_time: %lu, interval : %lu, session not expire\n",
                    timeout_time, timestamp_get_sec(), interval);
 
-            EXPECT_TRUE(interval <= config->tcp_timeout_handshake);
+            EXPECT_TRUE(interval <= opts->tcp_timeout_handshake);
             __session_manager_check_counter(mgr, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0);
             EXPECT_TRUE(sess == NULL);
         }
@@ -184,20 +184,20 @@ __attribute__((unused)) static void __session_manager_check_tcp_timeout_handshak
     printf("<= tcp_timeout_handshake\n\n");
 }
 
-__attribute__((unused)) static void __session_manager_check_tcp_timeout_data(struct session_manager *mgr, struct session_manager_config *config)
+__attribute__((unused)) static void __session_manager_check_tcp_timeout_data(struct session_manager *mgr, struct session_manager_options *opts)
 {
     struct session *sess;
     uint64_t interval;
-    uint64_t timeout_time = timestamp_get_sec() + config->tcp_timeout_data;
+    uint64_t timeout_time = timestamp_get_sec() + opts->tcp_timeout_data;
     printf("\n=> tcp_timeout_data\n");
-    for (uint64_t i = 0; i <= config->tcp_timeout_data; i++)
+    for (uint64_t i = 0; i <= opts->tcp_timeout_data; i++)
     {
         timestamp_update();
 
         sess = session_manager_get_expired_session(mgr);
         interval = session_manager_get_expire_interval(mgr);
 
-        if (i == config->tcp_timeout_data)
+        if (i == opts->tcp_timeout_data)
         {
             printf("timeout_time: %lu, curr_time: %lu, session expired\n",
                    timeout_time, timestamp_get_sec());
@@ -211,7 +211,7 @@ __attribute__((unused)) static void __session_manager_check_tcp_timeout_data(str
             printf("timeout_time: %lu, curr_time: %lu, interval : %lu, session not expire\n",
                    timeout_time, timestamp_get_sec(), interval);
 
-            EXPECT_TRUE(interval <= config->tcp_timeout_data);
+            EXPECT_TRUE(interval <= opts->tcp_timeout_data);
             __session_manager_check_counter(mgr, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0);
             EXPECT_TRUE(sess == NULL);
         }
@@ -220,22 +220,22 @@ __attribute__((unused)) static void __session_manager_check_tcp_timeout_data(str
     printf("<= tcp_timeout_data\n\n");
 }
 
-__attribute__((unused)) static void __session_manager_check_tcp_timeout_half_closed(struct session_manager *mgr, struct session_manager_config *config, enum session_state curr_state)
+__attribute__((unused)) static void __session_manager_check_tcp_timeout_half_closed(struct session_manager *mgr, struct session_manager_options *opts, enum session_state curr_state)
 {
     EXPECT_TRUE(curr_state == SESSION_STATE_OPENING || curr_state == SESSION_STATE_ACTIVE);
 
     struct session *sess;
     uint64_t interval;
-    uint64_t timeout_time = timestamp_get_sec() + config->tcp_timeout_half_closed;
+    uint64_t timeout_time = timestamp_get_sec() + opts->tcp_timeout_half_closed;
     printf("\n=> tcp_timeout_half_closed\n");
-    for (uint64_t i = 0; i <= config->tcp_timeout_half_closed; i++)
+    for (uint64_t i = 0; i <= opts->tcp_timeout_half_closed; i++)
     {
         timestamp_update();
 
         sess = session_manager_get_expired_session(mgr);
         interval = session_manager_get_expire_interval(mgr);
 
-        if (i == config->tcp_timeout_half_closed)
+        if (i == opts->tcp_timeout_half_closed)
         {
             printf("timeout_time: %lu, curr_time: %lu, session expired\n",
                    timeout_time, timestamp_get_sec());
@@ -249,7 +249,7 @@ __attribute__((unused)) static void __session_manager_check_tcp_timeout_half_clo
             printf("timeout_time: %lu, curr_time: %lu, interval : %lu, session not expire\n",
                    timeout_time, timestamp_get_sec(), interval);
 
-            EXPECT_TRUE(interval <= config->tcp_timeout_half_closed);
+            EXPECT_TRUE(interval <= opts->tcp_timeout_half_closed);
             if (curr_state == SESSION_STATE_OPENING)
             {
                 __session_manager_check_counter(mgr, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0);
@@ -265,20 +265,20 @@ __attribute__((unused)) static void __session_manager_check_tcp_timeout_half_clo
     printf("<= tcp_timeout_half_closed\n\n");
 }
 
-__attribute__((unused)) static void __session_manager_check_tcp_timeout_time_wait(struct session_manager *mgr, struct session_manager_config *config)
+__attribute__((unused)) static void __session_manager_check_tcp_timeout_time_wait(struct session_manager *mgr, struct session_manager_options *opts)
 {
     struct session *sess;
     uint64_t interval;
-    uint64_t timeout_time = timestamp_get_sec() + config->tcp_timeout_time_wait;
+    uint64_t timeout_time = timestamp_get_sec() + opts->tcp_timeout_time_wait;
     printf("\n=> tcp_timeout_time_wait\n");
-    for (uint64_t i = 0; i <= config->tcp_timeout_time_wait; i++)
+    for (uint64_t i = 0; i <= opts->tcp_timeout_time_wait; i++)
     {
         timestamp_update();
 
         sess = session_manager_get_expired_session(mgr);
         interval = session_manager_get_expire_interval(mgr);
 
-        if (i == config->tcp_timeout_time_wait)
+        if (i == opts->tcp_timeout_time_wait)
         {
             printf("timeout_time: %lu, curr_time: %lu, session expired\n",
                    timeout_time, timestamp_get_sec());
@@ -292,7 +292,7 @@ __attribute__((unused)) static void __session_manager_check_tcp_timeout_time_wai
             printf("timeout_time: %lu, curr_time: %lu, interval : %lu, session not expire\n",
                    timeout_time, timestamp_get_sec(), interval);
 
-            EXPECT_TRUE(interval <= config->tcp_timeout_init);
+            EXPECT_TRUE(interval <= opts->tcp_timeout_init);
             __session_manager_check_counter(mgr, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0);
             EXPECT_TRUE(sess == NULL);
         }
@@ -301,22 +301,22 @@ __attribute__((unused)) static void __session_manager_check_tcp_timeout_time_wai
     printf("<= tcp_timeout_time_wait\n\n");
 }
 
-__attribute__((unused)) static void __session_manager_check_udp_timeout_data(struct session_manager *mgr, struct session_manager_config *config, enum session_state curr_state)
+__attribute__((unused)) static void __session_manager_check_udp_timeout_data(struct session_manager *mgr, struct session_manager_options *opts, enum session_state curr_state)
 {
     EXPECT_TRUE(curr_state == SESSION_STATE_OPENING || curr_state == SESSION_STATE_ACTIVE);
 
     struct session *sess;
     uint64_t interval;
-    uint64_t timeout_time = timestamp_get_sec() + config->udp_timeout_data;
+    uint64_t timeout_time = timestamp_get_sec() + opts->udp_timeout_data;
     printf("\n=> udp_timeout_data\n");
-    for (uint64_t i = 0; i <= config->udp_timeout_data; i++)
+    for (uint64_t i = 0; i <= opts->udp_timeout_data; i++)
     {
         timestamp_update();
 
         sess = session_manager_get_expired_session(mgr);
         interval = session_manager_get_expire_interval(mgr);
 
-        if (i == config->udp_timeout_data)
+        if (i == opts->udp_timeout_data)
         {
             printf("timeout_time: %lu, curr_time: %lu, session expired\n",
                    timeout_time, timestamp_get_sec());
@@ -330,7 +330,7 @@ __attribute__((unused)) static void __session_manager_check_udp_timeout_data(str
             printf("timeout_time: %lu, curr_time: %lu, interval : %lu, session not expire\n",
                    timeout_time, timestamp_get_sec(), interval);
 
-            EXPECT_TRUE(interval <= config->udp_timeout_data);
+            EXPECT_TRUE(interval <= opts->udp_timeout_data);
             if (curr_state == SESSION_STATE_OPENING)
             {
                 __session_manager_check_counter(mgr, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0);

@@ -9,7 +9,7 @@ TEST(TCP_DUPKT_FILTER_ENABLE, SYN_DUP)
 
     timestamp_update();
 
-    mgr = session_manager_new(&config);
+    mgr = session_manager_new(&opts);
     EXPECT_TRUE(mgr != NULL);
 
     // C2S SYN Packet
@@ -61,7 +61,7 @@ TEST(TCP_DUPKT_FILTER_ENABLE, S2C_DUP)
 
     timestamp_update();
 
-    mgr = session_manager_new(&config);
+    mgr = session_manager_new(&opts);
     EXPECT_TRUE(mgr != NULL);
 
     // S2C SYNACK Packet
@@ -116,7 +116,7 @@ TEST(TCP_DUPKT_FILTER_ENABLE, SKIP_FILTER)
 
     timestamp_update();
 
-    mgr = session_manager_new(&config);
+    mgr = session_manager_new(&opts);
     EXPECT_TRUE(mgr != NULL);
 
     // C2S SYN Packet
@@ -178,13 +178,13 @@ TEST(TCP_DUPKT_FILTER_DISABLE, C2S_DUPKT)
     struct packet pkt;
     struct session *sess = NULL;
     struct session_manager *mgr = NULL;
-    struct session_manager_config _config;
-    memcpy(&_config, &config, sizeof(struct session_manager_config));
-    _config.tcp_dupkt_filter_enable = 0;
+    struct session_manager_options _opts;
+    memcpy(&_opts, &opts, sizeof(struct session_manager_options));
+    _opts.tcp_dupkt_filter_enable = 0;
 
     timestamp_update();
 
-    mgr = session_manager_new(&_config);
+    mgr = session_manager_new(&_opts);
     EXPECT_TRUE(mgr != NULL);
 
     // C2S SYN Packet
@@ -233,13 +233,13 @@ TEST(TCP_DUPKT_FILTER_DISABLE, S2C_DUP)
     struct packet pkt;
     struct session *sess = NULL;
     struct session_manager *mgr = NULL;
-    struct session_manager_config _config;
-    memcpy(&_config, &config, sizeof(struct session_manager_config));
-    _config.tcp_dupkt_filter_enable = 0;
+    struct session_manager_options _opts;
+    memcpy(&_opts, &opts, sizeof(struct session_manager_options));
+    _opts.tcp_dupkt_filter_enable = 0;
 
     timestamp_update();
 
-    mgr = session_manager_new(&_config);
+    mgr = session_manager_new(&_opts);
     EXPECT_TRUE(mgr != NULL);
 
     // S2C SYNACK Packet

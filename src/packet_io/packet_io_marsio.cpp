@@ -65,14 +65,14 @@ static int is_keepalive_packet(const char *data, int len)
  * Public API
  ******************************************************************************/
 
-struct packet_io_marsio *packet_io_marsio_new(struct packet_io_marsio_confg *config)
+struct packet_io_marsio *packet_io_marsio_new(struct packet_io_marsio_opts *opts)
 {
     int opt = 1;
     cpu_set_t coremask;
     CPU_ZERO(&coremask);
-    for (uint8_t i = 0; i < config->nr_threads; i++)
+    for (uint8_t i = 0; i < opts->nr_threads; i++)
     {
-        CPU_SET(config->cpu_mask[i], &coremask);
+        CPU_SET(opts->cpu_mask[i], &coremask);
     }
 
     struct packet_io_marsio *handle = (struct packet_io_marsio *)calloc(1, sizeof(struct packet_io_marsio));
@@ -92,13 +92,13 @@ struct packet_io_marsio *packet_io_marsio_new(struct packet_io_marsio_confg *con
     marsio_option_set(handle->mr_ins, MARSIO_OPT_THREAD_MASK_IN_CPUSET, &coremask, sizeof(coremask));
     marsio_option_set(handle->mr_ins, MARSIO_OPT_EXIT_WHEN_ERR, &opt, sizeof(opt));
 
-    if (marsio_init(handle->mr_ins, config->app_symbol) != 0)
+    if (marsio_init(handle->mr_ins, opts->app_symbol) != 0)
     {
         PACKET_IO_LOG_ERROR("unable to init marsio instance");
         goto error_out;
     }
 
-    handle->mr_dev = marsio_open_device(handle->mr_ins, config->dev_symbol, config->nr_threads, config->nr_threads);
+    handle->mr_dev = marsio_open_device(handle->mr_ins, opts->dev_symbol, opts->nr_threads, opts->nr_threads);
     if (handle->mr_dev == NULL)
     {
         PACKET_IO_LOG_ERROR("unable to open marsio device");
