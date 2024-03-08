@@ -21,8 +21,8 @@ void packet_io_dumpfile_free(struct packet_io_dumpfile *handle);
 struct packet_io_stat *packet_io_dumpfile_stat(struct packet_io_dumpfile *handle);
 
 int packet_io_dumpfile_init(struct packet_io_dumpfile *handle, uint16_t thread_id);
-int packet_io_dumpfile_recv(struct packet_io_dumpfile *handle, uint16_t thread_id, struct packet **pkt);
-void packet_io_dumpfile_send(struct packet_io_dumpfile *handle, uint16_t thread_id, struct packet *pkt);
+int packet_io_dumpfile_recv(struct packet_io_dumpfile *handle, uint16_t thread_id, struct packet *pkts, int nr_pkts);
+void packet_io_dumpfile_send(struct packet_io_dumpfile *handle, uint16_t thread_id, struct packet *pkts, int nr_pkts);
 
 #ifdef __cpluscplus
 }

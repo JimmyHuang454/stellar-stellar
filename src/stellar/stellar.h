@@ -17,6 +17,7 @@ extern "C"
 #define ATOMIC_ZERO(x) __atomic_fetch_and(x, 0, __ATOMIC_RELAXED)
 #define ATOMIC_ADD(x, y) __atomic_fetch_add(x, y, __ATOMIC_RELAXED)
 #define ATOMIC_SET(x, y) __atomic_store_n(x, y, __ATOMIC_RELAXED)
+#define MIN(x, y) ((x) < (y) ? (x) : (y))
 
 #ifdef STELLAR_GIT_VERSION
 static __attribute__((__used__)) const char *__stellar_version = STELLAR_GIT_VERSION;

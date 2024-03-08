@@ -128,6 +128,10 @@ enum tcp_state session_get_tcp_state(const struct session *sess);
 void session_set_udp_state(struct session *sess, enum udp_state state);
 enum udp_state session_get_udp_state(const struct session *sess);
 
+// session user data
+void session_set_user_data(struct session *sess, void *user_data);
+void *session_get_user_data(const struct session *sess);
+
 /******************************************************************************
  * session packet
  ******************************************************************************/

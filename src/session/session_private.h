@@ -51,6 +51,9 @@ struct session
     struct packet *c2s_1st_pkt;
     struct packet *s2c_1st_pkt;
 
+    // session user data
+    void *user_data;
+
     /******************************
      * Session Current Packet
      ******************************/

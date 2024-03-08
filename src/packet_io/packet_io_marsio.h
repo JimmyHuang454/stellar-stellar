@@ -23,8 +23,8 @@ void packet_io_marsio_free(struct packet_io_marsio *handle);
 struct packet_io_stat *packet_io_marsio_stat(struct packet_io_marsio *handle);
 
 int packet_io_marsio_init(struct packet_io_marsio *handle, uint16_t thread_id);
-int packet_io_marsio_recv(struct packet_io_marsio *handle, uint16_t thread_id, struct packet **pkt);
-void packet_io_marsio_send(struct packet_io_marsio *handle, uint16_t thread_id, struct packet *pkt);
+int packet_io_marsio_recv(struct packet_io_marsio *handle, uint16_t thread_id, struct packet *pkts, int nr_pkts);
+void packet_io_marsio_send(struct packet_io_marsio *handle, uint16_t thread_id, struct packet *pkts, int nr_pkts);
 
 #ifdef __cpluscplus
 }
