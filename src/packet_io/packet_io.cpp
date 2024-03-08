@@ -88,11 +88,6 @@ void packet_io_free(struct packet_io *handle)
     }
 }
 
-struct packet_io_stat *packet_io_get_stat(struct packet_io *handle)
-{
-    return (struct packet_io_stat *)handle->on_stat(handle->handle);
-}
-
 void packet_io_print_stat(struct packet_io *handle)
 {
     struct packet_io_stat *stat = packet_io_get_stat(handle);
@@ -102,6 +97,11 @@ void packet_io_print_stat(struct packet_io *handle)
     PACKET_IO_LOG_DEBUG("drop_pkts      : %lu, drop_bytes      : %lu", stat->drop_pkts, stat->drop_bytes);
     PACKET_IO_LOG_DEBUG("inject_pkts    : %lu, inject_bytes    : %lu", stat->inject_pkts, stat->inject_bytes);
     PACKET_IO_LOG_DEBUG("keepalive_pkts : %lu, keepalive_bytes : %lu", stat->keepalive_pkts, stat->keepalive_bytes);
+}
+
+struct packet_io_stat *packet_io_get_stat(struct packet_io *handle)
+{
+    return (struct packet_io_stat *)handle->on_stat(handle->handle);
 }
 
 int packet_io_init(struct packet_io *handle, uint16_t thread_id)

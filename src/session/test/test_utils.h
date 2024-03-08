@@ -93,8 +93,8 @@ __attribute__((unused)) static void __session_manager_check_counter(struct sessi
                                                                     uint64_t tcp_overload_evict_new_sess_num, uint64_t tcp_overload_evict_old_sess_num,
                                                                     uint64_t udp_overload_evict_new_sess_num, uint64_t udp_overload_evict_old_sess_num)
 {
-    struct session_counter counter;
-    session_manager_get_session_counter(mgr, &counter);
+    struct session_manager_stat counter;
+    session_manager_get_stat(mgr, &counter);
 
     EXPECT_TRUE(counter.tcp_sess_num == tcp_opening_sess_num + tcp_active_sess_num + tcp_closing_sess_num);
     EXPECT_TRUE(counter.tcp_opening_sess_num == tcp_opening_sess_num);

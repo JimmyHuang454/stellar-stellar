@@ -55,8 +55,8 @@ struct packet_io_config
 struct packet_io;
 struct packet_io *packet_io_new(struct packet_io_config *config);
 void packet_io_free(struct packet_io *handle);
-struct packet_io_stat *packet_io_get_stat(struct packet_io *handle);
 void packet_io_print_stat(struct packet_io *handle);
+struct packet_io_stat *packet_io_get_stat(struct packet_io *handle);
 
 // return 0 if success, -1 if failed
 int packet_io_init(struct packet_io *handle, uint16_t thread_id);

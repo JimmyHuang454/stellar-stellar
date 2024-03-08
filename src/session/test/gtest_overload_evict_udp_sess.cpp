@@ -35,7 +35,7 @@ TEST(OVERLOAD, EVICT_UDP_OLD_SESS)
         EXPECT_TRUE(sess);
 
         __session_dispatch(sess);
-        session_manager_print_status(mgr);
+        session_manager_print_stat(mgr);
 
         if (i == config.max_udp_session_num - 1)
         {
@@ -67,14 +67,14 @@ TEST(OVERLOAD, EVICT_UDP_OLD_SESS)
     packet_get_innermost_tuple6(&pkt, &key);
     EXPECT_TRUE(tuple6_cmp(session_get0_key(sess), &key) == 0);
     __session_dispatch(sess);
-    session_manager_print_status(mgr);
+    session_manager_print_stat(mgr);
 
     printf("\n====================== expired session ======================\n\n");
     __session_manager_wait(mgr, CLOSING_BY_TIMEOUT);
     __session_manager_wait(mgr, CLOSING_BY_TIMEOUT);
 
     printf("\n====================== end status ======================\n\n");
-    session_manager_print_status(mgr);
+    session_manager_print_stat(mgr);
     __session_manager_check_counter(mgr,
                                     0, 0, 0, // tcp_opening_sess_num, tcp_active_sess_num, tcp_closing_sess_num,
                                     0, 0, 0, // udp_opening_sess_num, udp_active_sess_num, udp_closing_sess_num,
@@ -131,7 +131,7 @@ TEST(OVERLOAD, EVICT_UDP_NEW_SESS)
         }
 
         __session_dispatch(sess);
-        session_manager_print_status(mgr);
+        session_manager_print_stat(mgr);
     }
 
     printf("\n====================== expired session ======================\n\n");
@@ -139,7 +139,7 @@ TEST(OVERLOAD, EVICT_UDP_NEW_SESS)
     __session_manager_wait(mgr, CLOSING_BY_TIMEOUT);
 
     printf("\n====================== end status ======================\n\n");
-    session_manager_print_status(mgr);
+    session_manager_print_stat(mgr);
     __session_manager_check_counter(mgr,
                                     0, 0, 0, // tcp_opening_sess_num, tcp_active_sess_num, tcp_closing_sess_num,
                                     0, 0, 0, // udp_opening_sess_num, udp_active_sess_num, udp_closing_sess_num,

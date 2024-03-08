@@ -1258,25 +1258,7 @@ uint64_t session_manager_get_expire_interval(struct session_manager *mgr)
      return session_timer_next_expire_interval(mgr->sess_timer);
 }
 
-void session_manager_get_session_counter(struct session_manager *mgr, struct session_counter *out)
-{
-     out->tcp_sess_num = mgr->tcp_sess_num;
-     out->tcp_opening_sess_num = mgr->tcp_opening_sess_num;
-     out->tcp_active_sess_num = mgr->tcp_active_sess_num;
-     out->tcp_closing_sess_num = mgr->tcp_closing_sess_num;
-
-     out->udp_sess_num = mgr->udp_sess_num;
-     out->udp_opening_sess_num = mgr->udp_opening_sess_num;
-     out->udp_active_sess_num = mgr->udp_active_sess_num;
-     out->udp_closing_sess_num = mgr->udp_closing_sess_num;
-
-     out->tcp_overload_evict_old_sess_num = mgr->tcp_overload_evict_old_sess_num;
-     out->tcp_overload_evict_new_sess_num = mgr->tcp_overload_evict_new_sess_num;
-     out->udp_overload_evict_old_sess_num = mgr->udp_overload_evict_old_sess_num;
-     out->udp_overload_evict_new_sess_num = mgr->udp_overload_evict_new_sess_num;
-}
-
-void session_manager_print_status(struct session_manager *mgr)
+void session_manager_print_stat(struct session_manager *mgr)
 {
      printf("session manager status:\n");
 
@@ -1303,4 +1285,22 @@ void session_manager_print_status(struct session_manager *mgr)
      printf("    hit tcp discard   : %lu  (drop)\n", mgr->npkts_hit_tcp_discard);
 
      printf("    hit udp evicted   : %lu  (bypass)\n", mgr->npkts_hit_udp_evicted);
+}
+
+void session_manager_get_stat(struct session_manager *mgr, struct session_manager_stat *out)
+{
+     out->tcp_sess_num = mgr->tcp_sess_num;
+     out->tcp_opening_sess_num = mgr->tcp_opening_sess_num;
+     out->tcp_active_sess_num = mgr->tcp_active_sess_num;
+     out->tcp_closing_sess_num = mgr->tcp_closing_sess_num;
+
+     out->udp_sess_num = mgr->udp_sess_num;
+     out->udp_opening_sess_num = mgr->udp_opening_sess_num;
+     out->udp_active_sess_num = mgr->udp_active_sess_num;
+     out->udp_closing_sess_num = mgr->udp_closing_sess_num;
+
+     out->tcp_overload_evict_old_sess_num = mgr->tcp_overload_evict_old_sess_num;
+     out->tcp_overload_evict_new_sess_num = mgr->tcp_overload_evict_new_sess_num;
+     out->udp_overload_evict_old_sess_num = mgr->udp_overload_evict_old_sess_num;
+     out->udp_overload_evict_new_sess_num = mgr->udp_overload_evict_new_sess_num;
 }
