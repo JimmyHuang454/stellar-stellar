@@ -8,7 +8,7 @@ extern "C"
 
 #include "stellar.h"
 #include "packet_io.h"
-#include "ip_reassemble.h"
+#include "ip_reassembly.h"
 #include "session_manager.h"
 
 #define CONFIG_LOG_ERROR(format, ...) LOG_ERROR("config", format, ##__VA_ARGS__)
@@ -32,7 +32,7 @@ struct config
 {
     struct device_config dev_cfg;
     struct packet_io_config pkt_io_cfg;
-    struct ip_reassemble_config ip_reass_cfg;
+    struct ip_reassembly_config ip_reass_cfg;
     struct session_manager_config sess_mgr_cfg;
 };
 

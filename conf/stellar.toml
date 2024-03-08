@@ -11,7 +11,7 @@ dev_symbol = nf_0_fw
 nr_threads = 1                         # [1, 256]
 cpu_mask = [5, 6, 7, 8, 9, 10, 11, 12]
 
-[ip_reassemble]
+[ip_reassembly]
 enable = 1
 timeout = 10       # seconds
 bucket_entries = 8

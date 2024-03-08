@@ -197,8 +197,8 @@ TEST(IPV4_REASSEMBLE, PADDING_ORDER)
     struct packet pkt;
     struct packet *new_pkt;
     const struct layer_record *layer;
-    struct ip_reassemble_manager *mgr;
-    struct ip_reassemble_config config = {
+    struct ip_reassembly *mgr;
+    struct ip_reassembly_config config = {
         .enable = true,
         .timeout = 1,
         .bucket_entries = 16,
@@ -207,10 +207,10 @@ TEST(IPV4_REASSEMBLE, PADDING_ORDER)
 
     timestamp_update();
 
-    mgr = ip_reassemble_manager_create(&config);
+    mgr = ip_reassembly_create(&config);
     EXPECT_TRUE(mgr != NULL);
-    // ip_reassemble_manager_print_stat(mgr);
-    check_stat(ip_reassemble_manager_get_stat(mgr),
+    // ip_reassembly_print_stat(mgr);
+    check_stat(ip_reassembly_get_stat(mgr),
                0, 0, 0, 0,        // ip4: find, add, del, timeout
                0, 0, 0, 0, 0, 0,  // ip4: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
                0, 0, 0, 0,        // ip6: find, add, del, timeout
@@ -218,10 +218,10 @@ TEST(IPV4_REASSEMBLE, PADDING_ORDER)
 
     // frag1
     packet_parse(&pkt, (const char *)frag1, sizeof(frag1));
-    new_pkt = ip_reassemble_packet(mgr, &pkt);
+    new_pkt = ip_reassembly_packet(mgr, &pkt);
     EXPECT_TRUE(new_pkt == NULL);
-    // ip_reassemble_manager_print_stat(mgr);
-    check_stat(ip_reassemble_manager_get_stat(mgr),
+    // ip_reassembly_print_stat(mgr);
+    check_stat(ip_reassembly_get_stat(mgr),
                1, 1, 0, 0,        // ip4: find, add, del, timeout
                0, 0, 0, 0, 0, 0,  // ip4: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
                0, 0, 0, 0,        // ip6: find, add, del, timeout
@@ -229,10 +229,10 @@ TEST(IPV4_REASSEMBLE, PADDING_ORDER)
 
     // frag2
     packet_parse(&pkt, (const char *)frag2, sizeof(frag2));
-    new_pkt = ip_reassemble_packet(mgr, &pkt);
+    new_pkt = ip_reassembly_packet(mgr, &pkt);
     EXPECT_TRUE(new_pkt);
-    // ip_reassemble_manager_print_stat(mgr);
-    check_stat(ip_reassemble_manager_get_stat(mgr),
+    // ip_reassembly_print_stat(mgr);
+    check_stat(ip_reassembly_get_stat(mgr),
                2, 1, 1, 0,        // ip4: find, add, del, timeout
                0, 0, 0, 0, 0, 0,  // ip4: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
                0, 0, 0, 0,        // ip6: find, add, del, timeout
@@ -282,7 +282,7 @@ TEST(IPV4_REASSEMBLE, PADDING_ORDER)
     // free packet
     packet_free(new_pkt);
 
-    ip_reassemble_manager_destory(mgr);
+    ip_reassembly_destory(mgr);
 }
 #endif
 
@@ -292,8 +292,8 @@ TEST(IPV4_REASSEMBLE, PADDING_UNORDER)
     struct packet pkt;
     struct packet *new_pkt;
     const struct layer_record *layer;
-    struct ip_reassemble_manager *mgr;
-    struct ip_reassemble_config config = {
+    struct ip_reassembly *mgr;
+    struct ip_reassembly_config config = {
         .enable = true,
         .timeout = 1,
         .bucket_entries = 16,
@@ -302,10 +302,10 @@ TEST(IPV4_REASSEMBLE, PADDING_UNORDER)
 
     timestamp_update();
 
-    mgr = ip_reassemble_manager_create(&config);
+    mgr = ip_reassembly_create(&config);
     EXPECT_TRUE(mgr != NULL);
-    // ip_reassemble_manager_print_stat(mgr);
-    check_stat(ip_reassemble_manager_get_stat(mgr),
+    // ip_reassembly_print_stat(mgr);
+    check_stat(ip_reassembly_get_stat(mgr),
                0, 0, 0, 0,        // ip4: find, add, del, timeout
                0, 0, 0, 0, 0, 0,  // ip4: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
                0, 0, 0, 0,        // ip6: find, add, del, timeout
@@ -313,10 +313,10 @@ TEST(IPV4_REASSEMBLE, PADDING_UNORDER)
 
     // frag2
     packet_parse(&pkt, (const char *)frag2, sizeof(frag2));
-    new_pkt = ip_reassemble_packet(mgr, &pkt);
+    new_pkt = ip_reassembly_packet(mgr, &pkt);
     EXPECT_TRUE(new_pkt == NULL);
-    // ip_reassemble_manager_print_stat(mgr);
-    check_stat(ip_reassemble_manager_get_stat(mgr),
+    // ip_reassembly_print_stat(mgr);
+    check_stat(ip_reassembly_get_stat(mgr),
                1, 1, 0, 0,        // ip4: find, add, del, timeout
                0, 0, 0, 0, 0, 0,  // ip4: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
                0, 0, 0, 0,        // ip6: find, add, del, timeout
@@ -324,10 +324,10 @@ TEST(IPV4_REASSEMBLE, PADDING_UNORDER)
 
     // frag1
     packet_parse(&pkt, (const char *)frag1, sizeof(frag1));
-    new_pkt = ip_reassemble_packet(mgr, &pkt);
+    new_pkt = ip_reassembly_packet(mgr, &pkt);
     EXPECT_TRUE(new_pkt);
-    // ip_reassemble_manager_print_stat(mgr);
-    check_stat(ip_reassemble_manager_get_stat(mgr),
+    // ip_reassembly_print_stat(mgr);
+    check_stat(ip_reassembly_get_stat(mgr),
                2, 1, 1, 0,        // ip4: find, add, del, timeout
                0, 0, 0, 0, 0, 0,  // ip4: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
                0, 0, 0, 0,        // ip6: find, add, del, timeout
@@ -377,7 +377,7 @@ TEST(IPV4_REASSEMBLE, PADDING_UNORDER)
     // free packet
     packet_free(new_pkt);
 
-    ip_reassemble_manager_destory(mgr);
+    ip_reassembly_destory(mgr);
 }
 #endif
 
@@ -386,8 +386,8 @@ TEST(IPV4_REASSEMBLE, EXPIRE)
 {
     struct packet pkt;
     struct packet *new_pkt;
-    struct ip_reassemble_manager *mgr;
-    struct ip_reassemble_config config = {
+    struct ip_reassembly *mgr;
+    struct ip_reassembly_config config = {
         .enable = true,
         .timeout = 1,
         .bucket_entries = 16,
@@ -396,10 +396,10 @@ TEST(IPV4_REASSEMBLE, EXPIRE)
 
     timestamp_update();
 
-    mgr = ip_reassemble_manager_create(&config);
+    mgr = ip_reassembly_create(&config);
     EXPECT_TRUE(mgr != NULL);
-    // ip_reassemble_manager_print_stat(mgr);
-    check_stat(ip_reassemble_manager_get_stat(mgr),
+    // ip_reassembly_print_stat(mgr);
+    check_stat(ip_reassembly_get_stat(mgr),
                0, 0, 0, 0,        // ip4: find, add, del, timeout
                0, 0, 0, 0, 0, 0,  // ip4: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
                0, 0, 0, 0,        // ip6: find, add, del, timeout
@@ -407,10 +407,10 @@ TEST(IPV4_REASSEMBLE, EXPIRE)
 
     // frag1
     packet_parse(&pkt, (const char *)frag1, sizeof(frag1));
-    new_pkt = ip_reassemble_packet(mgr, &pkt);
+    new_pkt = ip_reassembly_packet(mgr, &pkt);
     EXPECT_TRUE(new_pkt == NULL);
-    // ip_reassemble_manager_print_stat(mgr);
-    check_stat(ip_reassemble_manager_get_stat(mgr),
+    // ip_reassembly_print_stat(mgr);
+    check_stat(ip_reassembly_get_stat(mgr),
                1, 1, 0, 0,        // ip4: find, add, del, timeout
                0, 0, 0, 0, 0, 0,  // ip4: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
                0, 0, 0, 0,        // ip6: find, add, del, timeout
@@ -422,10 +422,10 @@ TEST(IPV4_REASSEMBLE, EXPIRE)
 
     // frag2
     packet_parse(&pkt, (const char *)frag2, sizeof(frag2));
-    new_pkt = ip_reassemble_packet(mgr, &pkt);
+    new_pkt = ip_reassembly_packet(mgr, &pkt);
     EXPECT_TRUE(new_pkt == NULL);
-    // ip_reassemble_manager_print_stat(mgr);
-    check_stat(ip_reassemble_manager_get_stat(mgr),
+    // ip_reassembly_print_stat(mgr);
+    check_stat(ip_reassembly_get_stat(mgr),
                2, 2, 1, 1,        // ip4: find, add, del, timeout
                0, 0, 0, 0, 0, 0,  // ip4: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
                0, 0, 0, 0,        // ip6: find, add, del, timeout
@@ -434,7 +434,7 @@ TEST(IPV4_REASSEMBLE, EXPIRE)
     // free packet
     packet_free(new_pkt);
 
-    ip_reassemble_manager_destory(mgr);
+    ip_reassembly_destory(mgr);
 }
 #endif
 
@@ -444,8 +444,8 @@ TEST(IPV4_REASSEMBLE, DUP_FIRST_FRAG)
     struct packet pkt;
     struct packet *new_pkt;
     const struct layer_record *layer;
-    struct ip_reassemble_manager *mgr;
-    struct ip_reassemble_config config = {
+    struct ip_reassembly *mgr;
+    struct ip_reassembly_config config = {
         .enable = true,
         .timeout = 1,
         .bucket_entries = 16,
@@ -454,10 +454,10 @@ TEST(IPV4_REASSEMBLE, DUP_FIRST_FRAG)
 
     timestamp_update();
 
-    mgr = ip_reassemble_manager_create(&config);
+    mgr = ip_reassembly_create(&config);
     EXPECT_TRUE(mgr != NULL);
-    // ip_reassemble_manager_print_stat(mgr);
-    check_stat(ip_reassemble_manager_get_stat(mgr),
+    // ip_reassembly_print_stat(mgr);
+    check_stat(ip_reassembly_get_stat(mgr),
                0, 0, 0, 0,        // ip4: find, add, del, timeout
                0, 0, 0, 0, 0, 0,  // ip4: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
                0, 0, 0, 0,        // ip6: find, add, del, timeout
@@ -465,10 +465,10 @@ TEST(IPV4_REASSEMBLE, DUP_FIRST_FRAG)
 
     // frag1
     packet_parse(&pkt, (const char *)frag1, sizeof(frag1));
-    new_pkt = ip_reassemble_packet(mgr, &pkt);
+    new_pkt = ip_reassembly_packet(mgr, &pkt);
     EXPECT_TRUE(new_pkt == NULL);
-    // ip_reassemble_manager_print_stat(mgr);
-    check_stat(ip_reassemble_manager_get_stat(mgr),
+    // ip_reassembly_print_stat(mgr);
+    check_stat(ip_reassembly_get_stat(mgr),
                1, 1, 0, 0,        // ip4: find, add, del, timeout
                0, 0, 0, 0, 0, 0,  // ip4: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
                0, 0, 0, 0,        // ip6: find, add, del, timeout
@@ -476,10 +476,10 @@ TEST(IPV4_REASSEMBLE, DUP_FIRST_FRAG)
 
     // frag1
     packet_parse(&pkt, (const char *)frag1, sizeof(frag1));
-    new_pkt = ip_reassemble_packet(mgr, &pkt);
+    new_pkt = ip_reassembly_packet(mgr, &pkt);
     EXPECT_TRUE(new_pkt == NULL);
-    // ip_reassemble_manager_print_stat(mgr);
-    check_stat(ip_reassemble_manager_get_stat(mgr),
+    // ip_reassembly_print_stat(mgr);
+    check_stat(ip_reassembly_get_stat(mgr),
                2, 1, 0, 0,        // ip4: find, add, del, timeout
                0, 0, 0, 0, 1, 0,  // ip4: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
                0, 0, 0, 0,        // ip6: find, add, del, timeout
@@ -487,10 +487,10 @@ TEST(IPV4_REASSEMBLE, DUP_FIRST_FRAG)
 
     // frag2
     packet_parse(&pkt, (const char *)frag2, sizeof(frag2));
-    new_pkt = ip_reassemble_packet(mgr, &pkt);
+    new_pkt = ip_reassembly_packet(mgr, &pkt);
     EXPECT_TRUE(new_pkt);
-    // ip_reassemble_manager_print_stat(mgr);
-    check_stat(ip_reassemble_manager_get_stat(mgr),
+    // ip_reassembly_print_stat(mgr);
+    check_stat(ip_reassembly_get_stat(mgr),
                3, 1, 1, 0,        // ip4: find, add, del, timeout
                0, 0, 0, 0, 1, 0,  // ip4: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
                0, 0, 0, 0,        // ip6: find, add, del, timeout
@@ -540,7 +540,7 @@ TEST(IPV4_REASSEMBLE, DUP_FIRST_FRAG)
     // free packet
     packet_free(new_pkt);
 
-    ip_reassemble_manager_destory(mgr);
+    ip_reassembly_destory(mgr);
 }
 #endif
 
@@ -550,8 +550,8 @@ TEST(IPV4_REASSEMBLE, DUP_LAST_FRAG)
     struct packet pkt;
     struct packet *new_pkt;
     const struct layer_record *layer;
-    struct ip_reassemble_manager *mgr;
-    struct ip_reassemble_config config = {
+    struct ip_reassembly *mgr;
+    struct ip_reassembly_config config = {
         .enable = true,
         .timeout = 1,
         .bucket_entries = 16,
@@ -560,10 +560,10 @@ TEST(IPV4_REASSEMBLE, DUP_LAST_FRAG)
 
     timestamp_update();
 
-    mgr = ip_reassemble_manager_create(&config);
+    mgr = ip_reassembly_create(&config);
     EXPECT_TRUE(mgr != NULL);
-    // ip_reassemble_manager_print_stat(mgr);
-    check_stat(ip_reassemble_manager_get_stat(mgr),
+    // ip_reassembly_print_stat(mgr);
+    check_stat(ip_reassembly_get_stat(mgr),
                0, 0, 0, 0,        // ip4: find, add, del, timeout
                0, 0, 0, 0, 0, 0,  // ip4: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
                0, 0, 0, 0,        // ip6: find, add, del, timeout
@@ -571,10 +571,10 @@ TEST(IPV4_REASSEMBLE, DUP_LAST_FRAG)
 
     // frag2
     packet_parse(&pkt, (const char *)frag2, sizeof(frag2));
-    new_pkt = ip_reassemble_packet(mgr, &pkt);
+    new_pkt = ip_reassembly_packet(mgr, &pkt);
     EXPECT_TRUE(new_pkt == NULL);
-    // ip_reassemble_manager_print_stat(mgr);
-    check_stat(ip_reassemble_manager_get_stat(mgr),
+    // ip_reassembly_print_stat(mgr);
+    check_stat(ip_reassembly_get_stat(mgr),
                1, 1, 0, 0,        // ip4: find, add, del, timeout
                0, 0, 0, 0, 0, 0,  // ip4: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
                0, 0, 0, 0,        // ip6: find, add, del, timeout
@@ -582,10 +582,10 @@ TEST(IPV4_REASSEMBLE, DUP_LAST_FRAG)
 
     // frag2
     packet_parse(&pkt, (const char *)frag2, sizeof(frag2));
-    new_pkt = ip_reassemble_packet(mgr, &pkt);
+    new_pkt = ip_reassembly_packet(mgr, &pkt);
     EXPECT_TRUE(new_pkt == NULL);
-    // ip_reassemble_manager_print_stat(mgr);
-    check_stat(ip_reassemble_manager_get_stat(mgr),
+    // ip_reassembly_print_stat(mgr);
+    check_stat(ip_reassembly_get_stat(mgr),
                2, 1, 0, 0,        // ip4: find, add, del, timeout
                0, 0, 0, 0, 0, 1,  // ip4: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
                0, 0, 0, 0,        // ip6: find, add, del, timeout
@@ -593,10 +593,10 @@ TEST(IPV4_REASSEMBLE, DUP_LAST_FRAG)
 
     // frag1
     packet_parse(&pkt, (const char *)frag1, sizeof(frag1));
-    new_pkt = ip_reassemble_packet(mgr, &pkt);
+    new_pkt = ip_reassembly_packet(mgr, &pkt);
     EXPECT_TRUE(new_pkt);
-    // ip_reassemble_manager_print_stat(mgr);
-    check_stat(ip_reassemble_manager_get_stat(mgr),
+    // ip_reassembly_print_stat(mgr);
+    check_stat(ip_reassembly_get_stat(mgr),
                3, 1, 1, 0,        // ip4: find, add, del, timeout
                0, 0, 0, 0, 0, 1,  // ip4: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
                0, 0, 0, 0,        // ip6: find, add, del, timeout
@@ -646,7 +646,7 @@ TEST(IPV4_REASSEMBLE, DUP_LAST_FRAG)
     // free packet
     packet_free(new_pkt);
 
-    ip_reassemble_manager_destory(mgr);
+    ip_reassembly_destory(mgr);
 }
 #endif
 
@@ -655,8 +655,8 @@ TEST(IPV4_REASSEMBLE, FULL)
 {
     struct packet pkt;
     struct packet *new_pkt;
-    struct ip_reassemble_manager *mgr;
-    struct ip_reassemble_config config = {
+    struct ip_reassembly *mgr;
+    struct ip_reassembly_config config = {
         .enable = true,
         .timeout = 1,
         .bucket_entries = 1,
@@ -665,10 +665,10 @@ TEST(IPV4_REASSEMBLE, FULL)
 
     timestamp_update();
 
-    mgr = ip_reassemble_manager_create(&config);
+    mgr = ip_reassembly_create(&config);
     EXPECT_TRUE(mgr != NULL);
-    // ip_reassemble_manager_print_stat(mgr);
-    check_stat(ip_reassemble_manager_get_stat(mgr),
+    // ip_reassembly_print_stat(mgr);
+    check_stat(ip_reassembly_get_stat(mgr),
                0, 0, 0, 0,        // ip4: find, add, del, timeout
                0, 0, 0, 0, 0, 0,  // ip4: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
                0, 0, 0, 0,        // ip6: find, add, del, timeout
@@ -680,10 +680,10 @@ TEST(IPV4_REASSEMBLE, FULL)
 
     // flow1
     packet_set_ipv4_src_addr(&pkt, 1);
-    new_pkt = ip_reassemble_packet(mgr, &pkt);
+    new_pkt = ip_reassembly_packet(mgr, &pkt);
     EXPECT_TRUE(new_pkt == NULL);
-    // ip_reassemble_manager_print_stat(mgr);
-    check_stat(ip_reassemble_manager_get_stat(mgr),
+    // ip_reassembly_print_stat(mgr);
+    check_stat(ip_reassembly_get_stat(mgr),
                1, 1, 0, 0,        // ip4: find, add, del, timeout
                0, 0, 0, 0, 0, 0,  // ip4: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
                0, 0, 0, 0,        // ip6: find, add, del, timeout
@@ -691,10 +691,10 @@ TEST(IPV4_REASSEMBLE, FULL)
 
     // flow2
     packet_set_ipv4_src_addr(&pkt, 2);
-    new_pkt = ip_reassemble_packet(mgr, &pkt);
+    new_pkt = ip_reassembly_packet(mgr, &pkt);
     EXPECT_TRUE(new_pkt == NULL);
-    // ip_reassemble_manager_print_stat(mgr);
-    check_stat(ip_reassemble_manager_get_stat(mgr),
+    // ip_reassembly_print_stat(mgr);
+    check_stat(ip_reassembly_get_stat(mgr),
                2, 2, 0, 0,        // ip4: find, add, del, timeout
                0, 0, 0, 0, 0, 0,  // ip4: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
                0, 0, 0, 0,        // ip6: find, add, del, timeout
@@ -702,10 +702,10 @@ TEST(IPV4_REASSEMBLE, FULL)
 
     // flow3
     packet_set_ipv4_src_addr(&pkt, 3);
-    new_pkt = ip_reassemble_packet(mgr, &pkt);
+    new_pkt = ip_reassembly_packet(mgr, &pkt);
     EXPECT_TRUE(new_pkt == NULL);
-    // ip_reassemble_manager_print_stat(mgr);
-    check_stat(ip_reassemble_manager_get_stat(mgr),
+    // ip_reassembly_print_stat(mgr);
+    check_stat(ip_reassembly_get_stat(mgr),
                3, 2, 0, 0,        // ip4: find, add, del, timeout
                1, 0, 0, 0, 0, 0,  // ip4: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
                0, 0, 0, 0,        // ip6: find, add, del, timeout
@@ -714,7 +714,7 @@ TEST(IPV4_REASSEMBLE, FULL)
     // free packet
     packet_free(new_pkt);
 
-    ip_reassemble_manager_destory(mgr);
+    ip_reassembly_destory(mgr);
 }
 #endif
 

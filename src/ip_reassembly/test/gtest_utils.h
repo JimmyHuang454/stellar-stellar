@@ -14,7 +14,7 @@ extern "C"
 #include "ipv4_utils.h"
 #include "ipv6_utils.h"
 #include "packet_utils.h"
-#include "ip_reassemble.h"
+#include "ip_reassembly.h"
 
 static inline void packet_set_ipv4_src_addr(struct packet *pkt, uint32_t saddr)
 {
@@ -42,7 +42,7 @@ static inline void packet_set_ipv6_frag_offset(struct packet *pkt, uint16_t offs
     ipv6_frag_set_offset(frag_hdr, offset);
 }
 
-static inline void check_stat(struct ip_reassemble_stat *stat,
+static inline void check_stat(struct ip_reassembly_stat *stat,
                               uint64_t ip4_flow_find, uint64_t ip4_flow_add, uint64_t ip4_flow_del, uint64_t ip4_flow_timeout,
                               uint64_t ip4_flow_fail_no_space, uint64_t ip4_flow_fail_overlap, uint64_t ip4_flow_fail_many_frag,
                               uint64_t ip4_flow_fail_invalid_length, uint64_t ip4_flow_bypass_dup_fist_frag, uint64_t ip4_flow_bypass_dup_last_frag,

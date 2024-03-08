@@ -10,7 +10,7 @@
 #include "ipv4_utils.h"
 #include "ipv6_utils.h"
 #include "packet_utils.h"
-#include "ip_reassemble.h"
+#include "ip_reassembly.h"
 
 #define IPV4_KEYLEN 1
 #define IPV6_KEYLEN 4
@@ -108,7 +108,7 @@ struct ip_flow
     struct ip_frag_pkt frags[IP_MAX_FRAG_NUM]; // first two entries in the frags[] array are for the last and first fragments.
 };
 
-struct ip_reassemble_manager
+struct ip_reassembly
 {
     // config
     bool enable;
@@ -122,7 +122,7 @@ struct ip_reassemble_manager
     uint32_t entry_mask;
 
     // stats
-    struct ip_reassemble_stat stat;
+    struct ip_reassembly_stat stat;
 
     // hash table
     struct
@@ -138,7 +138,7 @@ struct ip_reassemble_manager
  * utils
  ******************************************************************************/
 
-#define ip_reassemble_stat_inc(mgr, filed, key) \
+#define ip_reassembly_stat_inc(mgr, filed, key) \
     {                                           \
         if ((key)->src_dst_len == IPV4_KEYLEN)  \
         {                                       \
@@ -189,7 +189,7 @@ static inline int is_power_of_2(uint32_t n)
     return n && !(n & (n - 1));
 }
 
-static inline int ip_reassemble_check_config(const struct ip_reassemble_config *config)
+static inline int ip_reassembly_check_config(const struct ip_reassembly_config *config)
 {
     if (config == NULL)
     {
@@ -404,7 +404,7 @@ static inline int ip_flow_is_ready(struct ip_flow *flow)
 
 // return  0 : success
 // return -1 : failed
-static inline int ip_flow_update(struct ip_reassemble_manager *mgr,
+static inline int ip_flow_update(struct ip_reassembly *mgr,
                                  struct ip_flow *flow, const struct packet *pkt,
                                  char *frag_data, uint16_t frag_len, uint16_t frag_offset, bool more_frags)
 {
@@ -426,7 +426,7 @@ static inline int ip_flow_update(struct ip_reassemble_manager *mgr,
         if (flow->frags[IP_FIRST_FRAG_IDX].data != NULL)
         {
             IP_REASSEMBLE_DEBUG1("duplicate first fragment bypass", &flow->key);
-            ip_reassemble_stat_inc(mgr, bypass_dup_fist_frag, &flow->key);
+            ip_reassembly_stat_inc(mgr, bypass_dup_fist_frag, &flow->key);
             return 0;
         }
         idx = IP_FIRST_FRAG_IDX;
@@ -437,7 +437,7 @@ static inline int ip_flow_update(struct ip_reassemble_manager *mgr,
         if (flow->frags[IP_LAST_FRAG_IDX].data != NULL)
         {
             IP_REASSEMBLE_DEBUG1("duplicate last fragment bypass", &flow->key);
-            ip_reassemble_stat_inc(mgr, bypass_dup_last_frag, &flow->key);
+            ip_reassembly_stat_inc(mgr, bypass_dup_last_frag, &flow->key);
             return 0;
         }
         idx = IP_LAST_FRAG_IDX;
@@ -448,7 +448,7 @@ static inline int ip_flow_update(struct ip_reassemble_manager *mgr,
         if (flow->next_fill_idx >= IP_MAX_FRAG_NUM)
         {
             IP_REASSEMBLE_ERROR1("max number of fragment exceeded", &flow->key);
-            ip_reassemble_stat_inc(mgr, fail_many_frag, &flow->key);
+            ip_reassembly_stat_inc(mgr, fail_many_frag, &flow->key);
             return -1;
         }
         idx = flow->next_fill_idx;
@@ -466,26 +466,26 @@ static inline int ip_flow_update(struct ip_reassemble_manager *mgr,
  * ip reassemble manager add/del/reuse/find/update flow
  ******************************************************************************/
 
-static inline void ip_reassemble_manager_add_flow(struct ip_reassemble_manager *mgr, struct ip_flow *flow)
+static inline void ip_reassembly_add_flow(struct ip_reassembly *mgr, struct ip_flow *flow)
 {
-    ip_reassemble_stat_inc(mgr, add, &flow->key);
+    ip_reassembly_stat_inc(mgr, add, &flow->key);
     TAILQ_INSERT_TAIL(&mgr->lru, flow, lru);
     mgr->entry_used++;
 }
 
-static inline void ip_reassemble_manager_del_flow(struct ip_reassemble_manager *mgr, struct ip_flow *flow)
+static inline void ip_reassembly_del_flow(struct ip_reassembly *mgr, struct ip_flow *flow)
 {
-    ip_reassemble_stat_inc(mgr, del, &flow->key);
+    ip_reassembly_stat_inc(mgr, del, &flow->key);
     TAILQ_REMOVE(&mgr->lru, flow, lru);
     mgr->entry_used--;
 }
 
-static inline void ip_reassemble_manager_reuse_flow(struct ip_reassemble_manager *mgr, struct ip_flow *flow, const struct ip_flow_key *key)
+static inline void ip_reassembly_reuse_flow(struct ip_reassembly *mgr, struct ip_flow *flow, const struct ip_flow_key *key)
 {
-    ip_reassemble_manager_del_flow(mgr, flow);
+    ip_reassembly_del_flow(mgr, flow);
     ip_flow_free(flow);
     ip_flow_init(flow, key);
-    ip_reassemble_manager_add_flow(mgr, flow);
+    ip_reassembly_add_flow(mgr, flow);
 }
 
 /*
@@ -493,9 +493,9 @@ static inline void ip_reassemble_manager_reuse_flow(struct ip_reassemble_manager
  *      free   : the first empty entry in the bucket
  *      expired: the first timed-out entry in the bucket
  */
-static struct ip_flow *ip_reassemble_manager_find_flow(struct ip_reassemble_manager *mgr, const struct ip_flow_key *key, struct ip_flow **free, struct ip_flow **expired)
+static struct ip_flow *ip_reassembly_find_flow(struct ip_reassembly *mgr, const struct ip_flow_key *key, struct ip_flow **free, struct ip_flow **expired)
 {
-    ip_reassemble_stat_inc(mgr, find, key);
+    ip_reassembly_stat_inc(mgr, find, key);
 
     if (mgr->last != NULL && ip_flow_key_cmp(key, &mgr->last->key) == 0)
     {
@@ -561,20 +561,20 @@ static struct ip_flow *ip_reassemble_manager_find_flow(struct ip_reassemble_mana
     return NULL;
 }
 
-static struct ip_flow *ip_reassemble_manager_update_flow(struct ip_reassemble_manager *mgr, const struct ip_flow_key *key)
+static struct ip_flow *ip_reassembly_update_flow(struct ip_reassembly *mgr, const struct ip_flow_key *key)
 {
     struct ip_flow *flow = NULL;
     struct ip_flow *free = NULL;
     struct ip_flow *expired = NULL;
 
-    flow = ip_reassemble_manager_find_flow(mgr, key, &free, &expired);
+    flow = ip_reassembly_find_flow(mgr, key, &free, &expired);
     if (flow == NULL)
     {
         if (expired)
         {
             IP_REASSEMBLE_DEBUG1("add ip flow success: reuse expired entry", key);
-            ip_reassemble_manager_reuse_flow(mgr, expired, key);
-            ip_reassemble_stat_inc(mgr, timeout, key);
+            ip_reassembly_reuse_flow(mgr, expired, key);
+            ip_reassembly_stat_inc(mgr, timeout, key);
 
             mgr->last = expired;
             return expired;
@@ -584,7 +584,7 @@ static struct ip_flow *ip_reassemble_manager_update_flow(struct ip_reassemble_ma
         {
             IP_REASSEMBLE_DEBUG1("add ip flow success: use free entry", key);
             ip_flow_init(free, key);
-            ip_reassemble_manager_add_flow(mgr, free);
+            ip_reassembly_add_flow(mgr, free);
 
             mgr->last = free;
             return free;
@@ -592,7 +592,7 @@ static struct ip_flow *ip_reassemble_manager_update_flow(struct ip_reassemble_ma
 
         // no space
         IP_REASSEMBLE_ERROR1("add ip flow failed: bucket full", key);
-        ip_reassemble_stat_inc(mgr, fail_no_space, key);
+        ip_reassembly_stat_inc(mgr, fail_no_space, key);
         return NULL;
     }
     else
@@ -601,8 +601,8 @@ static struct ip_flow *ip_reassemble_manager_update_flow(struct ip_reassemble_ma
         if (mgr->timeout + flow->create_time <= timestamp_get_sec())
         {
             IP_REASSEMBLE_DEBUG1("add ip flow success: reuse expired entry", key);
-            ip_reassemble_manager_reuse_flow(mgr, flow, key);
-            ip_reassemble_stat_inc(mgr, timeout, key);
+            ip_reassembly_reuse_flow(mgr, flow, key);
+            ip_reassembly_stat_inc(mgr, timeout, key);
 
             mgr->last = flow;
             return flow;
@@ -622,7 +622,7 @@ static struct ip_flow *ip_reassemble_manager_update_flow(struct ip_reassemble_ma
  * frag reassemble
  ******************************************************************************/
 
-static struct packet *ip_frag_reassemble(struct ip_reassemble_manager *mgr, struct ip_flow *flow)
+static struct packet *ip_frag_reassemble(struct ip_reassembly *mgr, struct ip_flow *flow)
 {
     struct ip_frag_pkt *first = &flow->frags[IP_FIRST_FRAG_IDX];
     struct ip_frag_pkt *last = &flow->frags[IP_LAST_FRAG_IDX];
@@ -738,12 +738,12 @@ static struct packet *ip_frag_reassemble(struct ip_reassemble_manager *mgr, stru
     return pkt;
 
 error_out_invalid_length:
-    ip_reassemble_stat_inc(mgr, fail_invalid_length, &flow->key);
+    ip_reassembly_stat_inc(mgr, fail_invalid_length, &flow->key);
     packet_free(pkt);
     return NULL;
 
 error_out_overlap:
-    ip_reassemble_stat_inc(mgr, fail_overlap, &flow->key);
+    ip_reassembly_stat_inc(mgr, fail_overlap, &flow->key);
     packet_free(pkt);
     return NULL;
 }
@@ -752,14 +752,14 @@ error_out_overlap:
  * Public API
  ******************************************************************************/
 
-struct ip_reassemble_manager *ip_reassemble_manager_create(const struct ip_reassemble_config *config)
+struct ip_reassembly *ip_reassembly_create(const struct ip_reassembly_config *config)
 {
-    if (ip_reassemble_check_config(config) != 0)
+    if (ip_reassembly_check_config(config) != 0)
     {
         return NULL;
     }
 
-    struct ip_reassemble_manager *mgr = (struct ip_reassemble_manager *)calloc(1, sizeof(struct ip_reassemble_manager));
+    struct ip_reassembly *mgr = (struct ip_reassembly *)calloc(1, sizeof(struct ip_reassembly));
     if (mgr == NULL)
     {
         IP_REASSEMBLE_ERROR("unable to allocate memory");
@@ -798,7 +798,7 @@ struct ip_reassemble_manager *ip_reassemble_manager_create(const struct ip_reass
     return mgr;
 }
 
-void ip_reassemble_manager_destory(struct ip_reassemble_manager *mgr)
+void ip_reassembly_destory(struct ip_reassembly *mgr)
 {
     if (mgr)
     {
@@ -817,7 +817,7 @@ void ip_reassemble_manager_destory(struct ip_reassemble_manager *mgr)
     }
 }
 
-void ip_reassemble_manager_expire(struct ip_reassemble_manager *mgr)
+void ip_reassembly_expire(struct ip_reassembly *mgr)
 {
     struct ip_flow *flow = NULL;
     uint64_t curr_ts = timestamp_get_sec();
@@ -827,13 +827,13 @@ void ip_reassemble_manager_expire(struct ip_reassemble_manager *mgr)
     if (timeout + flow->create_time <= curr_ts)
     {
         IP_REASSEMBLE_DEBUG1("expire ip flow: discarding old fragmented packets", &flow->key);
-        ip_reassemble_manager_del_flow(mgr, flow);
-        ip_reassemble_stat_inc(mgr, timeout, &flow->key);
+        ip_reassembly_del_flow(mgr, flow);
+        ip_reassembly_stat_inc(mgr, timeout, &flow->key);
         ip_flow_free(flow);
     }
 }
 
-void ip_reassemble_manager_print_stat(struct ip_reassemble_manager *mgr)
+void ip_reassembly_print_stat(struct ip_reassembly *mgr)
 {
     if (mgr)
     {
@@ -861,7 +861,7 @@ void ip_reassemble_manager_print_stat(struct ip_reassemble_manager *mgr)
     }
 }
 
-struct ip_reassemble_stat *ip_reassemble_manager_get_stat(struct ip_reassemble_manager *mgr)
+struct ip_reassembly_stat *ip_reassembly_get_stat(struct ip_reassembly *mgr)
 {
     if (mgr)
     {
@@ -878,7 +878,7 @@ struct ip_reassemble_stat *ip_reassemble_manager_get_stat(struct ip_reassemble_m
  * The returned packet should be freed by calling the packet_free() function
  */
 
-struct packet *ip_reassemble_packet(struct ip_reassemble_manager *mgr, const struct packet *pkt)
+struct packet *ip_reassembly_packet(struct ip_reassembly *mgr, const struct packet *pkt)
 {
     struct packet *pkt1;
     struct packet *pkt2;
@@ -896,10 +896,10 @@ struct packet *ip_reassemble_packet(struct ip_reassemble_manager *mgr, const str
 
     if (layer->type == LAYER_TYPE_IPV4)
     {
-        pkt1 = ipv4_reassemble_packet(mgr, pkt);
+        pkt1 = ipv4_reassembly_packet(mgr, pkt);
         if (pkt1 && pkt1->frag_layer)
         {
-            pkt2 = ip_reassemble_packet(mgr, pkt1);
+            pkt2 = ip_reassembly_packet(mgr, pkt1);
             packet_free(pkt1);
             return pkt2;
         }
@@ -908,10 +908,10 @@ struct packet *ip_reassemble_packet(struct ip_reassemble_manager *mgr, const str
     }
     else if (layer->type == LAYER_TYPE_IPV6)
     {
-        pkt1 = ipv6_reassemble_packet(mgr, pkt);
+        pkt1 = ipv6_reassembly_packet(mgr, pkt);
         if (pkt1 && pkt1->frag_layer)
         {
-            pkt2 = ip_reassemble_packet(mgr, pkt1);
+            pkt2 = ip_reassembly_packet(mgr, pkt1);
             packet_free(pkt1);
             return pkt2;
         }
@@ -924,7 +924,7 @@ struct packet *ip_reassemble_packet(struct ip_reassemble_manager *mgr, const str
     }
 }
 
-struct packet *ipv4_reassemble_packet(struct ip_reassemble_manager *mgr, const struct packet *pkt)
+struct packet *ipv4_reassembly_packet(struct ip_reassembly *mgr, const struct packet *pkt)
 {
     const struct layer_record *layer = pkt->frag_layer;
     const struct ip *hdr = (const struct ip *)layer->hdr_ptr;
@@ -943,7 +943,7 @@ struct packet *ipv4_reassemble_packet(struct ip_reassemble_manager *mgr, const s
     key.ip_id = ipv4_hdr_get_ipid(hdr);
     key.proto = ipv4_hdr_get_proto(hdr);
 
-    struct ip_flow *flow = ip_reassemble_manager_update_flow(mgr, &key);
+    struct ip_flow *flow = ip_reassembly_update_flow(mgr, &key);
     if (flow == NULL)
     {
         return NULL;
@@ -954,7 +954,7 @@ struct packet *ipv4_reassemble_packet(struct ip_reassemble_manager *mgr, const s
     uint16_t frag_offset = ipv4_hdr_get_frag_offset(hdr);
     if (ip_flow_update(mgr, flow, pkt, frag_data, frag_len, frag_offset, more_frags) != 0)
     {
-        ip_reassemble_manager_del_flow(mgr, flow);
+        ip_reassembly_del_flow(mgr, flow);
         ip_flow_free(flow);
         return NULL;
     }
@@ -965,7 +965,7 @@ struct packet *ipv4_reassemble_packet(struct ip_reassemble_manager *mgr, const s
     }
 
     struct packet *new_pkt = ip_frag_reassemble(mgr, flow);
-    ip_reassemble_manager_del_flow(mgr, flow);
+    ip_reassembly_del_flow(mgr, flow);
     ip_flow_free(flow);
 
     return new_pkt;
@@ -1010,7 +1010,7 @@ struct packet *ipv4_reassemble_packet(struct ip_reassemble_manager *mgr, const s
  * +-----------------+-----------------+--------+--------+-//-+--------+
  */
 
-struct packet *ipv6_reassemble_packet(struct ip_reassemble_manager *mgr, const struct packet *pkt)
+struct packet *ipv6_reassembly_packet(struct ip_reassembly *mgr, const struct packet *pkt)
 {
     const struct layer_record *layer = pkt->frag_layer;
     const struct ip6_hdr *hdr = (const struct ip6_hdr *)layer->hdr_ptr;
@@ -1035,7 +1035,7 @@ struct packet *ipv6_reassemble_packet(struct ip_reassemble_manager *mgr, const s
     key.ip_id = ipv6_frag_get_ident(frag_hdr);
     key.proto = 0; // only first fragment has the upper layer protocol
 
-    struct ip_flow *flow = ip_reassemble_manager_update_flow(mgr, &key);
+    struct ip_flow *flow = ip_reassembly_update_flow(mgr, &key);
     if (flow == NULL)
     {
         return NULL;
@@ -1045,7 +1045,7 @@ struct packet *ipv6_reassemble_packet(struct ip_reassemble_manager *mgr, const s
     uint16_t frag_offset = ipv6_frag_get_offset(frag_hdr);
     if (ip_flow_update(mgr, flow, pkt, frag_data, frag_len, frag_offset, more_frags) != 0)
     {
-        ip_reassemble_manager_del_flow(mgr, flow);
+        ip_reassembly_del_flow(mgr, flow);
         ip_flow_free(flow);
         return NULL;
     }
@@ -1056,7 +1056,7 @@ struct packet *ipv6_reassemble_packet(struct ip_reassemble_manager *mgr, const s
     }
 
     struct packet *new_pkt = ip_frag_reassemble(mgr, flow);
-    ip_reassemble_manager_del_flow(mgr, flow);
+    ip_reassembly_del_flow(mgr, flow);
     ip_flow_free(flow);
 
     return new_pkt;

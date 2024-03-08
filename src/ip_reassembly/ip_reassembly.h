@@ -9,10 +9,10 @@ extern "C"
 #include "packet.h"
 #include "log.h"
 
-#define IP_REASSEMBLE_DEBUG(format, ...) LOG_DEBUG("ip_reassemble", format, ##__VA_ARGS__)
-#define IP_REASSEMBLE_ERROR(format, ...) LOG_ERROR("ip_reassemble", format, ##__VA_ARGS__)
+#define IP_REASSEMBLE_DEBUG(format, ...) LOG_DEBUG("ip_reassembly", format, ##__VA_ARGS__)
+#define IP_REASSEMBLE_ERROR(format, ...) LOG_ERROR("ip_reassembly", format, ##__VA_ARGS__)
 
-struct ip_reassemble_config
+struct ip_reassembly_config
 {
     bool enable;
 
@@ -21,7 +21,7 @@ struct ip_reassemble_config
     uint32_t bucket_num;
 };
 
-struct ip_reassemble_stat
+struct ip_reassembly_stat
 {
     // IPv4 flow stat
     uint64_t ip4_flow_find;
@@ -50,19 +50,19 @@ struct ip_reassemble_stat
     uint64_t ip6_flow_bypass_dup_last_frag;
 };
 
-struct ip_reassemble_manager *ip_reassemble_manager_create(const struct ip_reassemble_config *config);
-void ip_reassemble_manager_destory(struct ip_reassemble_manager *mgr);
-void ip_reassemble_manager_expire(struct ip_reassemble_manager *mgr);
-void ip_reassemble_manager_print_stat(struct ip_reassemble_manager *mgr);
-struct ip_reassemble_stat *ip_reassemble_manager_get_stat(struct ip_reassemble_manager *mgr);
+struct ip_reassembly *ip_reassembly_create(const struct ip_reassembly_config *config);
+void ip_reassembly_destory(struct ip_reassembly *mgr);
+void ip_reassembly_expire(struct ip_reassembly *mgr);
+void ip_reassembly_print_stat(struct ip_reassembly *mgr);
+struct ip_reassembly_stat *ip_reassembly_get_stat(struct ip_reassembly *mgr);
 
 /*
  * Returns the reassembled packet, or NULL if the packet is not reassembled
  * The returned packet should be freed by calling the packet_free() function
  */
-struct packet *ip_reassemble_packet(struct ip_reassemble_manager *mgr, const struct packet *pkt);
-struct packet *ipv4_reassemble_packet(struct ip_reassemble_manager *mgr, const struct packet *pkt);
-struct packet *ipv6_reassemble_packet(struct ip_reassemble_manager *mgr, const struct packet *pkt);
+struct packet *ip_reassembly_packet(struct ip_reassembly *mgr, const struct packet *pkt);
+struct packet *ipv4_reassembly_packet(struct ip_reassembly *mgr, const struct packet *pkt);
+struct packet *ipv6_reassembly_packet(struct ip_reassembly *mgr, const struct packet *pkt);
 
 #ifdef __cpluscplus
 }
