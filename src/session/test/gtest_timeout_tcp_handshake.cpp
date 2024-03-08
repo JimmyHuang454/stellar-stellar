@@ -9,7 +9,7 @@ TEST(TIMEOUT, TCP_TIMEOUT_HANDSHAKE)
 
     timestamp_update();
 
-    mgr = session_manager_create(&config);
+    mgr = session_manager_new(&config);
     EXPECT_TRUE(mgr != NULL);
 
     // SYNACK Packet
@@ -26,7 +26,7 @@ TEST(TIMEOUT, TCP_TIMEOUT_HANDSHAKE)
 
     __session_manager_check_counter(mgr, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 
-    session_manager_destroy(mgr);
+    session_manager_free(mgr);
 }
 #endif
 

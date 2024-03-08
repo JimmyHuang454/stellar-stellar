@@ -50,8 +50,8 @@ struct ip_reassembly_stat
     uint64_t ip6_flow_bypass_dup_last_frag;
 };
 
-struct ip_reassembly *ip_reassembly_create(const struct ip_reassembly_config *config);
-void ip_reassembly_destory(struct ip_reassembly *mgr);
+struct ip_reassembly *ip_reassembly_new(const struct ip_reassembly_config *config);
+void ip_reassembly_free(struct ip_reassembly *mgr);
 void ip_reassembly_expire(struct ip_reassembly *mgr);
 void ip_reassembly_print_stat(struct ip_reassembly *mgr);
 struct ip_reassembly_stat *ip_reassembly_get_stat(struct ip_reassembly *mgr);

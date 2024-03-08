@@ -618,7 +618,7 @@ TEST(IPV6_REASSEMBLE, NORMAL)
 
     timestamp_update();
 
-    mgr = ip_reassembly_create(&config);
+    mgr = ip_reassembly_new(&config);
     EXPECT_TRUE(mgr != NULL);
     // ip_reassembly_print_stat(mgr);
     check_stat(ip_reassembly_get_stat(mgr),
@@ -709,7 +709,7 @@ TEST(IPV6_REASSEMBLE, NORMAL)
     // free packet
     packet_free(new_pkt);
 
-    ip_reassembly_destory(mgr);
+    ip_reassembly_free(mgr);
 }
 #endif
 
@@ -728,7 +728,7 @@ TEST(IPV6_REASSEMBLE, EXPIRE)
 
     timestamp_update();
 
-    mgr = ip_reassembly_create(&config);
+    mgr = ip_reassembly_new(&config);
     EXPECT_TRUE(mgr != NULL);
     // ip_reassembly_print_stat(mgr);
     check_stat(ip_reassembly_get_stat(mgr),
@@ -766,7 +766,7 @@ TEST(IPV6_REASSEMBLE, EXPIRE)
     // free packet
     packet_free(new_pkt);
 
-    ip_reassembly_destory(mgr);
+    ip_reassembly_free(mgr);
 }
 #endif
 
@@ -786,7 +786,7 @@ TEST(IPV6_REASSEMBLE, DUP_FIRST_FRAG)
 
     timestamp_update();
 
-    mgr = ip_reassembly_create(&config);
+    mgr = ip_reassembly_new(&config);
     EXPECT_TRUE(mgr != NULL);
     // ip_reassembly_print_stat(mgr);
     check_stat(ip_reassembly_get_stat(mgr),
@@ -888,7 +888,7 @@ TEST(IPV6_REASSEMBLE, DUP_FIRST_FRAG)
     // free packet
     packet_free(new_pkt);
 
-    ip_reassembly_destory(mgr);
+    ip_reassembly_free(mgr);
 }
 #endif
 
@@ -908,7 +908,7 @@ TEST(IPV6_REASSEMBLE, DUP_LAST_FRAG)
 
     timestamp_update();
 
-    mgr = ip_reassembly_create(&config);
+    mgr = ip_reassembly_new(&config);
     EXPECT_TRUE(mgr != NULL);
     // ip_reassembly_print_stat(mgr);
     check_stat(ip_reassembly_get_stat(mgr),
@@ -1010,7 +1010,7 @@ TEST(IPV6_REASSEMBLE, DUP_LAST_FRAG)
     // free packet
     packet_free(new_pkt);
 
-    ip_reassembly_destory(mgr);
+    ip_reassembly_free(mgr);
 }
 #endif
 
@@ -1030,7 +1030,7 @@ TEST(IPV6_REASSEMBLE, FULL)
 
     timestamp_update();
 
-    mgr = ip_reassembly_create(&config);
+    mgr = ip_reassembly_new(&config);
     EXPECT_TRUE(mgr != NULL);
     // ip_reassembly_print_stat(mgr);
     check_stat(ip_reassembly_get_stat(mgr),
@@ -1082,7 +1082,7 @@ TEST(IPV6_REASSEMBLE, FULL)
     // free packet
     packet_free(new_pkt);
 
-    ip_reassembly_destory(mgr);
+    ip_reassembly_free(mgr);
 }
 #endif
 
@@ -1101,7 +1101,7 @@ TEST(IPV6_REASSEMBLE, OVERLAP)
 
     timestamp_update();
 
-    mgr = ip_reassembly_create(&config);
+    mgr = ip_reassembly_new(&config);
     EXPECT_TRUE(mgr != NULL);
     // ip_reassembly_print_stat(mgr);
     check_stat(ip_reassembly_get_stat(mgr),
@@ -1160,7 +1160,7 @@ TEST(IPV6_REASSEMBLE, OVERLAP)
     // free packet
     packet_free(new_pkt);
 
-    ip_reassembly_destory(mgr);
+    ip_reassembly_free(mgr);
 }
 #endif
 

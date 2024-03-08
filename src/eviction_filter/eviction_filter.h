@@ -10,8 +10,8 @@ extern "C"
 
 #include "packet.h"
 
-struct eviction_filter *eviction_filter_create(uint8_t enable, unsigned int capacity, double error_rate, int timeout_s);
-void eviction_filter_destroy(struct eviction_filter *filter);
+struct eviction_filter *eviction_filter_new(uint8_t enable, unsigned int capacity, double error_rate, int timeout_s);
+void eviction_filter_free(struct eviction_filter *filter);
 
 // return 1: found
 // reutrn 0: no found

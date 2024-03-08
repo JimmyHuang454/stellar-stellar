@@ -6,7 +6,7 @@ struct session_timer
     struct timeouts *timeouts;
 };
 
-struct session_timer *session_timer_create()
+struct session_timer *session_timer_new()
 {
     timeout_error_t err;
     struct session_timer *timer = (struct session_timer *)calloc(1, sizeof(struct session_timer));
@@ -24,11 +24,11 @@ struct session_timer *session_timer_create()
     return timer;
 
 error:
-    session_timer_destroy(timer);
+    session_timer_free(timer);
     return NULL;
 }
 
-void session_timer_destroy(struct session_timer *timer)
+void session_timer_free(struct session_timer *timer)
 {
     if (timer)
     {

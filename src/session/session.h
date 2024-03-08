@@ -115,9 +115,9 @@ uint64_t session_get_c2s_packets(const struct session *sess);
 uint64_t session_get_s2c_packets(const struct session *sess);
 
 // session timestamp
-void session_set_create_time(struct session *sess, uint64_t timestamp);
+void session_set_new_time(struct session *sess, uint64_t timestamp);
 void session_set_last_time(struct session *sess, uint64_t timestamp);
-uint64_t session_get_create_time(const struct session *sess);
+uint64_t session_get_new_time(const struct session *sess);
 uint64_t session_get_last_time(const struct session *sess);
 
 // session tcp state

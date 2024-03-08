@@ -71,7 +71,7 @@ static inline int packet_get_dupkt_filter_key(const struct packet *packet, struc
  * Public API
  ******************************************************************************/
 
-struct dupkt_filter *dupkt_filter_create(uint8_t enable, unsigned int capacity, double error_rate, int timeout_s)
+struct dupkt_filter *dupkt_filter_new(uint8_t enable, unsigned int capacity, double error_rate, int timeout_s)
 {
     struct dupkt_filter *filter = (struct dupkt_filter *)calloc(1, sizeof(struct dupkt_filter));
     if (filter == NULL)
@@ -89,7 +89,7 @@ struct dupkt_filter *dupkt_filter_create(uint8_t enable, unsigned int capacity, 
         return filter;
     }
 
-    filter->handle = expiry_dablooms_init(filter->capacity, filter->error_rate, timestamp_get_sec(), filter->timeout_s);
+    filter->handle = expiry_dablooms_new(filter->capacity, filter->error_rate, timestamp_get_sec(), filter->timeout_s);
     if (filter->handle == NULL)
     {
         free(filter);
@@ -99,13 +99,13 @@ struct dupkt_filter *dupkt_filter_create(uint8_t enable, unsigned int capacity, 
     return filter;
 }
 
-void dupkt_filter_destroy(struct dupkt_filter *filter)
+void dupkt_filter_free(struct dupkt_filter *filter)
 {
     if (filter)
     {
         if (filter->handle)
         {
-            expiry_dablooms_destroy(filter->handle);
+            expiry_dablooms_free(filter->handle);
             filter->handle = NULL;
         }
         free(filter);

@@ -563,7 +563,7 @@ char *expiry_dablooms_errno_trans(enum expiry_dablooms_errno _errno)
     }
 }
 
-void expiry_dablooms_destroy(struct expiry_dablooms_handle *handle)
+void expiry_dablooms_free(struct expiry_dablooms_handle *handle)
 {
     if (handle != NULL)
     {
@@ -579,7 +579,7 @@ void expiry_dablooms_destroy(struct expiry_dablooms_handle *handle)
     }
 }
 
-struct expiry_dablooms_handle *expiry_dablooms_init(unsigned int capacity, double error_rate, time_t cur_time, int expiry_time)
+struct expiry_dablooms_handle *expiry_dablooms_new(unsigned int capacity, double error_rate, time_t cur_time, int expiry_time)
 {
     struct expiry_dablooms_handle *handle = ALLOC(struct expiry_dablooms_handle, 1);
     scaling_bloom_t *cur_bloom = new_scaling_bloom(capacity, error_rate);
@@ -597,7 +597,7 @@ struct expiry_dablooms_handle *expiry_dablooms_init(unsigned int capacity, doubl
     return handle;
 
 error_out:
-    expiry_dablooms_destroy(handle);
+    expiry_dablooms_free(handle);
     return NULL;
 }
 

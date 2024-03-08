@@ -87,7 +87,7 @@ static inline int packet_get_eviction_filter_key(const struct packet *packet, st
  * Public API
  ******************************************************************************/
 
-struct eviction_filter *eviction_filter_create(uint8_t enable, unsigned int capacity, double error_rate, int timeout_s)
+struct eviction_filter *eviction_filter_new(uint8_t enable, unsigned int capacity, double error_rate, int timeout_s)
 {
     struct eviction_filter *filter = (struct eviction_filter *)calloc(1, sizeof(struct eviction_filter));
     if (filter == NULL)
@@ -105,7 +105,7 @@ struct eviction_filter *eviction_filter_create(uint8_t enable, unsigned int capa
         return filter;
     }
 
-    filter->handle = expiry_dablooms_init(filter->capacity, filter->error_rate, timestamp_get_sec(), filter->timeout_s);
+    filter->handle = expiry_dablooms_new(filter->capacity, filter->error_rate, timestamp_get_sec(), filter->timeout_s);
     if (filter->handle == NULL)
     {
         free(filter);
@@ -115,13 +115,13 @@ struct eviction_filter *eviction_filter_create(uint8_t enable, unsigned int capa
     return filter;
 }
 
-void eviction_filter_destroy(struct eviction_filter *filter)
+void eviction_filter_free(struct eviction_filter *filter)
 {
     if (filter)
     {
         if (filter->handle)
         {
-            expiry_dablooms_destroy(filter->handle);
+            expiry_dablooms_free(filter->handle);
             filter->handle = NULL;
         }
         free(filter);

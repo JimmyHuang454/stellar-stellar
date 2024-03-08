@@ -53,8 +53,8 @@ struct packet_io_config
 };
 
 struct packet_io;
-struct packet_io *packet_io_create(struct packet_io_config *config);
-void packet_io_destroy(struct packet_io *handle);
+struct packet_io *packet_io_new(struct packet_io_config *config);
+void packet_io_free(struct packet_io *handle);
 struct packet_io_stat *packet_io_get_stat(struct packet_io *handle);
 void packet_io_print_stat(struct packet_io *handle);
 

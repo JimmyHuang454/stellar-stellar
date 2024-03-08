@@ -8,7 +8,7 @@ struct session_queue
     int count;
 };
 
-struct session_queue *session_queue_create()
+struct session_queue *session_queue_new()
 {
     struct session_queue *queue = (struct session_queue *)calloc(1, sizeof(struct session_queue));
     if (queue == NULL)
@@ -18,7 +18,7 @@ struct session_queue *session_queue_create()
     return queue;
 }
 
-void session_queue_destroy(struct session_queue *queue)
+void session_queue_free(struct session_queue *queue)
 {
     if (queue)
     {

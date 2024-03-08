@@ -9,7 +9,7 @@ TEST(TIMEOUT, UDP_TIMEOUT_DATA1)
 
     timestamp_update();
 
-    mgr = session_manager_create(&config);
+    mgr = session_manager_new(&config);
     EXPECT_TRUE(mgr != NULL);
 
     // C2S REQ Packet
@@ -26,7 +26,7 @@ TEST(TIMEOUT, UDP_TIMEOUT_DATA1)
     EXPECT_TRUE(session_manager_get_expired_session(mgr) == NULL);
     __session_manager_check_counter(mgr, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 
-    session_manager_destroy(mgr);
+    session_manager_free(mgr);
 }
 #endif
 
@@ -39,7 +39,7 @@ TEST(TIMEOUT, UDP_TIMEOUT_DATA2)
 
     timestamp_update();
 
-    mgr = session_manager_create(&config);
+    mgr = session_manager_new(&config);
     EXPECT_TRUE(mgr != NULL);
 
     // C2S REQ Packet
@@ -63,7 +63,7 @@ TEST(TIMEOUT, UDP_TIMEOUT_DATA2)
     EXPECT_TRUE(session_manager_get_expired_session(mgr) == NULL);
     __session_manager_check_counter(mgr, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 
-    session_manager_destroy(mgr);
+    session_manager_free(mgr);
 }
 #endif
 

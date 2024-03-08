@@ -67,9 +67,9 @@ TEST(SESSION_TABLE, OP_SESSION)
     tuple6_reverse(&tuple_3, &reversed_tuple_3);
 
     // Create
-    sess_pool = session_pool_create(3);
+    sess_pool = session_pool_new(3);
     EXPECT_TRUE(sess_pool != NULL);
-    sess_table = session_table_create();
+    sess_table = session_table_new();
     EXPECT_TRUE(sess_table != NULL);
     session_table_set_freecb(sess_table, session_free_callback, sess_pool);
 
@@ -122,8 +122,8 @@ TEST(SESSION_TABLE, OP_SESSION)
     EXPECT_TRUE(session_table_find_session(sess_table, &reversed_tuple_3) == NULL);
 
     // Destroy
-    session_table_destroy(sess_table);
-    session_pool_destroy(sess_pool);
+    session_table_free(sess_table);
+    session_pool_free(sess_pool);
 }
 
 TEST(SESSION_TABLE, FIND_OLDEST_NEWEST)
@@ -139,9 +139,9 @@ TEST(SESSION_TABLE, FIND_OLDEST_NEWEST)
     SESSION_KEY_IPV6_TCP(tuple_3);
 
     // Create
-    sess_pool = session_pool_create(3);
+    sess_pool = session_pool_new(3);
     EXPECT_TRUE(sess_pool != NULL);
-    sess_table = session_table_create();
+    sess_table = session_table_new();
     EXPECT_TRUE(sess_table != NULL);
     session_table_set_freecb(sess_table, session_free_callback, sess_pool);
 
@@ -189,8 +189,8 @@ TEST(SESSION_TABLE, FIND_OLDEST_NEWEST)
     EXPECT_TRUE(session_table_find_least_recently_used_session(sess_table) == NULL);
 
     // Destroy
-    session_table_destroy(sess_table);
-    session_pool_destroy(sess_pool);
+    session_table_free(sess_table);
+    session_pool_free(sess_pool);
 }
 
 int main(int argc, char **argv)

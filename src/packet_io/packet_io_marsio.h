@@ -18,8 +18,8 @@ struct packet_io_marsio_confg
 
 struct packet_io_marsio;
 
-struct packet_io_marsio *packet_io_marsio_create(struct packet_io_marsio_confg *config);
-void packet_io_marsio_destory(struct packet_io_marsio *handle);
+struct packet_io_marsio *packet_io_marsio_new(struct packet_io_marsio_confg *config);
+void packet_io_marsio_free(struct packet_io_marsio *handle);
 struct packet_io_stat *packet_io_marsio_stat(struct packet_io_marsio *handle);
 
 int packet_io_marsio_init(struct packet_io_marsio *handle, uint16_t thread_id);

@@ -41,7 +41,7 @@ struct packet_idetify idetify = {
 
 TEST(DABLOOMS, TEST)
 {
-    struct expiry_dablooms_handle *handle = expiry_dablooms_init(config.capacity, config.error_rate, time(NULL), config.expiry_time);
+    struct expiry_dablooms_handle *handle = expiry_dablooms_new(config.capacity, config.error_rate, time(NULL), config.expiry_time);
     EXPECT_TRUE(handle != nullptr);
 
     EXPECT_TRUE(expiry_dablooms_search(handle, (const char *)&idetify, sizeof(idetify), time(NULL)) != 1); // no exist
@@ -61,7 +61,7 @@ TEST(DABLOOMS, TEST)
         printf("sleep[%02d] 1s\n", i);
     }
 
-    expiry_dablooms_destroy(handle);
+    expiry_dablooms_free(handle);
 }
 
 int main(int argc, char **argv)

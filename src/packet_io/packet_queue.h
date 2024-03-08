@@ -10,8 +10,8 @@ extern "C"
 
 struct packet_queue;
 
-struct packet_queue *packet_queue_create(uint32_t size);
-void packet_queue_destory(struct packet_queue *queue);
+struct packet_queue *packet_queue_new(uint32_t size);
+void packet_queue_free(struct packet_queue *queue);
 
 int packet_queue_is_full(struct packet_queue *queue);
 int packet_queue_is_empty(struct packet_queue *queue);

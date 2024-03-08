@@ -9,7 +9,7 @@ TEST(UDP_EVICTION_FILTER_ENABLE, HIT_FILTER_THEN_EVICT_SESS)
 
     timestamp_update();
 
-    mgr = session_manager_create(&config);
+    mgr = session_manager_new(&config);
     EXPECT_TRUE(mgr != NULL);
 
     // C2S REQ Packet
@@ -33,7 +33,7 @@ TEST(UDP_EVICTION_FILTER_ENABLE, HIT_FILTER_THEN_EVICT_SESS)
     EXPECT_TRUE(sess == NULL);
     __session_dispatch(sess);
 
-    session_manager_destroy(mgr);
+    session_manager_free(mgr);
 }
 #endif
 
@@ -49,7 +49,7 @@ TEST(UDP_EVICTION_FILTER_ENABLE, MISS_FILTER_THEN_NEW_SESS)
 
     timestamp_update();
 
-    mgr = session_manager_create(&_config);
+    mgr = session_manager_new(&_config);
     EXPECT_TRUE(mgr != NULL);
 
     // C2S REQ Packet
@@ -81,7 +81,7 @@ TEST(UDP_EVICTION_FILTER_ENABLE, MISS_FILTER_THEN_NEW_SESS)
     __session_manager_wait(mgr, CLOSING_BY_TIMEOUT);
     __session_manager_check_counter(mgr, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 
-    session_manager_destroy(mgr);
+    session_manager_free(mgr);
 }
 #endif
 
@@ -97,7 +97,7 @@ TEST(UDP_EVICTION_FILTER_DISABLE, MISS_FILTER_THEN_NEW_SESS)
 
     timestamp_update();
 
-    mgr = session_manager_create(&_config);
+    mgr = session_manager_new(&_config);
     EXPECT_TRUE(mgr != NULL);
 
     // C2S REQ Packet
@@ -125,7 +125,7 @@ TEST(UDP_EVICTION_FILTER_DISABLE, MISS_FILTER_THEN_NEW_SESS)
     __session_manager_wait(mgr, CLOSING_BY_TIMEOUT);
     __session_manager_check_counter(mgr, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 
-    session_manager_destroy(mgr);
+    session_manager_free(mgr);
 }
 #endif
 

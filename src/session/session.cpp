@@ -139,7 +139,7 @@ uint64_t session_get_s2c_packets(const struct session *sess)
 }
 
 // session timestamp
-void session_set_create_time(struct session *sess, uint64_t timestamp)
+void session_set_new_time(struct session *sess, uint64_t timestamp)
 {
     sess->create_time = timestamp;
 }
@@ -149,7 +149,7 @@ void session_set_last_time(struct session *sess, uint64_t timestamp)
     sess->last_time = timestamp;
 }
 
-uint64_t session_get_create_time(const struct session *sess)
+uint64_t session_get_new_time(const struct session *sess)
 {
     return sess->create_time;
 }
@@ -563,7 +563,7 @@ void session_dump(struct session *sess)
     printf("session c2s bytes          : %" PRIu64 "\n", session_get_c2s_bytes(sess));
     printf("session s2c packets        : %" PRIu64 "\n", session_get_s2c_packets(sess));
     printf("session s2c bytes          : %" PRIu64 "\n", session_get_s2c_bytes(sess));
-    printf("session create time        : %" PRIu64 "\n", session_get_create_time(sess));
+    printf("session create time        : %" PRIu64 "\n", session_get_new_time(sess));
     printf("session last time          : %" PRIu64 "\n", session_get_last_time(sess));
     if (session_get_type(sess) == SESSION_TYPE_TCP)
     {

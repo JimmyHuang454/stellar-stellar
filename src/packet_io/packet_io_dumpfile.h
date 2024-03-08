@@ -16,8 +16,8 @@ struct packet_io_dumpfile_confg
 
 struct packet_io_dumpfile;
 
-struct packet_io_dumpfile *packet_io_dumpfile_create(struct packet_io_dumpfile_confg *config);
-void packet_io_dumpfile_destory(struct packet_io_dumpfile *handle);
+struct packet_io_dumpfile *packet_io_dumpfile_new(struct packet_io_dumpfile_confg *config);
+void packet_io_dumpfile_free(struct packet_io_dumpfile *handle);
 struct packet_io_stat *packet_io_dumpfile_stat(struct packet_io_dumpfile *handle);
 
 int packet_io_dumpfile_init(struct packet_io_dumpfile *handle, uint16_t thread_id);

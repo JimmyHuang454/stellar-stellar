@@ -9,8 +9,8 @@ extern "C"
 #include "session.h"
 
 struct session_pool;
-struct session_pool *session_pool_create(uint64_t count);
-void session_pool_destroy(struct session_pool *pool);
+struct session_pool *session_pool_new(uint64_t count);
+void session_pool_free(struct session_pool *pool);
 
 struct session *session_pool_alloc(struct session_pool *pool);
 void session_pool_free(struct session_pool *pool, struct session *sess);

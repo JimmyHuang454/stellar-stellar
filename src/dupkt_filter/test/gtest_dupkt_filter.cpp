@@ -85,7 +85,7 @@ TEST(DUPKT_FILTER, TEST)
     struct packet pkt;
     packet_parse(&pkt, (const char *)data, sizeof(data));
 
-    struct dupkt_filter *filter = dupkt_filter_create(config.enable, config.capacity, config.error_rate, config.timeout_s);
+    struct dupkt_filter *filter = dupkt_filter_new(config.enable, config.capacity, config.error_rate, config.timeout_s);
     EXPECT_TRUE(filter != nullptr);
 
     EXPECT_TRUE(dupkt_filter_lookup(filter, &pkt) == 0); // no found
@@ -107,7 +107,7 @@ TEST(DUPKT_FILTER, TEST)
         printf("sleep[%02d] 1s\n", i);
     }
 
-    dupkt_filter_destroy(filter);
+    dupkt_filter_free(filter);
 }
 
 int main(int argc, char **argv)

@@ -10,7 +10,7 @@ TEST(SESSION_POOL, POP_PUSH)
     struct session *sess4 = NULL;
     struct session_pool *sess_pool = NULL;
 
-    sess_pool = session_pool_create(3);
+    sess_pool = session_pool_new(3);
     EXPECT_TRUE(sess_pool != NULL);
     EXPECT_TRUE(session_pool_get_count(sess_pool) == 3);
 
@@ -52,7 +52,7 @@ TEST(SESSION_POOL, POP_PUSH)
     session_pool_free(sess_pool, sess3);
     EXPECT_TRUE(session_pool_get_count(sess_pool) == 3);
 
-    session_pool_destroy(sess_pool);
+    session_pool_free(sess_pool);
 }
 
 int main(int argc, char **argv)

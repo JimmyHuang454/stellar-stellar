@@ -9,7 +9,7 @@ TEST(SESSION_QUEUE, POP_PUSH)
     struct session sess2;
     struct session_queue *queue = NULL;
 
-    queue = session_queue_create();
+    queue = session_queue_new();
     EXPECT_TRUE(queue != NULL);
 
     EXPECT_TRUE(session_queue_pop(queue) == NULL);
@@ -19,7 +19,7 @@ TEST(SESSION_QUEUE, POP_PUSH)
     EXPECT_TRUE(session_queue_pop(queue) == &sess2);
     EXPECT_TRUE(session_queue_pop(queue) == NULL);
 
-    session_queue_destroy(queue);
+    session_queue_free(queue);
 }
 
 int main(int argc, char **argv)

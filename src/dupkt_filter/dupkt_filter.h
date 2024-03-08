@@ -10,8 +10,8 @@ extern "C"
 
 #include "packet.h"
 
-struct dupkt_filter *dupkt_filter_create(uint8_t enable, unsigned int capacity, double error_rate, int timeout_s);
-void dupkt_filter_destroy(struct dupkt_filter *filter);
+struct dupkt_filter *dupkt_filter_new(uint8_t enable, unsigned int capacity, double error_rate, int timeout_s);
+void dupkt_filter_free(struct dupkt_filter *filter);
 
 // return 1: found
 // reutrn 0: no found

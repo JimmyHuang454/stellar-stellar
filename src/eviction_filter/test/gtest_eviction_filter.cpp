@@ -136,7 +136,7 @@ TEST(EVICTION_FILTER, TEST)
     packet_parse(&c2s_pkt, (const char *)udp_pkt1_dns_req, sizeof(udp_pkt1_dns_req));
     packet_parse(&s2c_pkt, (const char *)udp_pkt2_dns_resp, sizeof(udp_pkt2_dns_resp));
 
-    struct eviction_filter *filter = eviction_filter_create(config.enable, config.capacity, config.error_rate, config.timeout_s);
+    struct eviction_filter *filter = eviction_filter_new(config.enable, config.capacity, config.error_rate, config.timeout_s);
     EXPECT_TRUE(filter != nullptr);
 
     EXPECT_TRUE(eviction_filter_lookup(filter, &c2s_pkt) == 0); // no found
@@ -161,7 +161,7 @@ TEST(EVICTION_FILTER, TEST)
         printf("sleep[%02d] 1s\n", i);
     }
 
-    eviction_filter_destroy(filter);
+    eviction_filter_free(filter);
 }
 
 int main(int argc, char **argv)

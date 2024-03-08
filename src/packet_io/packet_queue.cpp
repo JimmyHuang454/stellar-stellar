@@ -14,7 +14,7 @@ struct packet_queue
     uint32_t tail;
 };
 
-struct packet_queue *packet_queue_create(uint32_t size)
+struct packet_queue *packet_queue_new(uint32_t size)
 {
     struct packet_queue *queue = (struct packet_queue *)calloc(1, sizeof(struct packet_queue));
     if (queue == NULL)
@@ -38,7 +38,7 @@ struct packet_queue *packet_queue_create(uint32_t size)
     return queue;
 }
 
-void packet_queue_destory(struct packet_queue *queue)
+void packet_queue_free(struct packet_queue *queue)
 {
     if (queue == NULL)
     {

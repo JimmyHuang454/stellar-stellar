@@ -11,7 +11,7 @@ static void session_expire(struct session *sess, void *arg)
 TEST(SESSION_TIMER, ADD_DEL)
 {
     struct session sess;
-    struct session_timer *timer = session_timer_create();
+    struct session_timer *timer = session_timer_new();
     EXPECT_TRUE(timer != NULL);
 
     session_init(&sess);
@@ -21,7 +21,7 @@ TEST(SESSION_TIMER, ADD_DEL)
     session_timer_add_session(timer, &sess);
     session_timer_del_session(timer, &sess);
 
-    session_timer_destroy(timer);
+    session_timer_free(timer);
 }
 
 TEST(SESSION_TIMER, EXPIRE)
@@ -30,7 +30,7 @@ TEST(SESSION_TIMER, EXPIRE)
     struct session sess1;
     struct session sess2;
     struct session sess3;
-    struct session_timer *timer = session_timer_create();
+    struct session_timer *timer = session_timer_new();
     EXPECT_TRUE(timer != NULL);
 
     session_init(&sess1);
@@ -60,7 +60,7 @@ TEST(SESSION_TIMER, EXPIRE)
         } while (sess);
     }
 
-    session_timer_destroy(timer);
+    session_timer_free(timer);
 }
 
 TEST(SESSION_TIMER, BEFORE_EXPIRE_DEL)
@@ -69,7 +69,7 @@ TEST(SESSION_TIMER, BEFORE_EXPIRE_DEL)
     struct session sess1;
     struct session sess2;
     struct session sess3;
-    struct session_timer *timer = session_timer_create();
+    struct session_timer *timer = session_timer_new();
     EXPECT_TRUE(timer != NULL);
 
     session_init(&sess1);
@@ -104,7 +104,7 @@ TEST(SESSION_TIMER, BEFORE_EXPIRE_DEL)
         } while (sess);
     }
 
-    session_timer_destroy(timer);
+    session_timer_free(timer);
 }
 
 TEST(SESSION_TIMER, BEFORE_EXPIRE_UPDATE)
@@ -113,7 +113,7 @@ TEST(SESSION_TIMER, BEFORE_EXPIRE_UPDATE)
     struct session sess1;
     struct session sess2;
     struct session sess3;
-    struct session_timer *timer = session_timer_create();
+    struct session_timer *timer = session_timer_new();
     EXPECT_TRUE(timer != NULL);
 
     session_init(&sess1);
@@ -150,14 +150,14 @@ TEST(SESSION_TIMER, BEFORE_EXPIRE_UPDATE)
         } while (sess);
     }
 
-    session_timer_destroy(timer);
+    session_timer_free(timer);
 }
 
 TEST(SESSION_TIMER, NEXT_EXPIRE_INTERVAL)
 {
     struct session sess1;
     struct session sess2;
-    struct session_timer *timer = session_timer_create();
+    struct session_timer *timer = session_timer_new();
     EXPECT_TRUE(timer != NULL);
 
     session_init(&sess1);
@@ -191,7 +191,7 @@ TEST(SESSION_TIMER, NEXT_EXPIRE_INTERVAL)
     EXPECT_TRUE(session_timer_expire_session(timer, 1010));
     EXPECT_TRUE(session_timer_next_expire_interval(timer) == UINT64_MAX);
 
-    session_timer_destroy(timer);
+    session_timer_free(timer);
 }
 
 int main(int argc, char **argv)

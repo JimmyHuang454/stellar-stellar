@@ -9,8 +9,8 @@ extern "C"
 #include "session.h"
 
 struct session_timer;
-struct session_timer *session_timer_create();
-void session_timer_destroy(struct session_timer *timer);
+struct session_timer *session_timer_new();
+void session_timer_free(struct session_timer *timer);
 void session_timer_add_session(struct session_timer *timer, struct session *sess);
 void session_timer_del_session(struct session_timer *timer, struct session *sess);
 /*
