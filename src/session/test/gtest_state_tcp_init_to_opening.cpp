@@ -33,7 +33,7 @@ TEST(TCP_INIT_TO_OPENING, BY_SYN)
     EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_OPENING);
     EXPECT_TRUE(session_get_type(sess) == SESSION_TYPE_TCP);
     EXPECT_TRUE(session_get_dup_traffic_flag(sess) == DUP_TRAFFIC_NO);
-    EXPECT_TRUE(session_get_closing_reasion(sess) == 0);
+    EXPECT_TRUE(session_get_closing_reason(sess) == 0);
     EXPECT_TRUE(session_get_c2s_bytes(sess) == 78);
     EXPECT_TRUE(session_get_s2c_bytes(sess) == 0);
     EXPECT_TRUE(session_get_c2s_packets(sess) == 1);
@@ -88,7 +88,7 @@ TEST(TCP_INIT_TO_OPENING, BY_SYNACK)
     EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_OPENING);
     EXPECT_TRUE(session_get_type(sess) == SESSION_TYPE_TCP);
     EXPECT_TRUE(session_get_dup_traffic_flag(sess) == DUP_TRAFFIC_NO);
-    EXPECT_TRUE(session_get_closing_reasion(sess) == 0);
+    EXPECT_TRUE(session_get_closing_reason(sess) == 0);
     EXPECT_TRUE(session_get_c2s_bytes(sess) == 0);
     EXPECT_TRUE(session_get_s2c_bytes(sess) == 74);
     EXPECT_TRUE(session_get_c2s_packets(sess) == 0);
@@ -143,7 +143,7 @@ TEST(TCP_INIT_TO_OPENING, BY_SYN_SYNACK)
     EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_OPENING);
     EXPECT_TRUE(session_get_type(sess) == SESSION_TYPE_TCP);
     EXPECT_TRUE(session_get_dup_traffic_flag(sess) == DUP_TRAFFIC_NO);
-    EXPECT_TRUE(session_get_closing_reasion(sess) == 0);
+    EXPECT_TRUE(session_get_closing_reason(sess) == 0);
     EXPECT_TRUE(session_get_c2s_bytes(sess) == 78);
     EXPECT_TRUE(session_get_s2c_bytes(sess) == 0);
     EXPECT_TRUE(session_get_c2s_packets(sess) == 1);
@@ -178,7 +178,7 @@ TEST(TCP_INIT_TO_OPENING, BY_SYN_SYNACK)
     EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_OPENING);
     EXPECT_TRUE(session_get_type(sess) == SESSION_TYPE_TCP);
     EXPECT_TRUE(session_get_dup_traffic_flag(sess) == DUP_TRAFFIC_NO);
-    EXPECT_TRUE(session_get_closing_reasion(sess) == 0);
+    EXPECT_TRUE(session_get_closing_reason(sess) == 0);
     EXPECT_TRUE(session_get_c2s_bytes(sess) == 78);
     EXPECT_TRUE(session_get_s2c_bytes(sess) == 74);
     EXPECT_TRUE(session_get_c2s_packets(sess) == 1);
@@ -233,7 +233,7 @@ TEST(TCP_INIT_TO_OPENING, BY_SYN_SYNACK_ACK)
     EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_OPENING);
     EXPECT_TRUE(session_get_type(sess) == SESSION_TYPE_TCP);
     EXPECT_TRUE(session_get_dup_traffic_flag(sess) == DUP_TRAFFIC_NO);
-    EXPECT_TRUE(session_get_closing_reasion(sess) == 0);
+    EXPECT_TRUE(session_get_closing_reason(sess) == 0);
     EXPECT_TRUE(session_get_c2s_bytes(sess) == 78);
     EXPECT_TRUE(session_get_s2c_bytes(sess) == 0);
     EXPECT_TRUE(session_get_c2s_packets(sess) == 1);
@@ -268,7 +268,7 @@ TEST(TCP_INIT_TO_OPENING, BY_SYN_SYNACK_ACK)
     EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_OPENING);
     EXPECT_TRUE(session_get_type(sess) == SESSION_TYPE_TCP);
     EXPECT_TRUE(session_get_dup_traffic_flag(sess) == DUP_TRAFFIC_NO);
-    EXPECT_TRUE(session_get_closing_reasion(sess) == 0);
+    EXPECT_TRUE(session_get_closing_reason(sess) == 0);
     EXPECT_TRUE(session_get_c2s_bytes(sess) == 78);
     EXPECT_TRUE(session_get_s2c_bytes(sess) == 74);
     EXPECT_TRUE(session_get_c2s_packets(sess) == 1);
@@ -303,7 +303,7 @@ TEST(TCP_INIT_TO_OPENING, BY_SYN_SYNACK_ACK)
     EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_OPENING);
     EXPECT_TRUE(session_get_type(sess) == SESSION_TYPE_TCP);
     EXPECT_TRUE(session_get_dup_traffic_flag(sess) == DUP_TRAFFIC_NO);
-    EXPECT_TRUE(session_get_closing_reasion(sess) == 0);
+    EXPECT_TRUE(session_get_closing_reason(sess) == 0);
     EXPECT_TRUE(session_get_c2s_bytes(sess) == 78 + 66);
     EXPECT_TRUE(session_get_s2c_bytes(sess) == 74);
     EXPECT_TRUE(session_get_c2s_packets(sess) == 1 + 1);
@@ -359,7 +359,7 @@ TEST(TCP_INIT_TO_OPENING, BY_SYN_RETRANSMISSION)
     EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_OPENING);
     EXPECT_TRUE(session_get_type(sess) == SESSION_TYPE_TCP);
     EXPECT_TRUE(session_get_dup_traffic_flag(sess) == DUP_TRAFFIC_NO);
-    EXPECT_TRUE(session_get_closing_reasion(sess) == 0);
+    EXPECT_TRUE(session_get_closing_reason(sess) == 0);
     EXPECT_TRUE(session_get_c2s_bytes(sess) == 78);
     EXPECT_TRUE(session_get_s2c_bytes(sess) == 0);
     EXPECT_TRUE(session_get_c2s_packets(sess) == 1);
@@ -400,7 +400,7 @@ TEST(TCP_INIT_TO_OPENING, BY_SYN_RETRANSMISSION)
     EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_OPENING);
     EXPECT_TRUE(session_get_type(sess) == SESSION_TYPE_TCP);
     EXPECT_TRUE(session_get_dup_traffic_flag(sess) == DUP_TRAFFIC_NO);
-    EXPECT_TRUE(session_get_closing_reasion(sess) == 0);
+    EXPECT_TRUE(session_get_closing_reason(sess) == 0);
     EXPECT_TRUE(session_get_c2s_bytes(sess) == 78 + 78);
     EXPECT_TRUE(session_get_s2c_bytes(sess) == 0);
     EXPECT_TRUE(session_get_c2s_packets(sess) == 1 + 1);
@@ -457,7 +457,7 @@ TEST(TCP_INIT_TO_OPENING, BY_SYNACK_RETRANSMISSION)
     EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_OPENING);
     EXPECT_TRUE(session_get_type(sess) == SESSION_TYPE_TCP);
     EXPECT_TRUE(session_get_dup_traffic_flag(sess) == DUP_TRAFFIC_NO);
-    EXPECT_TRUE(session_get_closing_reasion(sess) == 0);
+    EXPECT_TRUE(session_get_closing_reason(sess) == 0);
     EXPECT_TRUE(session_get_c2s_bytes(sess) == 0);
     EXPECT_TRUE(session_get_s2c_bytes(sess) == 74);
     EXPECT_TRUE(session_get_c2s_packets(sess) == 0);
@@ -498,7 +498,7 @@ TEST(TCP_INIT_TO_OPENING, BY_SYNACK_RETRANSMISSION)
     EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_OPENING);
     EXPECT_TRUE(session_get_type(sess) == SESSION_TYPE_TCP);
     EXPECT_TRUE(session_get_dup_traffic_flag(sess) == DUP_TRAFFIC_NO);
-    EXPECT_TRUE(session_get_closing_reasion(sess) == 0);
+    EXPECT_TRUE(session_get_closing_reason(sess) == 0);
     EXPECT_TRUE(session_get_c2s_bytes(sess) == 0);
     EXPECT_TRUE(session_get_s2c_bytes(sess) == 74 + 74);
     EXPECT_TRUE(session_get_c2s_packets(sess) == 0);
@@ -553,7 +553,7 @@ TEST(TCP_INIT_TO_OPENING, BY_C2S_ASMMETRIC)
     EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_OPENING);
     EXPECT_TRUE(session_get_type(sess) == SESSION_TYPE_TCP);
     EXPECT_TRUE(session_get_dup_traffic_flag(sess) == DUP_TRAFFIC_NO);
-    EXPECT_TRUE(session_get_closing_reasion(sess) == 0);
+    EXPECT_TRUE(session_get_closing_reason(sess) == 0);
     EXPECT_TRUE(session_get_c2s_bytes(sess) == 78);
     EXPECT_TRUE(session_get_s2c_bytes(sess) == 0);
     EXPECT_TRUE(session_get_c2s_packets(sess) == 1);
@@ -588,7 +588,7 @@ TEST(TCP_INIT_TO_OPENING, BY_C2S_ASMMETRIC)
     EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_OPENING);
     EXPECT_TRUE(session_get_type(sess) == SESSION_TYPE_TCP);
     EXPECT_TRUE(session_get_dup_traffic_flag(sess) == DUP_TRAFFIC_NO);
-    EXPECT_TRUE(session_get_closing_reasion(sess) == 0);
+    EXPECT_TRUE(session_get_closing_reason(sess) == 0);
     EXPECT_TRUE(session_get_c2s_bytes(sess) == 78 + 66);
     EXPECT_TRUE(session_get_s2c_bytes(sess) == 0);
     EXPECT_TRUE(session_get_c2s_packets(sess) == 1 + 1);
@@ -643,7 +643,7 @@ TEST(TCP_INIT_TO_OPENING, BY_S2C_ASMMETRIC)
     EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_OPENING);
     EXPECT_TRUE(session_get_type(sess) == SESSION_TYPE_TCP);
     EXPECT_TRUE(session_get_dup_traffic_flag(sess) == DUP_TRAFFIC_NO);
-    EXPECT_TRUE(session_get_closing_reasion(sess) == 0);
+    EXPECT_TRUE(session_get_closing_reason(sess) == 0);
     EXPECT_TRUE(session_get_c2s_bytes(sess) == 0);
     EXPECT_TRUE(session_get_s2c_bytes(sess) == 74);
     EXPECT_TRUE(session_get_c2s_packets(sess) == 0);
@@ -678,7 +678,7 @@ TEST(TCP_INIT_TO_OPENING, BY_S2C_ASMMETRIC)
     EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_OPENING);
     EXPECT_TRUE(session_get_type(sess) == SESSION_TYPE_TCP);
     EXPECT_TRUE(session_get_dup_traffic_flag(sess) == DUP_TRAFFIC_NO);
-    EXPECT_TRUE(session_get_closing_reasion(sess) == 0);
+    EXPECT_TRUE(session_get_closing_reason(sess) == 0);
     EXPECT_TRUE(session_get_c2s_bytes(sess) == 0);
     EXPECT_TRUE(session_get_s2c_bytes(sess) == 74 + 66);
     EXPECT_TRUE(session_get_c2s_packets(sess) == 0);

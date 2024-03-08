@@ -94,15 +94,15 @@ enum dup_traffic_flag session_get_dup_traffic_flag(const struct session *sess)
     return sess->dup_flag;
 }
 
-// closing reasion
-void session_set_closing_reasion(struct session *sess, enum closing_reasion reasion)
+// closing reason
+void session_set_closing_reason(struct session *sess, enum closing_reason reason)
 {
-    sess->closing_reasion = reasion;
+    sess->closing_reason = reason;
 }
 
-enum closing_reasion session_get_closing_reasion(const struct session *sess)
+enum closing_reason session_get_closing_reason(const struct session *sess)
 {
-    return sess->closing_reasion;
+    return sess->closing_reason;
 }
 
 // session metrics
@@ -470,9 +470,9 @@ static void udp_state_tostring(enum udp_state state, char *buffer, size_t buffer
     }
 }
 
-const char *session_closing_reasion_tostring(enum closing_reasion reasion)
+const char *session_closing_reason_tostring(enum closing_reason reason)
 {
-    switch (reasion)
+    switch (reason)
     {
     case CLOSING_BY_TIMEOUT:
         return "CLOSING BY TIMEOUT";
@@ -558,7 +558,7 @@ void session_dump(struct session *sess)
     printf("session state              : %s\n", session_state_tostring(session_get_state(sess)));
     printf("session type               : %s\n", session_type_tostring(session_get_type(sess)));
     printf("session dup traffic flag   : %s\n", dup_traffic_flag_tostring(session_get_dup_traffic_flag(sess)));
-    printf("session closing reasion    : %s\n", session_closing_reasion_tostring(session_get_closing_reasion(sess)));
+    printf("session closing reason     : %s\n", session_closing_reason_tostring(session_get_closing_reason(sess)));
     printf("session c2s packets        : %" PRIu64 "\n", session_get_c2s_packets(sess));
     printf("session c2s bytes          : %" PRIu64 "\n", session_get_c2s_bytes(sess));
     printf("session s2c packets        : %" PRIu64 "\n", session_get_s2c_packets(sess));

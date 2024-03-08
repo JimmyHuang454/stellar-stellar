@@ -65,7 +65,7 @@ __attribute__((unused)) static void __session_dispatch(struct session *sess)
     session_set_cur_dir(sess, SESSION_DIR_NONE);
 }
 
-__attribute__((unused)) static void __session_manager_wait(struct session_manager *mgr, enum closing_reasion reason)
+__attribute__((unused)) static void __session_manager_wait(struct session_manager *mgr, enum closing_reason reason)
 {
     struct session *sess;
     for (int i = 0; i < 5; i++)
@@ -75,13 +75,13 @@ __attribute__((unused)) static void __session_manager_wait(struct session_manage
         __session_dispatch(sess);
         if (sess && session_get_state(sess) == SESSION_STATE_CLOSING)
         {
-            EXPECT_TRUE(session_get_closing_reasion(sess) == reason);
+            EXPECT_TRUE(session_get_closing_reason(sess) == reason);
         }
         sess = session_manager_get_evicted_session(mgr);
         __session_dispatch(sess);
         if (sess && session_get_state(sess) == SESSION_STATE_CLOSING)
         {
-            EXPECT_TRUE(session_get_closing_reasion(sess) == reason);
+            EXPECT_TRUE(session_get_closing_reason(sess) == reason);
         }
         sleep(1);
     }

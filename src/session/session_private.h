@@ -30,8 +30,8 @@ struct session
     // dup traffic flag
     enum dup_traffic_flag dup_flag;
 
-    // closing reasion
-    enum closing_reasion closing_reasion;
+    // closing reason
+    enum closing_reason closing_reason;
 
     // session metrics
     uint64_t c2s_bytes;

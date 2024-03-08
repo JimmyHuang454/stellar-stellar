@@ -62,7 +62,7 @@ enum dup_traffic_flag
     DUP_TRAFFIC_YES = 0x1,
 };
 
-enum closing_reasion
+enum closing_reason
 {
     CLOSING_BY_TIMEOUT = 0x1,
     CLOSING_BY_EVICTED = 0x2,
@@ -102,9 +102,9 @@ enum session_type session_get_type(const struct session *sess);
 void session_set_dup_traffic_flag(struct session *sess, enum dup_traffic_flag flag);
 enum dup_traffic_flag session_get_dup_traffic_flag(const struct session *sess);
 
-// closing reasion
-void session_set_closing_reasion(struct session *sess, enum closing_reasion reasion);
-enum closing_reasion session_get_closing_reasion(const struct session *sess);
+// closing reason
+void session_set_closing_reason(struct session *sess, enum closing_reason reason);
+enum closing_reason session_get_closing_reason(const struct session *sess);
 
 // session metrics
 void session_inc_c2s_metrics(struct session *sess, uint64_t packets, uint64_t bytes);
@@ -192,7 +192,7 @@ void session_run_expirecb(struct session *sess);
  * session dump
  ******************************************************************************/
 
-const char *session_closing_reasion_tostring(enum closing_reasion reasion);
+const char *session_closing_reason_tostring(enum closing_reason reason);
 const char *session_state_tostring(enum session_state state);
 const char *session_type_tostring(enum session_type type);
 const char *session_dir_tostring(enum session_dir dir);
