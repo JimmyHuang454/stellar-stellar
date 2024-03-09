@@ -1,7 +1,3 @@
-###############################################################################
-# gtest
-###############################################################################
-
 add_executable(gtest_ipv4_reassembly gtest_ipv4_reassembly.cpp)
 target_link_libraries(gtest_ipv4_reassembly ip_reassembly gtest)
 

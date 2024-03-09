@@ -1,7 +1,3 @@
-###############################################################################
-# gtest
-###############################################################################
-
 add_executable(gtest_packet gtest_packet.cpp)
 target_link_libraries(gtest_packet packet gtest)
 
@@ -17,8 +13,8 @@ target_link_libraries(gtest_ipv4_utils packet gtest)
 add_executable(gtest_ipv6_utils gtest_ipv6_utils.cpp)
 target_link_libraries(gtest_ipv6_utils packet gtest)
 
-add_executable(gtest_packet_utils gtest_packet_utils.cpp)
-target_link_libraries(gtest_packet_utils packet gtest)
+add_executable(gtest_packet_frag gtest_packet_frag.cpp)
+target_link_libraries(gtest_packet_frag packet gtest)
 
 include(GoogleTest)
 gtest_discover_tests(gtest_packet)
@@ -26,4 +22,4 @@ gtest_discover_tests(gtest_udp_utils)
 gtest_discover_tests(gtest_tcp_utils)
 gtest_discover_tests(gtest_ipv4_utils)
 gtest_discover_tests(gtest_ipv6_utils)
-gtest_discover_tests(gtest_packet_utils)
+gtest_discover_tests(gtest_packet_frag)

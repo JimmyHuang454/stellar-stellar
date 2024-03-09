@@ -1,6 +1,6 @@
 #include <gtest/gtest.h>
 
-#include "packet_utils.h"
+#include "packet.h"
 
 /******************************************************************************
  * [Protocols in frame: eth:ethertype:ip:data]
@@ -44,15 +44,15 @@ unsigned char data1[] = {
     0x00, 0x00, 0x31, 0x32, 0x33, 0x0a, 0x00, 0x00};
 
 #if 1
-TEST(PACKET_UTILS, IPV4_FRAGMENT)
+TEST(PACKET_FRAG, IPV4_FRAGMENT)
 {
     struct packet handler;
     packet_parse(&handler, (const char *)data1, sizeof(data1));
-    EXPECT_TRUE(paket_is_fragment(&handler) == true);
+    EXPECT_TRUE(packet_is_fragment(&handler) == true);
 
     struct packet *dup = packet_dup(&handler);
     EXPECT_TRUE(dup != NULL);
-    EXPECT_TRUE(paket_is_fragment(dup) == true);
+    EXPECT_TRUE(packet_is_fragment(dup) == true);
     packet_free(dup);
 }
 #endif
@@ -152,15 +152,15 @@ unsigned char data2[] = {
     0x68, 0x68};
 
 #if 1
-TEST(PACKET_UTILS, IPV6_FRAGMENT)
+TEST(PACKET_FRAG, IPV6_FRAGMENT)
 {
     struct packet handler;
     packet_parse(&handler, (const char *)data2, sizeof(data2));
-    EXPECT_TRUE(paket_is_fragment(&handler) == true);
+    EXPECT_TRUE(packet_is_fragment(&handler) == true);
 
     struct packet *dup = packet_dup(&handler);
     EXPECT_TRUE(dup != NULL);
-    EXPECT_TRUE(paket_is_fragment(dup) == true);
+    EXPECT_TRUE(packet_is_fragment(dup) == true);
     packet_free(dup);
 }
 #endif
@@ -228,15 +228,15 @@ unsigned char data3[] = {
     0x04, 0x02};
 
 #if 1
-TEST(PACKET_UTILS, IPV4_IPV6_NOT_FRAGMENT)
+TEST(PACKET_FRAG, IPV4_IPV6_NOT_FRAGMENT)
 {
     struct packet handler;
     packet_parse(&handler, (const char *)data3, sizeof(data3));
-    EXPECT_TRUE(paket_is_fragment(&handler) == false);
+    EXPECT_TRUE(packet_is_fragment(&handler) == false);
 
     struct packet *dup = packet_dup(&handler);
     EXPECT_TRUE(dup != NULL);
-    EXPECT_TRUE(paket_is_fragment(dup) == false);
+    EXPECT_TRUE(packet_is_fragment(dup) == false);
     packet_free(dup);
 }
 #endif
@@ -290,15 +290,15 @@ unsigned char data4[] = {
     0x58, 0x58};
 
 #if 1
-TEST(PACKET_UTILS, IPV6_IPV6_NOT_FRAGMENT)
+TEST(PACKET_FRAG, IPV6_IPV6_NOT_FRAGMENT)
 {
     struct packet handler;
     packet_parse(&handler, (const char *)data4, sizeof(data4));
-    EXPECT_TRUE(paket_is_fragment(&handler) == false);
+    EXPECT_TRUE(packet_is_fragment(&handler) == false);
 
     struct packet *dup = packet_dup(&handler);
     EXPECT_TRUE(dup != NULL);
-    EXPECT_TRUE(paket_is_fragment(dup) == false);
+    EXPECT_TRUE(packet_is_fragment(dup) == false);
     packet_free(dup);
 }
 #endif

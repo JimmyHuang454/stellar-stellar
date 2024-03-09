@@ -55,32 +55,32 @@ static inline void set_tuple2(const char *data, enum layer_type type, struct tup
 static inline void set_tuple4(const char *data, enum layer_type type, struct tuple4 *tuple);
 static inline void set_tuple6(const char *data, enum layer_type type, struct tuple6 *tuple, uint64_t domain);
 
-static inline struct layer_record *get_free_layer(struct packet *handler);
+static inline struct layer *get_free_layer(struct packet *pkt);
 
 static inline uint16_t get_gtp_hdr_len(const char *data, uint16_t len);
 static inline uint16_t get_gre_hdr_len(const char *data, uint16_t len);
 
 // 数据链路层
-static inline const char *parse_ether(struct packet *handler, const char *data, uint16_t len);
-static inline const char *parse_ppp(struct packet *handler, const char *data, uint16_t len);
+static inline const char *parse_ether(struct packet *pkt, const char *data, uint16_t len);
+static inline const char *parse_ppp(struct packet *pkt, const char *data, uint16_t len);
 // 数据链路层 -- 隧道
-static inline const char *parse_vlan(struct packet *handler, const char *data, uint16_t len);
-static inline const char *parse_pppoe_ses(struct packet *handler, const char *data, uint16_t len);
-static inline const char *parse_mpls(struct packet *handler, const char *data, uint16_t len);
+static inline const char *parse_vlan(struct packet *pkt, const char *data, uint16_t len);
+static inline const char *parse_pppoe_ses(struct packet *pkt, const char *data, uint16_t len);
+static inline const char *parse_mpls(struct packet *pkt, const char *data, uint16_t len);
 // 网络层
-static inline const char *parse_ipv4(struct packet *handler, const char *data, uint16_t len);
-static inline const char *parse_ipv6(struct packet *handler, const char *data, uint16_t len);
+static inline const char *parse_ipv4(struct packet *pkt, const char *data, uint16_t len);
+static inline const char *parse_ipv6(struct packet *pkt, const char *data, uint16_t len);
 // 网络层 -- 隧道
-static inline const char *parse_gre(struct packet *handler, const char *data, uint16_t len);
+static inline const char *parse_gre(struct packet *pkt, const char *data, uint16_t len);
 // 传输层
-static inline const char *parse_udp(struct packet *handler, const char *data, uint16_t len);
-static inline const char *parse_tcp(struct packet *handler, const char *data, uint16_t len);
+static inline const char *parse_udp(struct packet *pkt, const char *data, uint16_t len);
+static inline const char *parse_tcp(struct packet *pkt, const char *data, uint16_t len);
 // 传输层 -- 隧道
-static inline const char *parse_vxlan(struct packet *handler, const char *data, uint16_t len);
-static inline const char *parse_gtpv1_u(struct packet *handler, const char *data, uint16_t len);
+static inline const char *parse_vxlan(struct packet *pkt, const char *data, uint16_t len);
+static inline const char *parse_gtpv1_u(struct packet *pkt, const char *data, uint16_t len);
 // L3/L4
-static inline const char *parse_l3(struct packet *handler, uint16_t next_proto, const char *data, uint16_t len);
-static inline const char *parse_l4(struct packet *handler, uint8_t next_proto, const char *data, uint16_t len);
+static inline const char *parse_l3(struct packet *pkt, uint16_t next_proto, const char *data, uint16_t len);
+static inline const char *parse_l4(struct packet *pkt, uint8_t next_proto, const char *data, uint16_t len);
 
 /******************************************************************************
  * Private API -- Utils
@@ -412,27 +412,27 @@ static inline void set_tuple6(const char *data, enum layer_type type, struct tup
     }
 }
 
-static inline struct layer_record *get_free_layer(struct packet *handler)
+static inline struct layer *get_free_layer(struct packet *pkt)
 {
-    if (handler->layers_used >= handler->layers_size)
+    if (pkt->layers_used >= pkt->layers_size)
     {
         return NULL;
     }
 
-    return &handler->layers[handler->layers_used];
+    return &pkt->layers[pkt->layers_used];
 }
 
-#define SET_LAYER(_handler, _layer, _type, _hdr_len, _data, _len)                                                           \
+#define SET_LAYER(_pkt, _layer, _type, _hdr_len, _data, _len)                                                               \
     {                                                                                                                       \
         (_layer)->type = (_type);                                                                                           \
-        (_layer)->hdr_offset = (_handler)->data_len - (_len);                                                               \
+        (_layer)->hdr_offset = (_pkt)->data_len - (_len);                                                                   \
         (_layer)->hdr_ptr = (_data);                                                                                        \
         (_layer)->hdr_len = (_hdr_len);                                                                                     \
         (_layer)->pld_ptr = (_data) + (_hdr_len);                                                                           \
         (_layer)->pld_len = (_len) - (_hdr_len);                                                                            \
-        (_handler)->layers_used++;                                                                                          \
+        (_pkt)->layers_used++;                                                                                              \
         PACKET_LOG_DEBUG("layer[%d/%d]: %s, hdr_offset: %d, hdr_ptr: %p, hdr_len: %d, pld_ptr: %p, pld_len: %d",            \
-                         (_handler)->layers_used - 1, (_handler)->layers_size, layer_type_to_str((_type)),                  \
+                         (_pkt)->layers_used - 1, (_pkt)->layers_size, layer_type_to_str((_type)),                          \
                          (_layer)->hdr_offset, (_layer)->hdr_ptr, (_layer)->hdr_len, (_layer)->pld_ptr, (_layer)->pld_len); \
     }
 
@@ -642,7 +642,7 @@ static inline uint16_t get_gre_hdr_len(const char *data, uint16_t len)
     return hdr_offset;
 }
 
-static inline const char *parse_ether(struct packet *handler, const char *data, uint16_t len)
+static inline const char *parse_ether(struct packet *pkt, const char *data, uint16_t len)
 {
     if (unlikely(len < sizeof(struct ethhdr)))
     {
@@ -650,19 +650,19 @@ static inline const char *parse_ether(struct packet *handler, const char *data, 
         return data;
     }
 
-    struct layer_record *layer = get_free_layer(handler);
+    struct layer *layer = get_free_layer(pkt);
     if (unlikely(layer == NULL))
     {
         return data;
     }
     uint16_t next_proto = ntohs(((struct ethhdr *)data)->h_proto);
-    SET_LAYER(handler, layer, LAYER_TYPE_ETHER, sizeof(struct ethhdr), data, len);
+    SET_LAYER(pkt, layer, LAYER_TYPE_ETHER, sizeof(struct ethhdr), data, len);
 
     // TESTED
-    return parse_l3(handler, next_proto, layer->pld_ptr, layer->pld_len);
+    return parse_l3(pkt, next_proto, layer->pld_ptr, layer->pld_len);
 }
 
-static inline const char *parse_ppp(struct packet *handler, const char *data, uint16_t len)
+static inline const char *parse_ppp(struct packet *pkt, const char *data, uint16_t len)
 {
     if (unlikely(len < 4))
     {
@@ -670,28 +670,28 @@ static inline const char *parse_ppp(struct packet *handler, const char *data, ui
         return data;
     }
 
-    struct layer_record *layer = get_free_layer(handler);
+    struct layer *layer = get_free_layer(pkt);
     if (unlikely(layer == NULL))
     {
         return data;
     }
     uint16_t next_proto = ntohs(*((uint16_t *)data + 1));
-    SET_LAYER(handler, layer, LAYER_TYPE_PPP, 4, data, len);
+    SET_LAYER(pkt, layer, LAYER_TYPE_PPP, 4, data, len);
 
     switch (next_proto)
     {
         // TESTED
     case PPP_IP:
-        return parse_ipv4(handler, layer->pld_ptr, layer->pld_len);
+        return parse_ipv4(pkt, layer->pld_ptr, layer->pld_len);
     case PPP_IPV6:
-        return parse_ipv6(handler, layer->pld_ptr, layer->pld_len);
+        return parse_ipv6(pkt, layer->pld_ptr, layer->pld_len);
     default:
         PACKET_LOG_UNSUPPORT_PROTO("ppp", next_proto);
         return layer->pld_ptr;
     }
 }
 
-static inline const char *parse_vlan(struct packet *handler, const char *data, uint16_t len)
+static inline const char *parse_vlan(struct packet *pkt, const char *data, uint16_t len)
 {
     struct vlan_hdr
     {
@@ -705,19 +705,19 @@ static inline const char *parse_vlan(struct packet *handler, const char *data, u
         return data;
     }
 
-    struct layer_record *layer = get_free_layer(handler);
+    struct layer *layer = get_free_layer(pkt);
     if (unlikely(layer == NULL))
     {
         return data;
     }
     uint16_t next_proto = ntohs(((struct vlan_hdr *)data)->protocol);
-    SET_LAYER(handler, layer, LAYER_TYPE_VLAN, sizeof(struct vlan_hdr), data, len);
+    SET_LAYER(pkt, layer, LAYER_TYPE_VLAN, sizeof(struct vlan_hdr), data, len);
 
     // TESTED
-    return parse_l3(handler, next_proto, layer->pld_ptr, layer->pld_len);
+    return parse_l3(pkt, next_proto, layer->pld_ptr, layer->pld_len);
 }
 
-static inline const char *parse_pppoe_ses(struct packet *handler, const char *data, uint16_t len)
+static inline const char *parse_pppoe_ses(struct packet *pkt, const char *data, uint16_t len)
 {
 #define PPPOE_TYPE_IPV4 0x2100
 #define PPPOE_TYPE_IPV6 0x5700
@@ -728,28 +728,28 @@ static inline const char *parse_pppoe_ses(struct packet *handler, const char *da
         return data;
     }
 
-    struct layer_record *layer = get_free_layer(handler);
+    struct layer *layer = get_free_layer(pkt);
     if (unlikely(layer == NULL))
     {
         return data;
     }
     uint16_t next_proto = *((uint16_t *)data + 3);
-    SET_LAYER(handler, layer, LAYER_TYPE_PPPOE, 8, data, len);
+    SET_LAYER(pkt, layer, LAYER_TYPE_PPPOE, 8, data, len);
 
     switch (next_proto)
     {
         // TESTED
     case PPPOE_TYPE_IPV4:
-        return parse_ipv4(handler, layer->pld_ptr, layer->pld_len);
+        return parse_ipv4(pkt, layer->pld_ptr, layer->pld_len);
     case PPPOE_TYPE_IPV6:
-        return parse_ipv6(handler, layer->pld_ptr, layer->pld_len);
+        return parse_ipv6(pkt, layer->pld_ptr, layer->pld_len);
     default:
         PACKET_LOG_UNSUPPORT_PROTO("pppoe", next_proto);
         return layer->pld_ptr;
     }
 }
 
-static inline const char *parse_mpls(struct packet *handler, const char *data, uint16_t len)
+static inline const char *parse_mpls(struct packet *pkt, const char *data, uint16_t len)
 {
     /*
      * MPLS Format
@@ -784,7 +784,7 @@ static inline const char *parse_mpls(struct packet *handler, const char *data, u
         return data;
     }
 
-    struct layer_record *layer = get_free_layer(handler);
+    struct layer *layer = get_free_layer(pkt);
     if (unlikely(layer == NULL))
     {
         return data;
@@ -826,28 +826,28 @@ static inline const char *parse_mpls(struct packet *handler, const char *data, u
     {
         next_proto = MPLS_NEXT_PROTO_MPLS;
     }
-    SET_LAYER(handler, layer, LAYER_TYPE_MPLS, hdr_len, data, len);
+    SET_LAYER(pkt, layer, LAYER_TYPE_MPLS, hdr_len, data, len);
 
     switch (next_proto)
     {
         // TESTED
     case MPLS_NEXT_PROTO_IPV4:
-        return parse_ipv4(handler, layer->pld_ptr, layer->pld_len);
+        return parse_ipv4(pkt, layer->pld_ptr, layer->pld_len);
     case MPLS_NEXT_PROTO_IPV6:
-        return parse_ipv6(handler, layer->pld_ptr, layer->pld_len);
+        return parse_ipv6(pkt, layer->pld_ptr, layer->pld_len);
         // TESTED
     case MPLS_NEXT_PROTO_ETHER:
-        return parse_ether(handler, layer->pld_ptr, layer->pld_len);
+        return parse_ether(pkt, layer->pld_ptr, layer->pld_len);
         // TESTED
     case MPLS_NEXT_PROTO_MPLS:
-        return parse_mpls(handler, layer->pld_ptr, layer->pld_len);
+        return parse_mpls(pkt, layer->pld_ptr, layer->pld_len);
     default:
         // unreachable
         return layer->pld_ptr;
     }
 }
 
-static inline const char *parse_ipv4(struct packet *handler, const char *data, uint16_t len)
+static inline const char *parse_ipv4(struct packet *pkt, const char *data, uint16_t len)
 {
     if (unlikely(len < sizeof(struct ip)))
     {
@@ -855,7 +855,7 @@ static inline const char *parse_ipv4(struct packet *handler, const char *data, u
         return data;
     }
 
-    struct layer_record *layer = get_free_layer(handler);
+    struct layer *layer = get_free_layer(pkt);
     if (unlikely(layer == NULL))
     {
         return data;
@@ -863,21 +863,21 @@ static inline const char *parse_ipv4(struct packet *handler, const char *data, u
     struct ip *hdr = (struct ip *)data;
     uint8_t next_proto = ipv4_hdr_get_proto(hdr);
     uint16_t hdr_len = ipv4_hdr_get_hdr_len(hdr);
-    SET_LAYER(handler, layer, LAYER_TYPE_IPV4, hdr_len, data, len);
+    SET_LAYER(pkt, layer, LAYER_TYPE_IPV4, hdr_len, data, len);
 
     // ip fragmented
     if (ipv4_hdr_get_mf_flag(hdr) || ipv4_hdr_get_frag_offset(hdr))
     {
         PACKET_LOG_DEBUG("ip is fragmented");
-        handler->frag_layer = layer;
+        pkt->frag_layer = layer;
         return layer->pld_ptr;
     }
 
     // TESTED
-    return parse_l4(handler, next_proto, layer->pld_ptr, layer->pld_len);
+    return parse_l4(pkt, next_proto, layer->pld_ptr, layer->pld_len);
 }
 
-static inline const char *parse_ipv6(struct packet *handler, const char *data, uint16_t len)
+static inline const char *parse_ipv6(struct packet *pkt, const char *data, uint16_t len)
 {
     if (unlikely(len < sizeof(struct ip6_hdr)))
     {
@@ -885,27 +885,27 @@ static inline const char *parse_ipv6(struct packet *handler, const char *data, u
         return data;
     }
 
-    struct layer_record *layer = get_free_layer(handler);
+    struct layer *layer = get_free_layer(pkt);
     if (unlikely(layer == NULL))
     {
         return data;
     }
     uint8_t next_proto = ipv6_hdr_get_next_header((const struct ip6_hdr *)data);
-    SET_LAYER(handler, layer, LAYER_TYPE_IPV6, sizeof(struct ip6_hdr), data, len);
+    SET_LAYER(pkt, layer, LAYER_TYPE_IPV6, sizeof(struct ip6_hdr), data, len);
 
     // ipv6 fragment
     if (next_proto == IPPROTO_FRAGMENT)
     {
         PACKET_LOG_DEBUG("ipv6 is fragmented");
-        handler->frag_layer = layer;
+        pkt->frag_layer = layer;
         return layer->pld_ptr;
     }
 
     // TESTED
-    return parse_l4(handler, next_proto, layer->pld_ptr, layer->pld_len);
+    return parse_l4(pkt, next_proto, layer->pld_ptr, layer->pld_len);
 }
 
-static inline const char *parse_gre(struct packet *handler, const char *data, uint16_t len)
+static inline const char *parse_gre(struct packet *pkt, const char *data, uint16_t len)
 {
 #define GRE_PRO_IPV4 (0x0800)
 #define GRE_PRO_IPV6 (0x86DD)
@@ -919,30 +919,30 @@ static inline const char *parse_gre(struct packet *handler, const char *data, ui
         return data;
     }
 
-    struct layer_record *layer = get_free_layer(handler);
+    struct layer *layer = get_free_layer(pkt);
     if (unlikely(layer == NULL))
     {
         return data;
     }
     uint16_t next_proto = ntohs(*((uint16_t *)data + 1));
-    SET_LAYER(handler, layer, LAYER_TYPE_GRE, hdr_len, data, len);
+    SET_LAYER(pkt, layer, LAYER_TYPE_GRE, hdr_len, data, len);
 
     switch (next_proto)
     {
     case GRE_PRO_IPV4:
-        return parse_ipv4(handler, layer->pld_ptr, layer->pld_len);
+        return parse_ipv4(pkt, layer->pld_ptr, layer->pld_len);
     case GRE_PRO_IPV6:
-        return parse_ipv6(handler, layer->pld_ptr, layer->pld_len);
+        return parse_ipv6(pkt, layer->pld_ptr, layer->pld_len);
         // TESTED
     case GRE_PRO_PPP:
-        return parse_ppp(handler, layer->pld_ptr, layer->pld_len);
+        return parse_ppp(pkt, layer->pld_ptr, layer->pld_len);
     default:
         PACKET_LOG_UNSUPPORT_PROTO("gre", next_proto);
         return layer->pld_ptr;
     }
 }
 
-static inline const char *parse_udp(struct packet *handler, const char *data, uint16_t len)
+static inline const char *parse_udp(struct packet *pkt, const char *data, uint16_t len)
 {
     if (unlikely(len < sizeof(struct udphdr)))
     {
@@ -950,30 +950,30 @@ static inline const char *parse_udp(struct packet *handler, const char *data, ui
         return data;
     }
 
-    struct layer_record *layer = get_free_layer(handler);
+    struct layer *layer = get_free_layer(pkt);
     if (unlikely(layer == NULL))
     {
         return data;
     }
     struct udphdr *hdr = (struct udphdr *)data;
-    SET_LAYER(handler, layer, LAYER_TYPE_UDP, sizeof(struct udphdr), data, len);
+    SET_LAYER(pkt, layer, LAYER_TYPE_UDP, sizeof(struct udphdr), data, len);
 
     switch (udp_hdr_get_dst_port(hdr))
     {
         // TESTED
     // VXLAN_DPORT
     case 4789:
-        return parse_vxlan(handler, layer->pld_ptr, layer->pld_len);
+        return parse_vxlan(pkt, layer->pld_ptr, layer->pld_len);
         // TESTED
     // GTP1U_PORT
     case 2152:
-        return parse_gtpv1_u(handler, layer->pld_ptr, layer->pld_len);
+        return parse_gtpv1_u(pkt, layer->pld_ptr, layer->pld_len);
     default:
         return layer->pld_ptr;
     }
 }
 
-static inline const char *parse_tcp(struct packet *handler, const char *data, uint16_t len)
+static inline const char *parse_tcp(struct packet *pkt, const char *data, uint16_t len)
 {
     if (unlikely(len < sizeof(struct tcphdr)))
     {
@@ -981,18 +981,18 @@ static inline const char *parse_tcp(struct packet *handler, const char *data, ui
         return data;
     }
 
-    struct layer_record *layer = get_free_layer(handler);
+    struct layer *layer = get_free_layer(pkt);
     if (unlikely(layer == NULL))
     {
         return data;
     }
     uint16_t hdr_len = tcp_hdr_get_hdr_len((struct tcphdr *)data);
-    SET_LAYER(handler, layer, LAYER_TYPE_TCP, hdr_len, data, len);
+    SET_LAYER(pkt, layer, LAYER_TYPE_TCP, hdr_len, data, len);
 
     return layer->pld_ptr;
 }
 
-static inline const char *parse_vxlan(struct packet *handler, const char *data, uint16_t len)
+static inline const char *parse_vxlan(struct packet *pkt, const char *data, uint16_t len)
 {
     struct vxlan_hdr
     {
@@ -1008,18 +1008,18 @@ static inline const char *parse_vxlan(struct packet *handler, const char *data, 
         return data;
     }
 
-    struct layer_record *layer = get_free_layer(handler);
+    struct layer *layer = get_free_layer(pkt);
     if (unlikely(layer == NULL))
     {
         return data;
     }
-    SET_LAYER(handler, layer, LAYER_TYPE_VXLAN, sizeof(struct vxlan_hdr), data, len);
+    SET_LAYER(pkt, layer, LAYER_TYPE_VXLAN, sizeof(struct vxlan_hdr), data, len);
 
     // TESTED
-    return parse_ether(handler, layer->pld_ptr, layer->pld_len);
+    return parse_ether(pkt, layer->pld_ptr, layer->pld_len);
 }
 
-static inline const char *parse_gtpv1_u(struct packet *handler, const char *data, uint16_t len)
+static inline const char *parse_gtpv1_u(struct packet *pkt, const char *data, uint16_t len)
 {
     uint16_t hdr_len = get_gtp_hdr_len(data, len);
     if (unlikely(hdr_len == 0))
@@ -1028,48 +1028,48 @@ static inline const char *parse_gtpv1_u(struct packet *handler, const char *data
         return data;
     }
 
-    struct layer_record *layer = get_free_layer(handler);
+    struct layer *layer = get_free_layer(pkt);
     if (unlikely(layer == NULL))
     {
         return data;
     }
     uint8_t next_proto = (((const uint8_t *)(data + hdr_len))[0]) >> 4;
-    SET_LAYER(handler, layer, LAYER_TYPE_GTPV1_U, hdr_len, data, len);
+    SET_LAYER(pkt, layer, LAYER_TYPE_GTPV1_U, hdr_len, data, len);
 
     switch (next_proto)
     {
         // TESTED
     case 4:
-        return parse_ipv4(handler, layer->pld_ptr, layer->pld_len);
+        return parse_ipv4(pkt, layer->pld_ptr, layer->pld_len);
         // TESTED
     case 6:
-        return parse_ipv6(handler, layer->pld_ptr, layer->pld_len);
+        return parse_ipv6(pkt, layer->pld_ptr, layer->pld_len);
     default:
         PACKET_LOG_UNSUPPORT_PROTO("gtp", next_proto);
         return layer->pld_ptr;
     }
 }
 
-static inline const char *parse_l3(struct packet *handler, uint16_t next_proto, const char *data, uint16_t len)
+static inline const char *parse_l3(struct packet *pkt, uint16_t next_proto, const char *data, uint16_t len)
 {
     switch (next_proto)
     {
         // TESTED
     case ETH_P_8021Q:
     case ETH_P_8021AD:
-        return parse_vlan(handler, data, len);
+        return parse_vlan(pkt, data, len);
         // TESTED
     case ETH_P_IP:
-        return parse_ipv4(handler, data, len);
+        return parse_ipv4(pkt, data, len);
         // TESTED
     case ETH_P_IPV6:
-        return parse_ipv6(handler, data, len);
+        return parse_ipv6(pkt, data, len);
         // TESTED
     case ETH_P_PPP_SES:
-        return parse_pppoe_ses(handler, data, len);
+        return parse_pppoe_ses(pkt, data, len);
         // TESTED
     case ETH_P_MPLS_UC:
-        return parse_mpls(handler, data, len);
+        return parse_mpls(pkt, data, len);
     default:
         // TESTED ARP
         PACKET_LOG_UNSUPPORT_ETHPROTO("l3", next_proto);
@@ -1077,25 +1077,25 @@ static inline const char *parse_l3(struct packet *handler, uint16_t next_proto, 
     }
 }
 
-static inline const char *parse_l4(struct packet *handler, uint8_t next_proto, const char *data, uint16_t len)
+static inline const char *parse_l4(struct packet *pkt, uint8_t next_proto, const char *data, uint16_t len)
 {
     switch (next_proto)
     {
         // TESTED
     case IPPROTO_TCP:
-        return parse_tcp(handler, data, len);
+        return parse_tcp(pkt, data, len);
         // TESTED
     case IPPROTO_UDP:
-        return parse_udp(handler, data, len);
+        return parse_udp(pkt, data, len);
         // TESTED
     case IPPROTO_IPIP:
-        return parse_ipv4(handler, data, len);
+        return parse_ipv4(pkt, data, len);
         // TESTED
     case IPPROTO_IPV6:
-        return parse_ipv6(handler, data, len);
+        return parse_ipv6(pkt, data, len);
         // TESTED
     case IPPROTO_GRE:
-        return parse_gre(handler, data, len);
+        return parse_gre(pkt, data, len);
     default:
         PACKET_LOG_UNSUPPORT_IPPROTO("l4", next_proto);
         return data;
@@ -1107,56 +1107,56 @@ static inline const char *parse_l4(struct packet *handler, uint8_t next_proto, c
  ******************************************************************************/
 
 // return innermost payload
-const char *packet_parse(struct packet *handler, const char *data, uint16_t len)
+const char *packet_parse(struct packet *pkt, const char *data, uint16_t len)
 {
-    handler->frag_layer = NULL;
-    handler->layers_used = 0;
-    handler->layers_size = PACKET_MAX_LAYERS;
-    handler->data_ptr = data;
-    handler->data_len = len;
-    handler->domain = 0;
+    pkt->frag_layer = NULL;
+    pkt->layers_used = 0;
+    pkt->layers_size = PACKET_MAX_LAYERS;
+    pkt->data_ptr = data;
+    pkt->data_len = len;
+    memset(&pkt->meta, 0, sizeof(struct metadata));
 
     // TESTED
-    return parse_ether(handler, data, len);
+    return parse_ether(pkt, data, len);
 }
 
-void packet_print(const struct packet *handler)
+void packet_print(const struct packet *pkt)
 {
-    if (handler == NULL)
+    if (pkt == NULL)
     {
         return;
     }
 
     printf("packet: %p, data_ptr: %p, data_len: %u, layers_used: %u, layers_size: %u\n",
-           handler, handler->data_ptr, handler->data_len,
-           handler->layers_used, handler->layers_size);
-    for (uint8_t i = 0; i < handler->layers_used; i++)
+           pkt, pkt->data_ptr, pkt->data_len,
+           pkt->layers_used, pkt->layers_size);
+    for (uint8_t i = 0; i < pkt->layers_used; i++)
     {
-        const struct layer_record *layer = &handler->layers[i];
+        const struct layer *layer = &pkt->layers[i];
         printf("  layer[%u]: %p, type: %s, hdr_offset: %u, hdr_ptr: %p, hdr_len: %u, pld_ptr: %p, pld_len: %u\n",
                i, layer, layer_type_to_str(layer->type), layer->hdr_offset,
                layer->hdr_ptr, layer->hdr_len, layer->pld_ptr, layer->pld_len);
     }
-    for (uint16_t i = 0; i < handler->data_len; i++)
+    for (uint16_t i = 0; i < pkt->data_len; i++)
     {
-        printf("0x%02x, ", (uint8_t)handler->data_ptr[i]);
+        printf("0x%02x, ", (uint8_t)pkt->data_ptr[i]);
     }
     printf("\n");
 }
 
 // return  0 : found
 // return -1 : not found
-int packet_get_innermost_tuple2(const struct packet *handler, struct tuple2 *tuple)
+int packet_get_innermost_tuple2(const struct packet *pkt, struct tuple2 *tuple)
 {
-    const struct layer_record *layer = NULL;
+    const struct layer *layer = NULL;
 
-    for (int8_t i = handler->layers_used - 1; i >= 0; i--)
+    for (int8_t i = pkt->layers_used - 1; i >= 0; i--)
     {
-        layer = &handler->layers[i];
+        layer = &pkt->layers[i];
 
         if (layer->type & LAYER_TYPE_L3)
         {
-            set_tuple2((const char *)handler->data_ptr + layer->hdr_offset, layer->type, tuple);
+            set_tuple2((const char *)pkt->data_ptr + layer->hdr_offset, layer->type, tuple);
             return 0;
         }
     }
@@ -1166,17 +1166,17 @@ int packet_get_innermost_tuple2(const struct packet *handler, struct tuple2 *tup
 
 // return  0 : found
 // return -1 : not found
-int packet_get_outermost_tuple2(const struct packet *handler, struct tuple2 *tuple)
+int packet_get_outermost_tuple2(const struct packet *pkt, struct tuple2 *tuple)
 {
-    const struct layer_record *layer = NULL;
+    const struct layer *layer = NULL;
 
-    for (int8_t i = 0; i < handler->layers_used; i++)
+    for (int8_t i = 0; i < pkt->layers_used; i++)
     {
-        layer = &handler->layers[i];
+        layer = &pkt->layers[i];
 
         if (layer->type & LAYER_TYPE_L3)
         {
-            set_tuple2((const char *)handler->data_ptr + layer->hdr_offset, layer->type, tuple);
+            set_tuple2((const char *)pkt->data_ptr + layer->hdr_offset, layer->type, tuple);
             return 0;
         }
     }
@@ -1186,15 +1186,15 @@ int packet_get_outermost_tuple2(const struct packet *handler, struct tuple2 *tup
 
 // return  0 : found
 // return -1 : not found
-int packet_get_innermost_tuple4(const struct packet *handler, struct tuple4 *tuple)
+int packet_get_innermost_tuple4(const struct packet *pkt, struct tuple4 *tuple)
 {
-    const struct layer_record *layer_l3 = NULL;
-    const struct layer_record *layer_l4 = NULL;
-    const struct layer_record *layer = NULL;
+    const struct layer *layer_l3 = NULL;
+    const struct layer *layer_l4 = NULL;
+    const struct layer *layer = NULL;
 
-    for (int8_t i = handler->layers_used - 1; i >= 0; i--)
+    for (int8_t i = pkt->layers_used - 1; i >= 0; i--)
     {
-        layer = &handler->layers[i];
+        layer = &pkt->layers[i];
 
         // first get L4 layer
         if (layer->type & LAYER_TYPE_L4)
@@ -1213,8 +1213,8 @@ int packet_get_innermost_tuple4(const struct packet *handler, struct tuple4 *tup
 
     if (layer_l3 && layer_l4)
     {
-        set_tuple4((const char *)handler->data_ptr + layer_l3->hdr_offset, layer_l3->type, tuple);
-        set_tuple4((const char *)handler->data_ptr + layer_l4->hdr_offset, layer_l4->type, tuple);
+        set_tuple4((const char *)pkt->data_ptr + layer_l3->hdr_offset, layer_l3->type, tuple);
+        set_tuple4((const char *)pkt->data_ptr + layer_l4->hdr_offset, layer_l4->type, tuple);
         return 0;
     }
     else
@@ -1225,15 +1225,15 @@ int packet_get_innermost_tuple4(const struct packet *handler, struct tuple4 *tup
 
 // return  0 : found
 // return -1 : not found
-int packet_get_outermost_tuple4(const struct packet *handler, struct tuple4 *tuple)
+int packet_get_outermost_tuple4(const struct packet *pkt, struct tuple4 *tuple)
 {
-    const struct layer_record *layer_l3 = NULL;
-    const struct layer_record *layer_l4 = NULL;
-    const struct layer_record *layer = NULL;
+    const struct layer *layer_l3 = NULL;
+    const struct layer *layer_l4 = NULL;
+    const struct layer *layer = NULL;
 
-    for (int8_t i = 0; i < handler->layers_used; i++)
+    for (int8_t i = 0; i < pkt->layers_used; i++)
     {
-        layer = &handler->layers[i];
+        layer = &pkt->layers[i];
 
         // first get L3 layer
         if (layer->type & LAYER_TYPE_L3)
@@ -1252,8 +1252,8 @@ int packet_get_outermost_tuple4(const struct packet *handler, struct tuple4 *tup
 
     if (layer_l3 && layer_l4)
     {
-        set_tuple4((const char *)handler->data_ptr + layer_l3->hdr_offset, layer_l3->type, tuple);
-        set_tuple4((const char *)handler->data_ptr + layer_l4->hdr_offset, layer_l4->type, tuple);
+        set_tuple4((const char *)pkt->data_ptr + layer_l3->hdr_offset, layer_l3->type, tuple);
+        set_tuple4((const char *)pkt->data_ptr + layer_l4->hdr_offset, layer_l4->type, tuple);
         return 0;
     }
     else
@@ -1264,15 +1264,16 @@ int packet_get_outermost_tuple4(const struct packet *handler, struct tuple4 *tup
 
 // return  0 : found
 // return -1 : not found
-int packet_get_innermost_tuple6(const struct packet *handler, struct tuple6 *tuple)
+int packet_get_innermost_tuple6(const struct packet *pkt, struct tuple6 *tuple)
 {
-    const struct layer_record *layer_l3 = NULL;
-    const struct layer_record *layer_l4 = NULL;
-    const struct layer_record *layer = NULL;
+    const struct layer *layer_l3 = NULL;
+    const struct layer *layer_l4 = NULL;
+    const struct layer *layer = NULL;
+    const struct metadata *meta = &pkt->meta;
 
-    for (int8_t i = handler->layers_used - 1; i >= 0; i--)
+    for (int8_t i = pkt->layers_used - 1; i >= 0; i--)
     {
-        layer = &handler->layers[i];
+        layer = &pkt->layers[i];
 
         // first get L4 layer
         if (layer->type & LAYER_TYPE_L4)
@@ -1291,8 +1292,8 @@ int packet_get_innermost_tuple6(const struct packet *handler, struct tuple6 *tup
 
     if (layer_l3 && layer_l4)
     {
-        set_tuple6((const char *)handler->data_ptr + layer_l3->hdr_offset, layer_l3->type, tuple, handler->domain);
-        set_tuple6((const char *)handler->data_ptr + layer_l4->hdr_offset, layer_l4->type, tuple, handler->domain);
+        set_tuple6((const char *)pkt->data_ptr + layer_l3->hdr_offset, layer_l3->type, tuple, meta->domain);
+        set_tuple6((const char *)pkt->data_ptr + layer_l4->hdr_offset, layer_l4->type, tuple, meta->domain);
         return 0;
     }
     else
@@ -1303,15 +1304,16 @@ int packet_get_innermost_tuple6(const struct packet *handler, struct tuple6 *tup
 
 // return  0 : found
 // return -1 : not found
-int packet_get_outermost_tuple6(const struct packet *handler, struct tuple6 *tuple)
+int packet_get_outermost_tuple6(const struct packet *pkt, struct tuple6 *tuple)
 {
-    const struct layer_record *layer_l3 = NULL;
-    const struct layer_record *layer_l4 = NULL;
-    const struct layer_record *layer = NULL;
+    const struct layer *layer_l3 = NULL;
+    const struct layer *layer_l4 = NULL;
+    const struct layer *layer = NULL;
+    const struct metadata *meta = &pkt->meta;
 
-    for (int8_t i = 0; i < handler->layers_used; i++)
+    for (int8_t i = 0; i < pkt->layers_used; i++)
     {
-        layer = &handler->layers[i];
+        layer = &pkt->layers[i];
 
         // first get L3 layer
         if (layer->type & LAYER_TYPE_L3)
@@ -1330,8 +1332,8 @@ int packet_get_outermost_tuple6(const struct packet *handler, struct tuple6 *tup
 
     if (layer_l3 && layer_l4)
     {
-        set_tuple6((const char *)handler->data_ptr + layer_l3->hdr_offset, layer_l3->type, tuple, handler->domain);
-        set_tuple6((const char *)handler->data_ptr + layer_l4->hdr_offset, layer_l4->type, tuple, handler->domain);
+        set_tuple6((const char *)pkt->data_ptr + layer_l3->hdr_offset, layer_l3->type, tuple, meta->domain);
+        set_tuple6((const char *)pkt->data_ptr + layer_l4->hdr_offset, layer_l4->type, tuple, meta->domain);
         return 0;
     }
     else
@@ -1340,13 +1342,13 @@ int packet_get_outermost_tuple6(const struct packet *handler, struct tuple6 *tup
     }
 }
 
-const struct layer_record *packet_get_innermost_layer(const struct packet *handler, enum layer_type type)
+const struct layer *packet_get_innermost_layer(const struct packet *pkt, enum layer_type type)
 {
-    const struct layer_record *layer = NULL;
+    const struct layer *layer = NULL;
 
-    for (int8_t i = handler->layers_used - 1; i >= 0; i--)
+    for (int8_t i = pkt->layers_used - 1; i >= 0; i--)
     {
-        layer = &handler->layers[i];
+        layer = &pkt->layers[i];
         if (layer->type & type)
         {
             return layer;
@@ -1356,13 +1358,13 @@ const struct layer_record *packet_get_innermost_layer(const struct packet *handl
     return NULL;
 }
 
-const struct layer_record *packet_get_outermost_layer(const struct packet *handler, enum layer_type type)
+const struct layer *packet_get_outermost_layer(const struct packet *pkt, enum layer_type type)
 {
-    const struct layer_record *layer = NULL;
+    const struct layer *layer = NULL;
 
-    for (int8_t i = 0; i < handler->layers_used; i++)
+    for (int8_t i = 0; i < pkt->layers_used; i++)
     {
-        layer = &handler->layers[i];
+        layer = &pkt->layers[i];
         if (layer->type & type)
         {
             return layer;
@@ -1374,7 +1376,7 @@ const struct layer_record *packet_get_outermost_layer(const struct packet *handl
 
 // direction 1: E2I
 // direction 0: I2E
-uint64_t packet_get_hash(const struct packet *handler, enum ldbc_method method, int direction)
+uint64_t packet_get_hash(const struct packet *pkt, enum ldbc_method method, int direction)
 {
     uint64_t temp = 0;
     uint64_t hash_value = 1;
@@ -1389,17 +1391,17 @@ uint64_t packet_get_hash(const struct packet *handler, enum ldbc_method method, 
     struct tuple2 inner_addr;
     struct tuple2 outer_addr;
 
-    if (handler == NULL)
+    if (pkt == NULL)
     {
         return hash_value;
     }
 
-    if (packet_get_innermost_tuple2(handler, &inner_addr) == -1)
+    if (packet_get_innermost_tuple2(pkt, &inner_addr) == -1)
     {
         return hash_value;
     }
 
-    if (packet_get_outermost_tuple2(handler, &outer_addr) == -1)
+    if (packet_get_outermost_tuple2(pkt, &outer_addr) == -1)
     {
         return hash_value;
     }
@@ -1490,4 +1492,262 @@ uint64_t packet_get_hash(const struct packet *handler, enum ldbc_method method, 
     }
 
     return hash_value;
+}
+
+/******************************************************************************
+ * Packet Meta Data
+ ******************************************************************************/
+
+// return  0 : success
+// return -1 : failed
+int packet_set_sid(struct packet *pkt, uint16_t *sid, int num)
+{
+    struct metadata *meta = &pkt->meta;
+
+    if (num > MAX_SID_NUM)
+    {
+        return -1;
+    }
+
+    meta->sid.used = num;
+    memcpy(meta->sid.list, sid, num * sizeof(uint16_t));
+    return 0;
+}
+
+// return number of sid
+int packet_get_sid(const struct packet *pkt, uint16_t *sid, int size)
+{
+    const struct metadata *meta = &pkt->meta;
+
+    if (size < meta->sid.used)
+    {
+        return 0;
+    }
+
+    memcpy(sid, meta->sid.list, meta->sid.used * sizeof(uint16_t));
+    return meta->sid.used;
+}
+
+// return  0 : success
+// return -1 : failed
+int packet_prepend_sid(struct packet *pkt, uint16_t sid)
+{
+    struct metadata *meta = &pkt->meta;
+
+    if (meta->sid.used >= MAX_SID_NUM)
+    {
+        return -1;
+    }
+    memmove(meta->sid.list + 1, meta->sid.list, meta->sid.used * sizeof(uint16_t));
+    meta->sid.list[0] = sid;
+    meta->sid.used++;
+    return 0;
+}
+
+// return  0 : success
+// return -1 : failed
+int packet_append_sid(struct packet *pkt, uint16_t sid)
+{
+    struct metadata *meta = &pkt->meta;
+
+    if (meta->sid.used >= MAX_SID_NUM)
+    {
+        return -1;
+    }
+    meta->sid.list[meta->sid.used] = sid;
+    meta->sid.used++;
+    return 0;
+}
+
+// return  0 : success
+// return -1 : failed
+int packet_set_route_ctx(struct packet *pkt, const char *route, int len)
+{
+    struct metadata *meta = &pkt->meta;
+
+    if (len > MAX_ROUTE_LEN)
+    {
+        return -1;
+    }
+
+    memcpy(meta->route.data, route, len);
+    meta->route.len = len;
+    return 0;
+}
+
+// return len of route ctx
+int packet_get_route_ctx(const struct packet *pkt, char *buff, int size)
+{
+    const struct metadata *meta = &pkt->meta;
+
+    if (meta->route.len > size)
+    {
+        return 0;
+    }
+    memcpy(buff, meta->route.data, meta->route.len);
+    return meta->route.len;
+}
+
+void packet_set_user_data(struct packet *pkt, void *user_data)
+{
+    struct metadata *meta = &pkt->meta;
+
+    meta->user_data = user_data;
+}
+
+void *packet_get_user_data(const struct packet *pkt)
+{
+    const struct metadata *meta = &pkt->meta;
+
+    return meta->user_data;
+}
+
+void packet_set_domain(struct packet *pkt, uint64_t domain)
+{
+    struct metadata *meta = &pkt->meta;
+
+    meta->domain = domain;
+}
+
+uint64_t packet_get_domain(const struct packet *pkt)
+{
+    const struct metadata *meta = &pkt->meta;
+
+    return meta->domain;
+}
+
+void packet_set_session_id(struct packet *pkt, uint64_t session_id)
+{
+    struct metadata *meta = &pkt->meta;
+
+    meta->session_id = session_id;
+}
+
+uint64_t packet_get_session_id(const struct packet *pkt)
+{
+    const struct metadata *meta = &pkt->meta;
+
+    return meta->session_id;
+}
+
+void packet_set_direction(struct packet *pkt, enum packet_direction direction)
+{
+    struct metadata *meta = &pkt->meta;
+
+    meta->direction = direction;
+}
+
+enum packet_direction packet_get_direction(const struct packet *pkt)
+{
+    const struct metadata *meta = &pkt->meta;
+
+    return meta->direction;
+}
+
+void packet_set_action(struct packet *pkt, enum packet_action action)
+{
+    struct metadata *meta = &pkt->meta;
+
+    meta->action = action;
+}
+
+enum packet_action packet_get_action(const struct packet *pkt)
+{
+    const struct metadata *meta = &pkt->meta;
+
+    return meta->action;
+}
+
+void packet_set_type(struct packet *pkt, enum packet_type type)
+{
+    struct metadata *meta = &pkt->meta;
+
+    meta->type = type;
+}
+
+enum packet_type packet_get_type(const struct packet *pkt)
+{
+    const struct metadata *meta = &pkt->meta;
+
+    return meta->type;
+}
+
+struct packet *packet_new(uint16_t pkt_len)
+{
+    struct packet *pkt = (struct packet *)calloc(1, sizeof(struct packet) + pkt_len);
+    if (pkt == NULL)
+    {
+        return NULL;
+    }
+    pkt->data_len = pkt_len;
+    pkt->data_ptr = (const char *)pkt + sizeof(struct packet);
+    pkt->need_free = true;
+
+    return pkt;
+}
+
+void packet_free(struct packet *pkt)
+{
+    if (pkt && pkt->need_free)
+    {
+        pkt->need_free = false;
+        free((void *)pkt);
+    }
+}
+
+struct packet *packet_dup(const struct packet *pkt)
+{
+    if (pkt == NULL)
+    {
+        return NULL;
+    }
+
+    struct packet *dup_pkt = packet_new(pkt->data_len);
+    if (dup_pkt == NULL)
+    {
+        return NULL;
+    }
+    memcpy(dup_pkt, pkt, sizeof(struct packet));
+    memcpy((char *)dup_pkt->data_ptr, pkt->data_ptr, pkt->data_len);
+    dup_pkt->need_free = true;
+
+    struct metadata *meta = &dup_pkt->meta;
+    meta->user_data = NULL;
+
+    // update layers
+    for (int8_t i = 0; i < pkt->layers_used; i++)
+    {
+        dup_pkt->layers[i].hdr_ptr = dup_pkt->data_ptr + pkt->layers[i].hdr_offset;
+        dup_pkt->layers[i].pld_ptr = dup_pkt->data_ptr + pkt->layers[i].hdr_offset + pkt->layers[i].hdr_len;
+    }
+
+    // update frag_layer
+    if (pkt->frag_layer)
+    {
+        dup_pkt->frag_layer = &dup_pkt->layers[pkt->frag_layer - pkt->layers];
+    }
+
+    return dup_pkt;
+}
+
+const char *packet_get_data(const struct packet *pkt)
+{
+    return pkt->data_ptr;
+}
+
+uint16_t packet_get_len(const struct packet *pkt)
+{
+    return pkt->data_len;
+}
+
+bool packet_is_fragment(const struct packet *pkt)
+{
+    if (pkt->frag_layer)
+    {
+        return true;
+    }
+    else
+    {
+        return false;
+    }
 }

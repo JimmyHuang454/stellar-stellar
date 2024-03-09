@@ -37,10 +37,12 @@ enum udp_state
 
 enum session_state
 {
-    SESSION_STATE_OPENING = 0x1,
-    SESSION_STATE_ACTIVE = 0x2,
-    SESSION_STATE_CLOSING = 0x3,
-    SESSION_STATE_CLOSED = 0x4,
+    SESSION_STATE_INIT = 0,
+    SESSION_STATE_OPENING = 1,
+    SESSION_STATE_ACTIVE = 2,
+    SESSION_STATE_CLOSING = 3,
+    SESSION_STATE_CLOSED = 4,
+    SESSION_STATE_MAX = 5,
 };
 
 enum session_type

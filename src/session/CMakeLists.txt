@@ -1,7 +1,3 @@
-###############################################################################
-# session manager
-###############################################################################
-
 add_library(session_manager
     session.cpp
     session_pool.cpp
@@ -11,6 +7,6 @@ add_library(session_manager
     session_manager.cpp
 )
 target_include_directories(session_manager PUBLIC ${CMAKE_CURRENT_LIST_DIR})
-target_link_libraries(session_manager timeout dupkt_filter eviction_filter log id_generator)
+target_link_libraries(session_manager timeout duplicated_packet_filter evicted_session_filter log id_generator timestamp)
 
 add_subdirectory(test)

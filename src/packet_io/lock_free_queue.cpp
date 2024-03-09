@@ -2,11 +2,10 @@
 #include <stdlib.h>
 #include <unistd.h>
 
-#include "packet_io.h"
-#include "packet_utils.h"
-#include "packet_queue.h"
+#include "stellar.h"
+#include "lock_free_queue.h"
 
-struct packet_queue
+struct lock_free_queue
 {
     uint64_t *queue;
     uint32_t size;
@@ -14,19 +13,19 @@ struct packet_queue
     uint32_t tail;
 };
 
-struct packet_queue *packet_queue_new(uint32_t size)
+struct lock_free_queue *lock_free_queue_new(uint32_t size)
 {
-    struct packet_queue *queue = (struct packet_queue *)calloc(1, sizeof(struct packet_queue));
+    struct lock_free_queue *queue = (struct lock_free_queue *)calloc(1, sizeof(struct lock_free_queue));
     if (queue == NULL)
     {
-        PACKET_IO_LOG_ERROR("unable to alloc packet queue");
+        LOCK_FREE_QUEUE_LOG_ERROR("unable to new lock free queue");
         return NULL;
     }
 
     queue->queue = (uint64_t *)calloc(size, sizeof(uint64_t));
     if (queue->queue == NULL)
     {
-        PACKET_IO_LOG_ERROR("unable to alloc packet queue buffer");
+        LOCK_FREE_QUEUE_LOG_ERROR("unable to new lock free queue");
         free(queue);
         return NULL;
     }
@@ -38,22 +37,17 @@ struct packet_queue *packet_queue_new(uint32_t size)
     return queue;
 }
 
-void packet_queue_free(struct packet_queue *queue)
+void lock_free_queue_free(struct lock_free_queue *queue)
 {
     if (queue == NULL)
     {
         return;
     }
 
-    struct packet *pkt = NULL;
-    while (1)
+    // wait queue is empty
+    while (queue->head != queue->tail)
     {
-        packet_queue_pop(queue, &pkt);
-        if (pkt == NULL)
-        {
-            break;
-        }
-        packet_free(pkt);
+        usleep(1000);
     }
 
     if (queue->queue)
@@ -65,13 +59,13 @@ void packet_queue_free(struct packet_queue *queue)
     free(queue);
 }
 
-void packet_queue_push(struct packet_queue *queue, struct packet *pkt)
+void lock_free_queue_push(struct lock_free_queue *queue, void *data)
 {
     uint64_t wait = 1000;
 retry:
-    if (__sync_val_compare_and_swap(&queue->queue[queue->tail], 0, pkt) != 0)
+    if (__sync_val_compare_and_swap(&queue->queue[queue->tail], 0, data) != 0)
     {
-        PACKET_IO_LOG_ERROR("packet queue is full, retry later");
+        LOCK_FREE_QUEUE_LOG_ERROR("lock free queue is full, retry later");
         usleep(wait);
         wait *= 2;
         goto retry;
@@ -80,15 +74,15 @@ retry:
     queue->tail = (queue->tail + 1) % queue->size;
 }
 
-void packet_queue_pop(struct packet_queue *queue, struct packet **pkt)
+void lock_free_queue_pop(struct lock_free_queue *queue, void **data)
 {
     uint64_t read = ATOMIC_READ(&queue->queue[queue->head]);
     if (read == 0)
     {
-        *pkt = NULL;
+        *data = NULL;
         return;
     }
     __sync_val_compare_and_swap(&queue->queue[queue->head], read, 0);
-    *pkt = (struct packet *)read;
+    *data = (void *)read;
     queue->head = (queue->head + 1) % queue->size;
 }

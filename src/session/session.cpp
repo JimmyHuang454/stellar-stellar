@@ -1,7 +1,6 @@
 #include <assert.h>
 
 #include "session_private.h"
-#include "packet_utils.h"
 
 #define EX_KEY_MAX_LEN 64
 
@@ -506,6 +505,8 @@ const char *session_state_to_str(enum session_state state)
 {
     switch (state)
     {
+    case SESSION_STATE_INIT:
+        return "init";
     case SESSION_STATE_OPENING:
         return "opening";
     case SESSION_STATE_ACTIVE:

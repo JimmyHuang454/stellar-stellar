@@ -19,6 +19,9 @@ extern "C"
 #define ATOMIC_SET(x, y) __atomic_store_n(x, y, __ATOMIC_RELAXED)
 #define MIN(x, y) ((x) < (y) ? (x) : (y))
 
+#define likely(expr) __builtin_expect((expr), 1)
+#define unlikely(expr) __builtin_expect((expr), 0)
+
 #ifdef STELLAR_GIT_VERSION
 static __attribute__((__used__)) const char *__stellar_version = STELLAR_GIT_VERSION;
 #else

@@ -6,21 +6,12 @@ extern "C"
 {
 #endif
 
-#include "stellar.h"
 #include "packet_io.h"
 #include "ip_reassembly.h"
 #include "session_manager.h"
 
 #define CONFIG_LOG_ERROR(format, ...) LOG_ERROR("config", format, ##__VA_ARGS__)
-#ifndef CONFIG_LOG_ERROR
-#define CONFIG_LOG_ERROR(format, ...) \
-    fprintf(stderr, "ERROR (config), " format "\n", ##__VA_ARGS__);
-#endif
 #define CONFIG_LOG_DEBUG(format, ...) LOG_DEBUG("config", format, ##__VA_ARGS__)
-#ifndef CONFIG_LOG_DEBUG
-#define CONFIG_LOG_DEBUG(format, ...) \
-    fprintf(stderr, "DEBUG (config), " format "\n", ##__VA_ARGS__);
-#endif
 
 struct device_options
 {
@@ -36,8 +27,10 @@ struct config
     struct session_manager_options sess_mgr_opts;
 };
 
-int config_load(struct config *cfg, const char *cfg_file);
-void config_dump(struct config *cfg);
+// return  0: success
+// retuun -1: failed
+int parse_config_file(const char *file, struct config *config);
+void print_config_options(struct config *config);
 
 #ifdef __cpluscplus
 }

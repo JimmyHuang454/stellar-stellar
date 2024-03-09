@@ -35,17 +35,17 @@ struct session_manager_options opts = {
     // udp timeout
     .udp_timeout_data = 2,
 
-    // tcp duplicate packet filter
-    .tcp_dupkt_filter_enable = 1,
-    .tcp_dupkt_filter_capacity = 1000,
-    .tcp_dupkt_filter_timeout = 10,
-    .tcp_dupkt_filter_error_rate = 0.0001,
+    // duplicate packet filter
+    .duplicated_packet_filter_enable = 1,
+    .duplicated_packet_filter_capacity = 1000,
+    .duplicated_packet_filter_timeout = 10,
+    .duplicated_packet_filter_error_rate = 0.0001,
 
-    // udp eviction filter
-    .udp_eviction_filter_enable = 1,
-    .udp_eviction_filter_capacity = 1000,
-    .udp_eviction_filter_timeout = 10,
-    .udp_eviction_filter_error_rate = 0.0001,
+    // evicted session filter
+    .evicted_session_filter_enable = 1,
+    .evicted_session_filter_capacity = 1000,
+    .evicted_session_filter_timeout = 10,
+    .evicted_session_filter_error_rate = 0.0001,
 };
 
 __attribute__((unused)) static void __session_dispatch(struct session *sess)

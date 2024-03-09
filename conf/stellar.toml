@@ -37,14 +37,14 @@ tcp_timeout_discard = 90      # seconds, Range: 1-15,999,999
 # UDP timeout
 udp_timeout_data = 10 # seconds, Range: 1-15,999,999
 
-# TCP duplicate packet filter
-tcp_dupkt_filter_enable = 1
-tcp_dupkt_filter_capacity = 1000000
-tcp_dupkt_filter_timeout = 10         # seconds, Range: 1-60
-tcp_dupkt_filter_error_rate = 0.00001
+# duplicate packet filter
+duplicated_packet_filter_enable = 1
+duplicated_packet_filter_capacity = 1000000
+duplicated_packet_filter_timeout = 10         # seconds, Range: 1-60
+duplicated_packet_filter_error_rate = 0.00001
 
-# UDP eviction filter
-udp_eviction_filter_enable = 1
-udp_eviction_filter_capacity = 1000000
-udp_eviction_filter_timeout = 10         # seconds, Range: 1-60
-udp_eviction_filter_error_rate = 0.00001
+# evicted session filter
+evicted_session_filter_enable = 1
+evicted_session_filter_capacity = 1000000
+evicted_session_filter_timeout = 10         # seconds, Range: 1-60
+evicted_session_filter_error_rate = 0.00001

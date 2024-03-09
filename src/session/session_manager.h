@@ -33,17 +33,17 @@ struct session_manager_options
     // UDP timeout
     uint64_t udp_timeout_data; // seconds, Range: 1-15,999,999
 
-    // TCP duplicate packet filter
-    uint8_t tcp_dupkt_filter_enable;
-    uint64_t tcp_dupkt_filter_capacity;
-    uint64_t tcp_dupkt_filter_timeout; // seconds, Range: 1-60
-    double tcp_dupkt_filter_error_rate;
+    // duplicate packet filter
+    uint8_t duplicated_packet_filter_enable;
+    uint32_t duplicated_packet_filter_capacity;
+    uint32_t duplicated_packet_filter_timeout; // seconds, Range: 1-60
+    double duplicated_packet_filter_error_rate;
 
-    // UDP eviction filter
-    uint8_t udp_eviction_filter_enable;
-    uint64_t udp_eviction_filter_capacity;
-    uint64_t udp_eviction_filter_timeout; // seconds, Range: 1-60
-    double udp_eviction_filter_error_rate;
+    // evicted session filter
+    uint8_t evicted_session_filter_enable;
+    uint32_t evicted_session_filter_capacity;
+    uint32_t evicted_session_filter_timeout; // seconds, Range: 1-60
+    double evicted_session_filter_error_rate;
 };
 
 struct session_manager;

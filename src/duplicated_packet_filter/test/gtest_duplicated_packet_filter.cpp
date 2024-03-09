@@ -1,7 +1,6 @@
 #include <gtest/gtest.h>
 
-#include "dupkt_filter.h"
-#include "timestamp.h"
+#include "duplicated_packet_filter.h"
 
 /******************************************************************************
  * [Protocols in frame: eth:ethertype:ip:ipv6:tcp]
@@ -65,49 +64,29 @@ unsigned char data[] = {
     0x81, 0x80, 0x5c, 0x76, 0x00, 0x00, 0x00, 0x00, 0x80, 0x02, 0x20, 0x00, 0xf7, 0x57, 0x00, 0x00, 0x02, 0x04, 0x04, 0xc4, 0x01, 0x03, 0x03, 0x08, 0x01, 0x01,
     0x04, 0x02};
 
-struct config
-{
-    uint8_t enable;
-    unsigned int capacity;
-    double error_rate;
-    int timeout_s;
-} config = {
+struct duplicated_packet_filter_options opts = {
     .enable = 1,
     .capacity = 1000000,
+    .timeout_sec = 2,
     .error_rate = 0.00001,
-    .timeout_s = 3,
 };
 
-TEST(DUPKT_FILTER, TEST)
+TEST(DUPLICATED_PACKET_FILTER, TEST)
 {
-    timestamp_update();
-
     struct packet pkt;
     packet_parse(&pkt, (const char *)data, sizeof(data));
 
-    struct dupkt_filter *filter = dupkt_filter_new(config.enable, config.capacity, config.error_rate, config.timeout_s);
+    struct duplicated_packet_filter *filter = duplicated_packet_filter_new(&opts, 1);
     EXPECT_TRUE(filter != nullptr);
 
-    EXPECT_TRUE(dupkt_filter_lookup(filter, &pkt) == 0); // no found
-    dupkt_filter_add(filter, &pkt);                      // add
+    EXPECT_TRUE(duplicated_packet_filter_lookup(filter, &pkt, 1) == 0); // no found
+    duplicated_packet_filter_add(filter, &pkt, 1);                      // add
+    EXPECT_TRUE(duplicated_packet_filter_lookup(filter, &pkt, 1) == 1); // found
+    EXPECT_TRUE(duplicated_packet_filter_lookup(filter, &pkt, 2) == 1); // found
+    EXPECT_TRUE(duplicated_packet_filter_lookup(filter, &pkt, 3) == 0); // not found
+    EXPECT_TRUE(duplicated_packet_filter_lookup(filter, &pkt, 4) == 0); // not found
 
-    for (int i = 0; i < 5; i++)
-    {
-        timestamp_update();
-
-        if (i < config.timeout_s)
-        {
-            EXPECT_TRUE(dupkt_filter_lookup(filter, &pkt) == 1); // found
-        }
-        else
-        {
-            EXPECT_TRUE(dupkt_filter_lookup(filter, &pkt) == 0); // no found
-        }
-        sleep(1);
-        printf("sleep[%02d] 1s\n", i);
-    }
-
-    dupkt_filter_free(filter);
+    duplicated_packet_filter_free(filter);
 }
 
 int main(int argc, char **argv)

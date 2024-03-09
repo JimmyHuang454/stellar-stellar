@@ -14,42 +14,42 @@ TEST(SESSION_POOL, POP_PUSH)
     EXPECT_TRUE(sess_pool != NULL);
     EXPECT_TRUE(session_pool_get_count(sess_pool) == 3);
 
-    sess1 = session_pool_alloc(sess_pool);
+    sess1 = session_pool_pop(sess_pool);
     EXPECT_TRUE(sess1 != NULL);
     EXPECT_TRUE(session_pool_get_count(sess_pool) == 2);
-    sess2 = session_pool_alloc(sess_pool);
+    sess2 = session_pool_pop(sess_pool);
     EXPECT_TRUE(sess2 != NULL);
     EXPECT_TRUE(session_pool_get_count(sess_pool) == 1);
-    sess3 = session_pool_alloc(sess_pool);
+    sess3 = session_pool_pop(sess_pool);
     EXPECT_TRUE(sess3 != NULL);
     EXPECT_TRUE(session_pool_get_count(sess_pool) == 0);
-    sess4 = session_pool_alloc(sess_pool);
+    sess4 = session_pool_pop(sess_pool);
     EXPECT_TRUE(sess4 == NULL);
 
-    session_pool_free(sess_pool, sess1);
+    session_pool_push(sess_pool, sess1);
     EXPECT_TRUE(session_pool_get_count(sess_pool) == 1);
-    session_pool_free(sess_pool, sess2);
+    session_pool_push(sess_pool, sess2);
     EXPECT_TRUE(session_pool_get_count(sess_pool) == 2);
-    session_pool_free(sess_pool, sess3);
+    session_pool_push(sess_pool, sess3);
     EXPECT_TRUE(session_pool_get_count(sess_pool) == 3);
 
-    sess1 = session_pool_alloc(sess_pool);
+    sess1 = session_pool_pop(sess_pool);
     EXPECT_TRUE(sess1 != NULL);
     EXPECT_TRUE(session_pool_get_count(sess_pool) == 2);
-    sess2 = session_pool_alloc(sess_pool);
+    sess2 = session_pool_pop(sess_pool);
     EXPECT_TRUE(sess2 != NULL);
     EXPECT_TRUE(session_pool_get_count(sess_pool) == 1);
-    sess3 = session_pool_alloc(sess_pool);
+    sess3 = session_pool_pop(sess_pool);
     EXPECT_TRUE(sess3 != NULL);
     EXPECT_TRUE(session_pool_get_count(sess_pool) == 0);
-    sess4 = session_pool_alloc(sess_pool);
+    sess4 = session_pool_pop(sess_pool);
     EXPECT_TRUE(sess4 == NULL);
 
-    session_pool_free(sess_pool, sess1);
+    session_pool_push(sess_pool, sess1);
     EXPECT_TRUE(session_pool_get_count(sess_pool) == 1);
-    session_pool_free(sess_pool, sess2);
+    session_pool_push(sess_pool, sess2);
     EXPECT_TRUE(session_pool_get_count(sess_pool) == 2);
-    session_pool_free(sess_pool, sess3);
+    session_pool_push(sess_pool, sess3);
     EXPECT_TRUE(session_pool_get_count(sess_pool) == 3);
 
     session_pool_free(sess_pool);
