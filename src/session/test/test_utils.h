@@ -93,23 +93,22 @@ __attribute__((unused)) static void __session_manager_check_counter(struct sessi
                                                                     uint64_t tcp_overload_evict_new_sess_num, uint64_t tcp_overload_evict_old_sess_num,
                                                                     uint64_t udp_overload_evict_new_sess_num, uint64_t udp_overload_evict_old_sess_num)
 {
-    struct session_manager_stat counter;
-    session_manager_get_stat(mgr, &counter);
+    struct session_manager_stat *stat = session_manager_get_stat(mgr);
 
-    EXPECT_TRUE(counter.tcp_sess_num == tcp_opening_sess_num + tcp_active_sess_num + tcp_closing_sess_num);
-    EXPECT_TRUE(counter.tcp_opening_sess_num == tcp_opening_sess_num);
-    EXPECT_TRUE(counter.tcp_active_sess_num == tcp_active_sess_num);
-    EXPECT_TRUE(counter.tcp_closing_sess_num == tcp_closing_sess_num);
+    EXPECT_TRUE(stat->tcp_sess_num == tcp_opening_sess_num + tcp_active_sess_num + tcp_closing_sess_num);
+    EXPECT_TRUE(stat->tcp_opening_sess_num == tcp_opening_sess_num);
+    EXPECT_TRUE(stat->tcp_active_sess_num == tcp_active_sess_num);
+    EXPECT_TRUE(stat->tcp_closing_sess_num == tcp_closing_sess_num);
 
-    EXPECT_TRUE(counter.udp_sess_num == udp_opening_sess_num + udp_active_sess_num + udp_closing_sess_num);
-    EXPECT_TRUE(counter.udp_opening_sess_num == udp_opening_sess_num);
-    EXPECT_TRUE(counter.udp_active_sess_num == udp_active_sess_num);
-    EXPECT_TRUE(counter.udp_closing_sess_num == udp_closing_sess_num);
+    EXPECT_TRUE(stat->udp_sess_num == udp_opening_sess_num + udp_active_sess_num + udp_closing_sess_num);
+    EXPECT_TRUE(stat->udp_opening_sess_num == udp_opening_sess_num);
+    EXPECT_TRUE(stat->udp_active_sess_num == udp_active_sess_num);
+    EXPECT_TRUE(stat->udp_closing_sess_num == udp_closing_sess_num);
 
-    EXPECT_TRUE(counter.tcp_overload_evict_new_sess_num == tcp_overload_evict_new_sess_num);
-    EXPECT_TRUE(counter.tcp_overload_evict_old_sess_num == tcp_overload_evict_old_sess_num);
-    EXPECT_TRUE(counter.udp_overload_evict_new_sess_num == udp_overload_evict_new_sess_num);
-    EXPECT_TRUE(counter.udp_overload_evict_old_sess_num == udp_overload_evict_old_sess_num);
+    EXPECT_TRUE(stat->tcp_overload_evict_new_sess_num == tcp_overload_evict_new_sess_num);
+    EXPECT_TRUE(stat->tcp_overload_evict_old_sess_num == tcp_overload_evict_old_sess_num);
+    EXPECT_TRUE(stat->udp_overload_evict_new_sess_num == udp_overload_evict_new_sess_num);
+    EXPECT_TRUE(stat->udp_overload_evict_old_sess_num == udp_overload_evict_old_sess_num);
 }
 
 __attribute__((unused)) static void __session_manager_check_tcp_timeout_init(struct session_manager *mgr, struct session_manager_options *opts)
