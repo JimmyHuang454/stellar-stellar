@@ -43,10 +43,6 @@ struct session
     uint64_t create_time;
     uint64_t last_time;
 
-    // session l4 state
-    enum tcp_state tcp_state;
-    enum udp_state udp_state;
-
     // session packet
     struct packet *c2s_1st_pkt;
     struct packet *s2c_1st_pkt;

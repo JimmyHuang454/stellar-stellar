@@ -2,18 +2,18 @@
 #include <assert.h>
 
 #include "stellar.h"
-#include "timestamp.h"
-#include "session_private.h"
+#include "tcp_utils.h"
+#include "udp_utils.h"
+#include "id_generator.h"
 #include "session_pool.h"
 #include "session_table.h"
 #include "session_timer.h"
 #include "session_queue.h"
 #include "session_manager.h"
-#include "tcp_utils.h"
-#include "udp_utils.h"
-#include "duplicated_packet_filter.h"
+#include "session_private.h"
+#include "session_transition.h"
 #include "evicted_session_filter.h"
-#include "id_generator.h"
+#include "duplicated_packet_filter.h"
 
 struct session_manager
 {
@@ -21,338 +21,87 @@ struct session_manager
      struct session_table *tcp_sess_table;
      struct session_table *udp_sess_table;
      struct session_timer *sess_timer;
-     struct session_queue *sess_evicted_queue;
+     struct session_queue *sess_evicte_queue;
 
-     struct duplicated_packet_filter *tcp_dup_pkt_filter;
-     struct evicted_session_filter *udp_evc_sess_filter;
+     struct duplicated_packet_filter *dup_pkt_filter;
+     struct evicted_session_filter *evicte_sess_filter;
 
      struct session_manager_options opts;
-
-     /***************************************************************
-      * session manager status
-      ***************************************************************/
-
      struct session_manager_stat stat;
-
-     // packet filter status
-     uint64_t npkts_miss_l4_proto; // fast forward
-
-     uint64_t npkts_hit_tcp_miss_sess; // fast forward
-     uint64_t npkts_hit_tcp_dupkt;     // fast forward
-     uint64_t npkts_hit_tcp_discard;   // drop
-
-     uint64_t npkts_hit_udp_evicted; // fast forward
 };
 
-enum trigger
-{
-     NONE = 0,
-
-     // packet
-     TCP_SYN = 1 << 0,
-     TCP_SYN_ACK = 1 << 1,
-     TCP_FIN = 1 << 2, // only fist fin
-     TCP_RST = 1 << 3,
-     TCP_DATA = 1 << 4,
-     UDP_DATA = 1 << 5,
-
-     // session timeout
-     TIMEOUT = 1 << 6,
-
-     // session table full evict
-     LRU_EVICT = 1 << 7,
-};
-
-/*
- * session finite state machine
- *
- *  SESSION_STATE_INIT    -> SESSION_STATE_INIT            ( NONE )
- *  SESSION_STATE_INIT    -> SESSION_STATE_OPENING         ( TCP_SYN | TCP_SYN_ACK | UDP_DATA )
- *
- *  SESSION_STATE_OPENING -> SESSION_STATE_OPENING         ( NONE )
- *  SESSION_STATE_OPENING -> SESSION_STATE_ACTIVE          ( TCP_DATA | UDP_DATA )
- *  SESSION_STATE_OPENING -> SESSION_STATE_CLOSING         ( TCP_FIN | TCP_RST | TIMEOUT )
- *  SESSION_STATE_OPENING -> SESSION_STATE_CLOSED          ( LRU_EVICT )
- *
- *  SESSION_STATE_ACTIVE  -> SESSION_STATE_ACTIVE          ( NONE )
- *  SESSION_STATE_ACTIVE  -> SESSION_STATE_CLOSING         ( TCP_FIN | TCP_RST | TIMEOUT )
- *  SESSION_STATE_ACTIVE  -> SESSION_STATE_CLOSED          ( LRU_EVICT )
- *
- *  SESSION_STATE_CLOSING -> SESSION_STATE_CLOSING         ( NONE )
- *  SESSION_STATE_CLOSING -> SESSION_STATE_CLOSED          ( TIMEOUT | LRU_EVICT )
- */
-
-struct session_finite_state_machine
-{
-     int trigger_mask;
-     enum session_state next_state;
-} sess_fsm[SESSION_STATE_MAX][8];
-
-void session_finite_state_machine_init()
-{
-     // SESSION_STATE_INIT    -> SESSION_STATE_OPENING         ( TCP_SYN | TCP_SYN_ACK | UDP_DATA )
-     // SESSION_STATE_INIT    -> SESSION_STATE_INIT            ( NONE )
-
-     sess_fsm[SESSION_STATE_INIT][0].trigger_mask = TCP_SYN | TCP_SYN_ACK | UDP_DATA;
-     sess_fsm[SESSION_STATE_INIT][0].next_state = SESSION_STATE_OPENING;
-
-     sess_fsm[SESSION_STATE_INIT][1].trigger_mask = NONE;
-     sess_fsm[SESSION_STATE_INIT][1].next_state = SESSION_STATE_INIT;
-
-     // SESSION_STATE_OPENING -> SESSION_STATE_ACTIVE          ( TCP_DATA | UDP_DATA )
-     // SESSION_STATE_OPENING -> SESSION_STATE_CLOSING         ( TCP_FIN | TCP_RST | TIMEOUT )
-     // SESSION_STATE_OPENING -> SESSION_STATE_CLOSED          ( LRU_EVICT )
-     // SESSION_STATE_OPENING -> SESSION_STATE_OPENING         ( NONE )
-
-     sess_fsm[SESSION_STATE_OPENING][0].trigger_mask = TCP_DATA | UDP_DATA;
-     sess_fsm[SESSION_STATE_OPENING][0].next_state = SESSION_STATE_ACTIVE;
-
-     sess_fsm[SESSION_STATE_OPENING][1].trigger_mask = TCP_FIN | TCP_RST | TIMEOUT;
-     sess_fsm[SESSION_STATE_OPENING][1].next_state = SESSION_STATE_CLOSING;
-
-     sess_fsm[SESSION_STATE_OPENING][2].trigger_mask = LRU_EVICT;
-     sess_fsm[SESSION_STATE_OPENING][2].next_state = SESSION_STATE_CLOSED;
-
-     sess_fsm[SESSION_STATE_OPENING][3].trigger_mask = NONE;
-     sess_fsm[SESSION_STATE_OPENING][3].next_state = SESSION_STATE_OPENING;
-
-     // SESSION_STATE_ACTIVE  -> SESSION_STATE_CLOSING         ( TCP_FIN | TCP_RST | TIMEOUT )
-     // SESSION_STATE_ACTIVE  -> SESSION_STATE_CLOSED          ( LRU_EVICT )
-     // SESSION_STATE_ACTIVE  -> SESSION_STATE_ACTIVE          ( NONE )
-
-     sess_fsm[SESSION_STATE_ACTIVE][0].trigger_mask = TCP_FIN | TCP_RST | TIMEOUT;
-     sess_fsm[SESSION_STATE_ACTIVE][0].next_state = SESSION_STATE_CLOSING;
-
-     sess_fsm[SESSION_STATE_ACTIVE][1].trigger_mask = LRU_EVICT;
-     sess_fsm[SESSION_STATE_ACTIVE][1].next_state = SESSION_STATE_CLOSED;
-
-     sess_fsm[SESSION_STATE_ACTIVE][2].trigger_mask = NONE;
-     sess_fsm[SESSION_STATE_ACTIVE][2].next_state = SESSION_STATE_ACTIVE;
-
-     // SESSION_STATE_CLOSING -> SESSION_STATE_CLOSED          ( TIMEOUT | LRU_EVICT )
-     // SESSION_STATE_CLOSING -> SESSION_STATE_CLOSING         ( NONE )
-
-     sess_fsm[SESSION_STATE_CLOSING][0].trigger_mask = TIMEOUT | LRU_EVICT;
-     sess_fsm[SESSION_STATE_CLOSING][0].next_state = SESSION_STATE_CLOSED;
-
-     sess_fsm[SESSION_STATE_CLOSING][1].trigger_mask = NONE;
-     sess_fsm[SESSION_STATE_CLOSING][1].next_state = SESSION_STATE_CLOSING;
-}
-
-enum session_state session_finite_state_machine_run(enum session_state curr_state, enum trigger trigger)
-{
-     struct session_finite_state_machine *list = sess_fsm[curr_state];
-     for (int i = 0; i < 8; i++)
-     {
-          int mask = list[i].trigger_mask;
-          if (mask & trigger)
-          {
-               return list[i].next_state;
-          }
-
-          if (mask == NONE)
-          {
-               return list[i].next_state;
-          }
-     }
-
-     assert(0);
-
-     return curr_state;
-}
-
-static inline void tcp_init_timeout_cb(struct session *sess, void *arg);
-static inline void tcp_handshake_timeout_cb(struct session *sess, void *arg);
-static inline void tcp_data_timeout_cb(struct session *sess, void *arg);
-static inline void tcp_half_closed_timeout_cb(struct session *sess, void *arg);
-static inline void tcp_time_wait_timeout_cb(struct session *sess, void *arg);
-static inline void udp_data_timeout_cb(struct session *sess, void *arg);
-
-static inline int session_manager_check_options(struct session_manager_options *opts);
-static inline int session_manager_update_tcp_filter(struct session_manager *mgr, struct session *sess, const struct packet *pkt, enum session_dir curr_dir);
-
-static inline enum session_dir judge_direction_by_tuple6(const struct tuple6 *key);
-static inline enum session_dir judge_direction_by_session(const struct session *sess, const struct tuple6 *key);
-
-static inline void session_update_tcp_state(struct session *sess, const struct layer *tcp_layer, enum session_dir curr_dir);
-static inline void session_update_udp_state(struct session *sess, const struct layer *udp_layer, enum session_dir curr_dir);
-
-static inline void session_manager_update_session_state(struct session_manager *mgr, struct session *sess, enum session_state state);
-static inline void session_manager_update_session_timer(struct session_manager *mgr, struct session *sess, session_expire_cb expire_cb, uint64_t timeout_sec);
-static inline void session_manager_update_session_base(struct session_manager *mgr, struct session *sess, const struct tuple6 *key, enum session_dir curr_dir);
-static inline void session_manager_update_session_packet(struct session_manager *mgr, struct session *sess, const struct packet *pkt, enum session_dir curr_dir);
-
-static inline void session_manager_update_udp_to_opening(struct session_manager *mgr, struct session *sess);
-static inline void session_manager_update_udp_to_active(struct session_manager *mgr, struct session *sess);
-static inline void session_manager_update_udp_to_closing(struct session_manager *mgr, struct session *sess);
-static inline void session_manager_update_tcp_to_opening(struct session_manager *mgr, struct session *sess, int opening_by_syn);
-static inline void session_manager_update_tcp_to_active(struct session_manager *mgr, struct session *sess);
-static inline void session_manager_update_tcp_to_closing(struct session_manager *mgr, struct session *sess, int enable_time_wait);
-
-static inline void session_manager_handle_tcp_on_opening(struct session_manager *mgr, struct session *sess, enum tcp_state tcp_old_state, enum tcp_state tcp_curr_state);
-static inline void session_manager_handle_tcp_on_active(struct session_manager *mgr, struct session *sess, enum tcp_state tcp_old_state, enum tcp_state tcp_curr_state);
-static inline void session_manager_handle_tcp_on_closing(struct session_manager *mgr, struct session *sess, enum tcp_state tcp_old_state, enum tcp_state tcp_curr_state);
-
-static inline struct session *session_manager_new_tcp_session(struct session_manager *mgr, const struct packet *pkt, const struct tuple6 *key);
-static inline struct session *session_manager_new_udp_session(struct session_manager *mgr, const struct packet *pkt, const struct tuple6 *key);
-static inline int session_manager_update_tcp_session(struct session_manager *mgr, struct session *sess, const struct packet *pkt);
-static inline int session_manager_update_udp_session(struct session_manager *mgr, struct session *sess, const struct packet *pkt);
-
-void session_manager_free_session(struct session_manager *mgr, struct session *sess);
-static inline void session_manager_evicte_session(struct session_manager *mgr, struct session *sess);
+#define EVICTE_SESSION_BURST (RX_BURST_MAX)
 
 /******************************************************************************
- * Private API
+ * Options
  ******************************************************************************/
 
-static inline void tcp_init_timeout_cb(struct session *sess, void *arg)
-{
-     SESSION_LOG_DEBUG("run tcp_init_timeout_cb on session %lu", session_get_id(sess));
-     struct session_manager *mgr = (struct session_manager *)arg;
-     assert(mgr != NULL);
-
-     if (session_get_closing_reason(sess) == 0)
-     {
-          session_set_closing_reason(sess, CLOSING_BY_TIMEOUT);
-     }
-     session_manager_update_tcp_to_closing(mgr, sess, 1);
-}
-
-static inline void tcp_handshake_timeout_cb(struct session *sess, void *arg)
-{
-     SESSION_LOG_DEBUG("run tcp_handshake_timeout_cb on session %lu", session_get_id(sess));
-     struct session_manager *mgr = (struct session_manager *)arg;
-     assert(mgr != NULL);
-
-     if (session_get_closing_reason(sess) == 0)
-     {
-          session_set_closing_reason(sess, CLOSING_BY_TIMEOUT);
-     }
-     session_manager_update_tcp_to_closing(mgr, sess, 1);
-}
-
-static inline void tcp_data_timeout_cb(struct session *sess, void *arg)
-{
-     SESSION_LOG_DEBUG("run tcp_data_timeout_cb on session %lu", session_get_id(sess));
-     struct session_manager *mgr = (struct session_manager *)arg;
-     assert(mgr != NULL);
-
-     if (session_get_closing_reason(sess) == 0)
-     {
-          session_set_closing_reason(sess, CLOSING_BY_TIMEOUT);
-     }
-     session_manager_update_tcp_to_closing(mgr, sess, 1);
-}
-
-static inline void tcp_half_closed_timeout_cb(struct session *sess, void *arg)
-{
-     SESSION_LOG_DEBUG("run tcp_half_closed_timeout_cb on session %lu", session_get_id(sess));
-     struct session_manager *mgr = (struct session_manager *)arg;
-     assert(mgr != NULL);
-
-     if (session_get_closing_reason(sess) == 0)
-     {
-          session_set_closing_reason(sess, CLOSING_BY_TIMEOUT);
-     }
-     session_manager_update_tcp_to_closing(mgr, sess, 1);
-}
-
-static inline void tcp_time_wait_timeout_cb(struct session *sess, void *arg)
-{
-     SESSION_LOG_DEBUG("run tcp_time_wait_timeout_cb on session %lu", session_get_id(sess));
-     struct session_manager *mgr = (struct session_manager *)arg;
-     assert(mgr != NULL);
-
-     session_manager_free_session(mgr, sess);
-}
-
-static inline void udp_data_timeout_cb(struct session *sess, void *arg)
-{
-     SESSION_LOG_DEBUG("run udp_data_timeout_cb on session %lu", session_get_id(sess));
-     struct session_manager *mgr = (struct session_manager *)arg;
-     assert(mgr != NULL);
-
-     if (session_get_closing_reason(sess) == 0)
-     {
-          session_set_closing_reason(sess, CLOSING_BY_TIMEOUT);
-     }
-     session_manager_update_udp_to_closing(mgr, sess);
-}
-
-// return  0: success
-// return -1: invalid opts
-static inline int session_manager_check_options(struct session_manager_options *opts)
+static int check_options(struct session_manager_options *opts)
 {
      if (opts == NULL)
      {
-          SESSION_LOG_ERROR("invalid opts");
+          SESSION_LOG_ERROR("invalid options");
           return -1;
      }
-
      // max session number
-     if (opts->max_tcp_session_num < 2)
+     if (opts->max_tcp_session_num < EVICTE_SESSION_BURST * 2)
      {
-          SESSION_LOG_ERROR("invalid max tcp session number");
+          SESSION_LOG_ERROR("invalid max tcp session number, must be greater than %d", EVICTE_SESSION_BURST * 2);
           return -1;
      }
-     if (opts->max_udp_session_num < 2)
+     if (opts->max_udp_session_num < EVICTE_SESSION_BURST * 2)
      {
-          SESSION_LOG_ERROR("invalid max udp session number");
+          SESSION_LOG_ERROR("invalid max udp session number, must be greater than %d", EVICTE_SESSION_BURST * 2);
           return -1;
      }
-
      // session overload
      if (opts->tcp_overload_evict_old_sess != 0 && opts->tcp_overload_evict_old_sess != 1)
      {
           SESSION_LOG_ERROR("invalid tcp overload evict old session, support range: 0-1");
           return -1;
      }
-
      if (opts->udp_overload_evict_old_sess != 0 && opts->udp_overload_evict_old_sess != 1)
      {
           SESSION_LOG_ERROR("invalid udp overload evict old session, support range: 0-1");
           return -1;
      }
-
      // TCP timeout opts
-     if (opts->tcp_timeout_init < 1 || opts->tcp_timeout_init > 60)
+     if (opts->tcp_timeout_init < 1 || opts->tcp_timeout_init > 60000)
      {
-          SESSION_LOG_ERROR("invalid tcp timeout init, support range: 1-60");
+          SESSION_LOG_ERROR("invalid tcp timeout init, support range: 1-60,000");
           return -1;
      }
-     if (opts->tcp_timeout_handshake < 1 || opts->tcp_timeout_handshake > 60)
+     if (opts->tcp_timeout_handshake < 1 || opts->tcp_timeout_handshake > 60000)
      {
-          SESSION_LOG_ERROR("invalid tcp timeout handshake, support range: 1-60");
+          SESSION_LOG_ERROR("invalid tcp timeout handshake, support range: 1-60,000");
           return -1;
      }
-     if (opts->tcp_timeout_data < 1 || opts->tcp_timeout_data > 15999999)
+     if (opts->tcp_timeout_data < 1 || opts->tcp_timeout_data > 15999999000)
      {
-          SESSION_LOG_ERROR("invalid tcp timeout data, support range: 1-15,999,999");
+          SESSION_LOG_ERROR("invalid tcp timeout data, support range: 1-15,999,999,000");
           return -1;
      }
-     if (opts->tcp_timeout_half_closed < 1 || opts->tcp_timeout_half_closed > 604800)
+     if (opts->tcp_timeout_half_closed < 1 || opts->tcp_timeout_half_closed > 604800000)
      {
-          SESSION_LOG_ERROR("invalid tcp timeout half closed, support range: 1-604,800");
+          SESSION_LOG_ERROR("invalid tcp timeout half closed, support range: 1-604,800,000");
           return -1;
      }
-     if (opts->tcp_timeout_time_wait < 1 || opts->tcp_timeout_time_wait > 600)
+     if (opts->tcp_timeout_time_wait < 1 || opts->tcp_timeout_time_wait > 600000)
      {
-          SESSION_LOG_ERROR("invalid tcp timeout time wait, support range: 1-600");
+          SESSION_LOG_ERROR("invalid tcp timeout time wait, support range: 1-600,000");
           return -1;
      }
-     if (opts->tcp_timeout_discard < 1 || opts->tcp_timeout_discard > 15999999)
+     if (opts->tcp_timeout_discard < 1 || opts->tcp_timeout_discard > 15999999000)
      {
-          SESSION_LOG_ERROR("invalid tcp timeout discard, support range: 1-15,999,999");
+          SESSION_LOG_ERROR("invalid tcp timeout discard, support range: 1-15,999,999,000");
           return -1;
      }
-
      // UDP timeout opts
-     if (opts->udp_timeout_data < 1 || opts->udp_timeout_data > 15999999)
+     if (opts->udp_timeout_data < 1 || opts->udp_timeout_data > 15999999000)
      {
-          SESSION_LOG_ERROR("invalid udp timeout data, support range: 1-15,999,999");
+          SESSION_LOG_ERROR("invalid udp timeout data, support range: 1-15,999,999,000");
           return -1;
      }
-
      // duplicate packet filter opts
      if (opts->duplicated_packet_filter_enable != 0 && opts->duplicated_packet_filter_enable != 1)
      {
@@ -366,9 +115,9 @@ static inline int session_manager_check_options(struct session_manager_options *
                SESSION_LOG_ERROR("invalid duplicate packet filter capacity");
                return -1;
           }
-          if (opts->duplicated_packet_filter_timeout < 1 || opts->duplicated_packet_filter_timeout > 60)
+          if (opts->duplicated_packet_filter_timeout < 1 || opts->duplicated_packet_filter_timeout > 60000)
           {
-               SESSION_LOG_ERROR("invalid duplicate packet filter timeout, support range: 1-60");
+               SESSION_LOG_ERROR("invalid duplicate packet filter timeout, support range: 1-60,000");
                return -1;
           }
           if (opts->duplicated_packet_filter_error_rate < 0 || opts->duplicated_packet_filter_error_rate > 1)
@@ -377,7 +126,6 @@ static inline int session_manager_check_options(struct session_manager_options *
                return -1;
           }
      }
-
      // eviction filter opts
      if (opts->evicted_session_filter_enable != 0 && opts->evicted_session_filter_enable != 1)
      {
@@ -391,9 +139,9 @@ static inline int session_manager_check_options(struct session_manager_options *
                SESSION_LOG_ERROR("invalid eviction filter capacity");
                return -1;
           }
-          if (opts->evicted_session_filter_timeout < 1 || opts->evicted_session_filter_timeout > 60)
+          if (opts->evicted_session_filter_timeout < 1 || opts->evicted_session_filter_timeout > 60000)
           {
-               SESSION_LOG_ERROR("invalid eviction filter timeout, support range: 1-60");
+               SESSION_LOG_ERROR("invalid eviction filter timeout, support range: 1-60,000");
                return -1;
           }
           if (opts->evicted_session_filter_error_rate < 0 || opts->evicted_session_filter_error_rate > 1)
@@ -406,57 +154,86 @@ static inline int session_manager_check_options(struct session_manager_options *
      return 0;
 }
 
-// return 1: duplicate packet
-// return 0: not duplicate packet
-static inline int session_manager_update_tcp_filter(struct session_manager *mgr, struct session *sess, const struct packet *pkt, enum session_dir curr_dir)
+/******************************************************************************
+ * Stat
+ ******************************************************************************/
+
+static void session_stat_inc(struct session_stat *stat, enum session_state state)
 {
-     if (curr_dir == SESSION_DIR_C2S)
+     switch (state)
      {
-          if (session_get_c2s_packets(sess) < 3)
-          {
-               goto dupkt_fitler;
-          }
-     }
-     else if (curr_dir == SESSION_DIR_S2C)
-     {
-          if (session_get_s2c_packets(sess) < 3)
-          {
-               goto dupkt_fitler;
-          }
-     }
-
-     if (session_get_dup_traffic_flag(sess) == DUP_TRAFFIC_YES)
-     {
-          goto dupkt_fitler;
-     }
-     else
-     {
-          return 0;
-     }
-
-dupkt_fitler:
-     if (duplicated_packet_filter_lookup(mgr->tcp_dup_pkt_filter, pkt, timestamp_get_sec()))
-     {
-          return 1;
-     }
-     else
-     {
-          duplicated_packet_filter_add(mgr->tcp_dup_pkt_filter, pkt, timestamp_get_sec());
-          return 0;
+     case SESSION_STATE_INIT:
+          stat->nr_sess_init++;
+          break;
+     case SESSION_STATE_OPENING:
+          stat->nr_sess_opening++;
+          break;
+     case SESSION_STATE_ACTIVE:
+          stat->nr_sess_active++;
+          break;
+     case SESSION_STATE_CLOSING:
+          stat->nr_sess_closing++;
+          break;
+     case SESSION_STATE_CLOSED:
+          stat->nr_sess_closed++;
+          break;
+     default:
+          break;
      }
 }
 
-static inline enum session_dir judge_direction_by_tuple6(const struct tuple6 *key)
+static void session_stat_dec(struct session_stat *stat, enum session_state state)
 {
-     uint16_t src_port = ntohs(key->src_port);
-     uint16_t dst_port = ntohs(key->dst_port);
+     switch (state)
+     {
+     case SESSION_STATE_INIT:
+          stat->nr_sess_init--;
+          break;
+     case SESSION_STATE_OPENING:
+          stat->nr_sess_opening--;
+          break;
+     case SESSION_STATE_ACTIVE:
+          stat->nr_sess_active--;
+          break;
+     case SESSION_STATE_CLOSING:
+          stat->nr_sess_closing--;
+          break;
+     case SESSION_STATE_CLOSED:
+          stat->nr_sess_closed--;
+          break;
+     default:
+          break;
+     }
+}
 
+static void session_stat_update(struct session_manager *mgr, struct session *sess, enum session_state curr_state, enum session_state next_state)
+{
+     switch (session_get_type(sess))
+     {
+     case SESSION_TYPE_TCP:
+          session_stat_dec(&mgr->stat.tcp_sess, curr_state);
+          session_stat_inc(&mgr->stat.tcp_sess, next_state);
+          break;
+     case SESSION_TYPE_UDP:
+          session_stat_dec(&mgr->stat.udp_sess, curr_state);
+          session_stat_inc(&mgr->stat.udp_sess, next_state);
+          break;
+     default:
+          break;
+     }
+}
+
+/******************************************************************************
+ * Session Direction
+ ******************************************************************************/
+
+static enum session_dir identify_direction_by_port(uint16_t src_port, uint16_t dst_port)
+{
      // big port is client
      if (src_port > dst_port)
      {
           return SESSION_DIR_C2S;
      }
-
      else if (src_port < dst_port)
      {
           return SESSION_DIR_S2C;
@@ -468,7 +245,7 @@ static inline enum session_dir judge_direction_by_tuple6(const struct tuple6 *ke
      }
 }
 
-static inline enum session_dir judge_direction_by_session(const struct session *sess, const struct tuple6 *key)
+static enum session_dir identify_direction_by_history(const struct session *sess, const struct tuple6 *key)
 {
      if (tuple6_cmp(session_get0_key(sess), key) == 0)
      {
@@ -480,636 +257,377 @@ static inline enum session_dir judge_direction_by_session(const struct session *
      }
 }
 
-static inline void session_update_tcp_state(struct session *sess, const struct layer *tcp_layer, enum session_dir curr_dir)
+/******************************************************************************
+ * Session Filter
+ ******************************************************************************/
+
+#define MAX_FILTER_NUM_PER_STAGE 4
+enum filter_stage
 {
-     const struct tcphdr *hdr = (const struct tcphdr *)tcp_layer->hdr_ptr;
-     uint64_t state = session_get_tcp_state(sess);
-     if (tcp_hdr_get_syn_flag(hdr))
+     FILTER_STAGE_PRE_NEW_SESS,
+     FILTER_STAGE_PRE_UPDATE_SESS,
+     MAX_FILTER_STAGE,
+};
+
+// return 1: bypass
+// return 0: not bypass
+typedef int filter(struct session_manager *mgr, struct session *sess, const struct packet *pkt, const struct tuple6 *key, uint64_t now);
+
+// on pre new session
+static int session_manager_self_protection(struct session_manager *mgr, struct session *sess, const struct packet *pkt, const struct tuple6 *key, uint64_t now)
+{
+     struct session_manager_options *opts = &mgr->opts;
+     struct session_manager_stat *stat = &mgr->stat;
+     switch (key->ip_proto)
      {
-          state |= (tcp_hdr_get_ack_flag(hdr) ? TCP_SYNACK_RECVED : TCP_SYN_RECVED);
+     case IPPROTO_TCP:
+          if (stat->tcp_sess.nr_sess_used >= opts->max_tcp_session_num)
+          {
+               stat->evc_pkt.nr_pkts++;
+               stat->evc_pkt.nr_bytes += packet_get_len(pkt);
+               stat->tcp_sess.nr_new_sess_evicted++;
+               return 1;
+          }
+          break;
+     case IPPROTO_UDP:
+          if (stat->udp_sess.nr_sess_used >= opts->max_udp_session_num)
+          {
+               stat->evc_pkt.nr_pkts++;
+               stat->evc_pkt.nr_bytes += packet_get_len(pkt);
+               stat->udp_sess.nr_new_sess_evicted++;
+               return 1;
+          }
+          break;
+     default:
+          break;
+     }
+
+     return 0;
+}
+
+// on pre new session
+static int session_manager_filter_evicted_session(struct session_manager *mgr, struct session *sess, const struct packet *pkt, const struct tuple6 *key, uint64_t now)
+{
+     if (evicted_session_filter_lookup(mgr->evicte_sess_filter, key, now))
+     {
+          mgr->stat.evc_pkt.nr_pkts++;
+          mgr->stat.evc_pkt.nr_bytes += packet_get_len(pkt);
+          return 1;
+     }
+
+     return 0;
+}
+
+// on pre update session
+static int session_manager_filter_duplicated_packet(struct session_manager *mgr, struct session *sess, const struct packet *pkt, const struct tuple6 *key, uint64_t now)
+{
+     enum session_dir dir = identify_direction_by_history(sess, key);
+     if ((dir == SESSION_DIR_C2S && session_get_c2s_packets(sess) < 3) ||
+         (dir == SESSION_DIR_S2C && session_get_s2c_packets(sess) < 3) ||
+         (session_get_dup_traffic_flag(sess) == DUP_TRAFFIC_YES))
+     {
+          if (duplicated_packet_filter_lookup(mgr->dup_pkt_filter, pkt, now))
+          {
+               mgr->stat.dup_pkt.nr_pkts++;
+               mgr->stat.dup_pkt.nr_bytes += packet_get_len(pkt);
+               session_set_dup_traffic_flag(sess, DUP_TRAFFIC_YES);
+               return 1;
+          }
+          else
+          {
+               duplicated_packet_filter_add(mgr->dup_pkt_filter, pkt, now);
+               return 0;
+          }
+     }
+
+     return 0;
+}
+
+filter *smf[MAX_FILTER_STAGE][MAX_FILTER_NUM_PER_STAGE];
+
+static void session_filter_init()
+{
+     for (int i = 0; i < MAX_FILTER_STAGE; i++)
+     {
+          for (int j = 0; j < MAX_FILTER_NUM_PER_STAGE; j++)
+          {
+               smf[i][j] = NULL;
+          }
+     }
+
+     smf[FILTER_STAGE_PRE_NEW_SESS][0] = session_manager_self_protection;
+     smf[FILTER_STAGE_PRE_NEW_SESS][1] = session_manager_filter_evicted_session;
+     smf[FILTER_STAGE_PRE_NEW_SESS][2] = NULL;
+
+     smf[FILTER_STAGE_PRE_UPDATE_SESS][0] = session_manager_filter_duplicated_packet;
+     smf[FILTER_STAGE_PRE_UPDATE_SESS][1] = NULL;
+}
+
+// return 1: bypass packet
+// return 0: not bypass packet
+static int session_filter_run(struct session_manager *mgr, enum filter_stage stage, struct session *sess, const struct packet *pkt, const struct tuple6 *key, uint64_t now)
+{
+     filter **list = smf[stage];
+     for (int i = 0; i < MAX_FILTER_NUM_PER_STAGE; i++)
+     {
+          if (list[i])
+          {
+               if (list[i](mgr, sess, pkt, key, now))
+               {
+                    return 1;
+               }
+          }
+          else
+          {
+               break;
+          }
+     }
+
+     return 0;
+}
+
+/******************************************************************************
+ * Session Manager
+ ******************************************************************************/
+
+static void timer_update(struct session_timer *timer, struct session *sess, uint64_t abs_timeout)
+{
+     session_timer_del(timer, sess);
+     session_set_expirecb(sess, NULL, NULL, abs_timeout);
+     session_timer_add(timer, sess);
+}
+
+static void session_update(struct session *sess, enum session_state next_state, const struct packet *pkt, const struct tuple6 *key, enum session_dir dir, uint64_t now)
+{
+     if (session_get_state(sess) == SESSION_STATE_INIT)
+     {
+          session_set_key(sess, key);
+          session_set_key_dir(sess, dir);
+          session_set_new_time(sess, now);
+          switch (key->ip_proto)
+          {
+          case IPPROTO_TCP:
+               session_set_type(sess, SESSION_TYPE_TCP);
+               break;
+          case IPPROTO_UDP:
+               session_set_type(sess, SESSION_TYPE_UDP);
+               break;
+          default:
+               assert(0);
+               break;
+          }
+     }
+
+     if (dir == SESSION_DIR_C2S)
+     {
+          session_inc_c2s_metrics(sess, 1, packet_get_len(pkt));
+          session_set_c2s_1st_pkt(sess, pkt);
      }
      else
      {
-          if (tcp_hdr_get_ack_flag(hdr))
-          {
-               if (curr_dir == SESSION_DIR_C2S)
-               {
-                    state |= TCP_C2S_ACK_RECVED;
-               }
-               else if (curr_dir == SESSION_DIR_S2C)
-               {
-                    state |= TCP_S2C_ACK_RECVED;
-               }
-          }
-     }
-     if (tcp_hdr_get_fin_flag(hdr))
-     {
-          if (curr_dir == SESSION_DIR_C2S)
-          {
-               state |= TCP_C2S_FIN_RECVED;
-          }
-          else if (curr_dir == SESSION_DIR_S2C)
-          {
-               state |= TCP_S2C_FIN_RECVED;
-          }
-     }
-     if (tcp_hdr_get_rst_flag(hdr))
-     {
-          if (curr_dir == SESSION_DIR_C2S)
-          {
-               state |= TCP_C2S_RST_RECVED;
-          }
-          else if (curr_dir == SESSION_DIR_S2C)
-          {
-               state |= TCP_S2C_RST_RECVED;
-          }
-     }
-     if (tcp_layer->pld_len > 0)
-     {
-          if (curr_dir == SESSION_DIR_C2S)
-          {
-               state |= TCP_C2S_DATA_RECVED;
-          }
-          else if (curr_dir == SESSION_DIR_S2C)
-          {
-               state |= TCP_S2C_DATA_RECVED;
-          }
-     }
-
-     session_set_tcp_state(sess, (enum tcp_state)state);
-}
-
-static inline void session_update_udp_state(struct session *sess, const struct layer *udp_layer, enum session_dir curr_dir)
-{
-     uint64_t state = session_get_udp_state(sess);
-     if (curr_dir == SESSION_DIR_C2S)
-     {
-          state |= UDP_C2S_RECVED;
-     }
-     else if (curr_dir == SESSION_DIR_S2C)
-     {
-          state |= UDP_S2C_RECVED;
-     }
-     session_set_udp_state(sess, (enum udp_state)state);
-}
-
-/*
-on opening update session
-[*] session_init
-[*] session_set_id
-[*] session_set_key
-[*] session_set_key_dir
-[*] session_set_type
-[*] session_set_new_time
-[*] session_set_state
-
-on packet update session
-[*] session_inc_c2s_metrics
-[*] session_inc_s2c_metrics
-[*] session_set_c2s_1st_pkt
-[*] session_set_s2c_1st_pkt
-[*] session_set_c2s_1st_pkt_md
-[*] session_set_s2c_1st_pkt_md
-[*] session_set0_cur_pkt
-[*] session_set_cur_dir
-[*] session_set_last_time
-    session_set_state
-    session_set_dup_traffic_flag
-
-on closing update session
-[*] session_set_state
-[*] session_set_closing_reason
-*/
-
-static inline void session_manager_update_session_state(struct session_manager *mgr, struct session *sess, enum session_state state)
-{
-     // session state not change
-     if (session_get_state(sess) == state)
-     {
-          return;
-     }
-
-     enum session_type type = session_get_type(sess);
-     if (type == SESSION_TYPE_TCP)
-     {
-          // handle old state
-          switch (session_get_state(sess))
-          {
-          case SESSION_STATE_OPENING:
-               mgr->stat.tcp_opening_sess_num--;
-               break;
-          case SESSION_STATE_ACTIVE:
-               mgr->stat.tcp_active_sess_num--;
-               break;
-          case SESSION_STATE_CLOSING:
-               mgr->stat.tcp_closing_sess_num--;
-               break;
-          case SESSION_STATE_CLOSED:
-               /* void */
-               break;
-          default:
-               break;
-          }
-
-          // handle new state
-          switch (state)
-          {
-          case SESSION_STATE_OPENING:
-               mgr->stat.tcp_opening_sess_num++;
-               mgr->stat.tcp_sess_num++;
-               break;
-          case SESSION_STATE_ACTIVE:
-               mgr->stat.tcp_active_sess_num++;
-               break;
-          case SESSION_STATE_CLOSING:
-               mgr->stat.tcp_closing_sess_num++;
-               break;
-          case SESSION_STATE_CLOSED:
-               mgr->stat.tcp_sess_num--;
-               break;
-          default:
-               break;
-          }
-     }
-     else if (type == SESSION_TYPE_UDP)
-     {
-          // handle old state
-          switch (session_get_state(sess))
-          {
-          case SESSION_STATE_OPENING:
-               mgr->stat.udp_opening_sess_num--;
-               break;
-          case SESSION_STATE_ACTIVE:
-               mgr->stat.udp_active_sess_num--;
-               break;
-          case SESSION_STATE_CLOSING:
-               mgr->stat.udp_closing_sess_num--;
-               break;
-          case SESSION_STATE_CLOSED:
-               /* void */
-               break;
-          default:
-               break;
-          }
-
-          // handle new state
-          switch (state)
-          {
-          case SESSION_STATE_OPENING:
-               mgr->stat.udp_opening_sess_num++;
-               mgr->stat.udp_sess_num++;
-               break;
-          case SESSION_STATE_ACTIVE:
-               mgr->stat.udp_active_sess_num++;
-               break;
-          case SESSION_STATE_CLOSING:
-               mgr->stat.udp_closing_sess_num++;
-               break;
-          case SESSION_STATE_CLOSED:
-               mgr->stat.udp_sess_num--;
-               break;
-          default:
-               break;
-          }
-     }
-
-     session_set_state(sess, state);
-}
-
-static inline void session_manager_update_session_timer(struct session_manager *mgr, struct session *sess, session_expire_cb expire_cb, uint64_t timeout_sec)
-{
-     session_timer_del_session(mgr->sess_timer, sess);
-     session_set_expirecb(sess, expire_cb, mgr, timestamp_get_sec() + timeout_sec);
-     session_timer_add_session(mgr->sess_timer, sess);
-}
-
-static inline void session_manager_update_session_base(struct session_manager *mgr, struct session *sess, const struct tuple6 *key, enum session_dir curr_dir)
-{
-     session_init(sess);
-     session_set_key(sess, key);
-     session_set_key_dir(sess, curr_dir);
-     if (key->ip_proto == IPPROTO_UDP)
-     {
-          session_set_type(sess, SESSION_TYPE_UDP);
-     }
-     else if (key->ip_proto == IPPROTO_TCP)
-     {
-          session_set_type(sess, SESSION_TYPE_TCP);
-     }
-     session_set_new_time(sess, timestamp_get_sec());
-}
-
-static inline void session_manager_update_session_packet(struct session_manager *mgr, struct session *sess, const struct packet *pkt, enum session_dir curr_dir)
-{
-     uint64_t len = packet_get_len(pkt);
-     if (curr_dir == SESSION_DIR_C2S)
-     {
-          session_inc_c2s_metrics(sess, 1, len);
-          if (session_get0_c2s_1st_pkt(sess) == NULL)
-          {
-               session_set_c2s_1st_pkt(sess, pkt);
-          }
-     }
-     else if (curr_dir == SESSION_DIR_S2C)
-     {
-          session_inc_s2c_metrics(sess, 1, len);
-          if (session_get0_s2c_1st_pkt(sess) == NULL)
-          {
-               session_set_s2c_1st_pkt(sess, pkt);
-          }
+          session_inc_s2c_metrics(sess, 1, packet_get_len(pkt));
+          session_set_s2c_1st_pkt(sess, pkt);
      }
      session_set0_cur_pkt(sess, pkt);
-     session_set_cur_dir(sess, curr_dir);
-     session_set_last_time(sess, timestamp_get_sec());
+     session_set_cur_dir(sess, dir);
+     session_set_last_time(sess, now);
+     session_set_state(sess, next_state);
 }
 
-static inline void session_manager_update_udp_to_opening(struct session_manager *mgr, struct session *sess)
+static void session_manager_evicte_session(struct session_manager *mgr, struct session *sess, uint64_t now)
 {
-     session_manager_update_session_state(mgr, sess, SESSION_STATE_OPENING);
-     session_manager_update_session_timer(mgr, sess, udp_data_timeout_cb, mgr->opts.udp_timeout_data);
-}
-
-static inline void session_manager_update_udp_to_active(struct session_manager *mgr, struct session *sess)
-{
-     session_manager_update_session_state(mgr, sess, SESSION_STATE_ACTIVE);
-     session_manager_update_session_timer(mgr, sess, udp_data_timeout_cb, mgr->opts.udp_timeout_data);
-}
-
-static inline void session_manager_update_udp_to_closing(struct session_manager *mgr, struct session *sess)
-{
-     session_manager_update_session_state(mgr, sess, SESSION_STATE_CLOSING);
-     session_timer_del_session(mgr->sess_timer, sess);
-     evicted_session_filter_add(mgr->udp_evc_sess_filter, session_get0_key(sess), timestamp_get_sec());
-}
-
-static inline void session_manager_update_tcp_to_opening(struct session_manager *mgr, struct session *sess, int opening_by_syn)
-{
-     session_manager_update_session_state(mgr, sess, SESSION_STATE_OPENING);
-     if (opening_by_syn)
+     if (sess == NULL)
      {
-          session_manager_update_session_timer(mgr, sess, tcp_init_timeout_cb, mgr->opts.tcp_timeout_init);
-     }
-     else
-     {
-          session_manager_update_session_timer(mgr, sess, tcp_handshake_timeout_cb, mgr->opts.tcp_timeout_handshake);
-     }
-}
-
-static inline void session_manager_update_tcp_to_active(struct session_manager *mgr, struct session *sess)
-{
-     session_manager_update_session_state(mgr, sess, SESSION_STATE_ACTIVE);
-     session_manager_update_session_timer(mgr, sess, tcp_data_timeout_cb, mgr->opts.tcp_timeout_data);
-}
-
-static inline void session_manager_update_tcp_to_closing(struct session_manager *mgr, struct session *sess, int enable_time_wait)
-{
-     session_manager_update_session_state(mgr, sess, SESSION_STATE_CLOSING);
-     if (enable_time_wait)
-     {
-          session_manager_update_session_timer(mgr, sess, tcp_time_wait_timeout_cb, mgr->opts.tcp_timeout_time_wait);
-     }
-     else
-     {
-          session_timer_del_session(mgr->sess_timer, sess);
-     }
-}
-
-// opening -> opening
-// opening -> active
-// opening -> closing
-static inline void session_manager_handle_tcp_on_opening(struct session_manager *mgr, struct session *sess, enum tcp_state tcp_old_state, enum tcp_state tcp_curr_state)
-{
-     uint64_t tcp_mod_state = tcp_curr_state & (~tcp_old_state);
-
-     // opening -> closing
-     if ((tcp_curr_state & TCP_C2S_FIN_RECVED) && (tcp_curr_state & TCP_S2C_FIN_RECVED))
-     {
-          SESSION_LOG_DEBUG("TCP FIN-FIN received, session %lu opening -> closing", session_get_id(sess));
-          session_manager_update_tcp_to_closing(mgr, sess, 1);
-          return;
-     }
-     if (tcp_mod_state & (TCP_C2S_RST_RECVED | TCP_S2C_RST_RECVED))
-     {
-          SESSION_LOG_DEBUG("TCP %s RST received, session %lu opening -> closing", (tcp_curr_state & TCP_C2S_RST_RECVED ? "C2S" : "S2C"), session_get_id(sess));
-          session_set_closing_reason(sess, (tcp_mod_state & TCP_C2S_RST_RECVED) ? CLOSING_BY_CLIENT_RST : CLOSING_BY_SERVER_RST);
-          session_manager_update_tcp_to_closing(mgr, sess, 1);
           return;
      }
 
-     // opening -> active
-     if (tcp_mod_state & (TCP_C2S_DATA_RECVED | TCP_S2C_DATA_RECVED))
-     {
-          SESSION_LOG_DEBUG("TCP %s DATA received, session %lu opening -> active", (tcp_curr_state & TCP_C2S_DATA_RECVED ? "C2S" : "S2C"), session_get_id(sess));
-          session_manager_update_tcp_to_active(mgr, sess);
-          return;
-     }
+     // when session add to evicted queue, session lifetime is over
+     enum session_state curr_state = session_get_state(sess);
+     enum session_state next_state = session_transition_run(curr_state, LRU_EVICT);
+     session_transition_log(sess, curr_state, next_state, LRU_EVICT);
+     session_set_state(sess, next_state);
+     session_stat_update(mgr, sess, curr_state, next_state);
 
-     // opening -> opening
-     if (tcp_mod_state & (TCP_C2S_FIN_RECVED | TCP_S2C_FIN_RECVED))
-     {
-          SESSION_LOG_DEBUG("TCP %s FIN received, session %lu opening -> opening", (tcp_curr_state & TCP_C2S_FIN_RECVED ? "C2S" : "S2C"), session_get_id(sess));
-          // still opening, only update timeout
-          session_set_closing_reason(sess, (tcp_mod_state & TCP_C2S_FIN_RECVED) ? CLOSING_BY_CLIENT_FIN : CLOSING_BY_SERVER_FIN);
-          session_manager_update_session_timer(mgr, sess, tcp_half_closed_timeout_cb, mgr->opts.tcp_timeout_half_closed);
-          return;
-     }
+     session_timer_del(mgr->sess_timer, sess);
+     session_set_closing_reason(sess, CLOSING_BY_EVICTED);
+     session_queue_push(mgr->sess_evicte_queue, sess);
 
-     if (tcp_mod_state & (TCP_C2S_ACK_RECVED | TCP_S2C_ACK_RECVED))
+     switch (session_get_type(sess))
      {
-          SESSION_LOG_DEBUG("TCP %s ACK received, session %lu opening -> opening", (tcp_curr_state & TCP_C2S_ACK_RECVED ? "C2S" : "S2C"), session_get_id(sess));
-          // still opening, only update timeout
-          session_manager_update_session_timer(mgr, sess, tcp_data_timeout_cb, mgr->opts.tcp_timeout_data);
-          return;
-     }
-
-     if (tcp_mod_state & TCP_SYNACK_RECVED)
-     {
-          SESSION_LOG_DEBUG("TCP SYNACK received, session %lu opening -> opening", session_get_id(sess));
-          session_manager_update_tcp_to_opening(mgr, sess, 0);
-     }
-
-     if (tcp_mod_state == 0)
-     {
-          if (tcp_curr_state & TCP_SYN_RECVED)
-          {
-               SESSION_LOG_DEBUG("TCP SYN retransmission received, session %lu opening -> opening", session_get_id(sess));
-               session_manager_update_tcp_to_opening(mgr, sess, 1);
-          }
-
-          if (tcp_curr_state & TCP_SYNACK_RECVED)
-          {
-               SESSION_LOG_DEBUG("TCP SYNACK retransmission received, session %lu opening -> opening", session_get_id(sess));
-               session_manager_update_tcp_to_opening(mgr, sess, 0);
-          }
+     case SESSION_TYPE_TCP:
+          SESSION_LOG_DEBUG("evicte tcp old session: %lu", session_get_id(sess));
+          mgr->stat.tcp_sess.nr_old_sess_evicted++;
+          session_table_del(mgr->tcp_sess_table, session_get0_key(sess));
+          break;
+     case SESSION_TYPE_UDP:
+          SESSION_LOG_DEBUG("evicte udp old session: %lu", session_get_id(sess));
+          mgr->stat.udp_sess.nr_old_sess_evicted++;
+          session_table_del(mgr->udp_sess_table, session_get0_key(sess));
+          evicted_session_filter_add(mgr->evicte_sess_filter, session_get0_key(sess), now);
+          break;
+     default:
+          assert(0);
+          break;
      }
 }
 
-// active -> active
-// active -> closing
-static inline void session_manager_handle_tcp_on_active(struct session_manager *mgr, struct session *sess, enum tcp_state tcp_old_state, enum tcp_state tcp_curr_state)
+static struct session *session_manager_new_tcp_session(struct session_manager *mgr, const struct packet *pkt, const struct tuple6 *key, uint64_t now)
 {
-     // active -> closing
-     if ((tcp_curr_state & TCP_C2S_FIN_RECVED) && (tcp_curr_state & TCP_S2C_FIN_RECVED))
-     {
-          SESSION_LOG_DEBUG("TCP FIN-FIN received, session %lu active -> closing", session_get_id(sess));
-          session_manager_update_tcp_to_closing(mgr, sess, 1);
-          return;
-     }
-     if (tcp_curr_state & (TCP_C2S_RST_RECVED | TCP_S2C_RST_RECVED))
-     {
-          SESSION_LOG_DEBUG("TCP %s RST received, session %lu active -> closing", (tcp_curr_state & TCP_C2S_RST_RECVED) ? "C2S" : "S2C", session_get_id(sess));
-          session_set_closing_reason(sess, (tcp_curr_state & TCP_C2S_RST_RECVED) ? CLOSING_BY_CLIENT_RST : CLOSING_BY_SERVER_RST);
-          session_manager_update_tcp_to_closing(mgr, sess, 1);
-          return;
-     }
-
-     // active -> active
-     if (tcp_curr_state & (TCP_C2S_FIN_RECVED | TCP_S2C_FIN_RECVED))
-     {
-          SESSION_LOG_DEBUG("TCP %s FIN received, session %lu active -> active", (tcp_curr_state & TCP_C2S_FIN_RECVED) ? "C2S" : "S2C", session_get_id(sess));
-          // still active
-          session_set_closing_reason(sess, (tcp_curr_state & TCP_C2S_FIN_RECVED) ? CLOSING_BY_CLIENT_FIN : CLOSING_BY_SERVER_FIN);
-          session_manager_update_session_timer(mgr, sess, tcp_half_closed_timeout_cb, mgr->opts.tcp_timeout_half_closed);
-          return;
-     }
-
-     // still active
-     session_manager_update_tcp_to_active(mgr, sess);
-}
-
-// closing -> closing
-// closing -> closed
-static inline void session_manager_handle_tcp_on_closing(struct session_manager *mgr, struct session *sess, enum tcp_state tcp_old_state, enum tcp_state tcp_curr_state)
-{
-     // still closing
-     session_manager_update_tcp_to_closing(mgr, sess, 1);
-}
-
-static inline struct session *session_manager_new_tcp_session(struct session_manager *mgr, const struct packet *pkt, const struct tuple6 *key)
-{
+     struct session_manager_options *opts = &mgr->opts;
      const struct layer *tcp_layer = packet_get_innermost_layer(pkt, LAYER_TYPE_TCP);
-     if (tcp_layer == NULL)
-     {
-          mgr->npkts_miss_l4_proto++;
-          return NULL;
-     }
-
      const struct tcphdr *hdr = (const struct tcphdr *)tcp_layer->hdr_ptr;
      if (!tcp_hdr_get_syn_flag(hdr))
      {
-          mgr->npkts_hit_tcp_miss_sess++;
           return NULL;
      }
 
-     if (mgr->stat.tcp_sess_num >= mgr->opts.max_tcp_session_num - RX_BURST_MAX - 1)
+     // tcp table full evict old session
+     if (opts->tcp_overload_evict_old_sess && mgr->stat.tcp_sess.nr_sess_used >= opts->max_tcp_session_num - EVICTE_SESSION_BURST)
      {
-          if (mgr->opts.tcp_overload_evict_old_sess)
-          {
-               struct session *evicted_sess = session_table_find_least_recently_unused_session(mgr->tcp_sess_table);
-               assert(evicted_sess);
-               session_manager_evicte_session(mgr, evicted_sess);
-               mgr->stat.tcp_overload_evict_old_sess_num++;
-          }
-          else
-          {
-               if (mgr->stat.tcp_sess_num >= mgr->opts.max_tcp_session_num)
-               {
-                    mgr->stat.tcp_overload_evict_new_sess_num++;
-                    return NULL;
-               }
-               else
-               {
-                    // continue;
-               }
-          }
+          struct session *evic_sess = session_table_find_lru(mgr->tcp_sess_table);
+          session_manager_evicte_session(mgr, evic_sess, now);
      }
 
      struct session *sess = session_pool_pop(mgr->sess_pool);
-     assert(sess);
+     if (sess == NULL)
+     {
+          assert(0);
+          return NULL;
+     }
+     mgr->stat.tcp_sess.nr_sess_used++;
+     session_init(sess);
+     session_set_id(sess, id_generator_alloc());
 
-     enum session_dir curr_dir = tcp_hdr_get_ack_flag(hdr) ? SESSION_DIR_S2C : SESSION_DIR_C2S;
-     session_manager_update_session_base(mgr, sess, key, curr_dir);
-     session_manager_update_session_packet(mgr, sess, pkt, curr_dir);
-     session_update_tcp_state(sess, tcp_layer, curr_dir);
+     enum session_dir dir = tcp_hdr_get_ack_flag(hdr) ? SESSION_DIR_S2C : SESSION_DIR_C2S;
+     enum session_state next_state = session_transition_run(SESSION_STATE_INIT, TCP_SYN);
+     session_transition_log(sess, SESSION_STATE_INIT, next_state, TCP_SYN);
+     session_update(sess, next_state, pkt, key, dir, now);
+     session_stat_inc(&mgr->stat.tcp_sess, next_state);
 
-     char buffer[128] = {0};
-     tuple6_to_str(session_get0_key(sess), buffer, sizeof(buffer));
-     SESSION_LOG_DEBUG("session new: %lu %s", session_get_id(sess), buffer);
-     SESSION_LOG_DEBUG("TCP %s received, session %lu init -> opening", (curr_dir == SESSION_DIR_C2S ? "SYN" : "SYNACK"), session_get_id(sess));
+     uint64_t timeout = tcp_hdr_get_ack_flag(hdr) ? opts->tcp_timeout_handshake : opts->tcp_timeout_init;
+     timer_update(mgr->sess_timer, sess, now + timeout);
+     session_table_add(mgr->tcp_sess_table, key, sess);
 
-     session_manager_update_tcp_to_opening(mgr, sess, curr_dir == SESSION_DIR_C2S);
-     session_table_add_session(mgr->tcp_sess_table, key, sess);
-     duplicated_packet_filter_add(mgr->tcp_dup_pkt_filter, pkt, timestamp_get_sec());
+     duplicated_packet_filter_add(mgr->dup_pkt_filter, pkt, now);
 
      return sess;
 }
 
-static inline struct session *session_manager_new_udp_session(struct session_manager *mgr, const struct packet *pkt, const struct tuple6 *key)
+static struct session *session_manager_new_udp_session(struct session_manager *mgr, const struct packet *pkt, const struct tuple6 *key, uint64_t now)
 {
-     if (evicted_session_filter_lookup(mgr->udp_evc_sess_filter, key, timestamp_get_sec()))
-     {
-          mgr->npkts_hit_udp_evicted++;
-          return NULL;
-     }
+     struct session_manager_options *opts = &mgr->opts;
 
-     if (mgr->stat.udp_sess_num >= mgr->opts.max_udp_session_num - RX_BURST_MAX - 1)
+     // udp table full evict old session
+     if (opts->udp_overload_evict_old_sess && mgr->stat.udp_sess.nr_sess_used >= opts->max_udp_session_num - EVICTE_SESSION_BURST)
      {
-          if (mgr->opts.udp_overload_evict_old_sess)
-          {
-               struct session *evicted_sess = session_table_find_least_recently_unused_session(mgr->udp_sess_table);
-               assert(evicted_sess);
-               session_manager_evicte_session(mgr, evicted_sess);
-               mgr->stat.udp_overload_evict_old_sess_num++;
-          }
-          else
-          {
-               if (mgr->stat.udp_sess_num >= mgr->opts.max_udp_session_num)
-               {
-                    mgr->stat.udp_overload_evict_new_sess_num++;
-                    return NULL;
-               }
-               else
-               {
-                    // continue;
-               }
-          }
+          struct session *evic_sess = session_table_find_lru(mgr->udp_sess_table);
+          session_manager_evicte_session(mgr, evic_sess, now);
      }
 
      struct session *sess = session_pool_pop(mgr->sess_pool);
-     assert(sess);
+     if (sess == NULL)
+     {
+          assert(sess);
+          return NULL;
+     }
+     mgr->stat.udp_sess.nr_sess_used++;
+     session_init(sess);
+     session_set_id(sess, id_generator_alloc());
 
-     enum session_dir curr_dir = judge_direction_by_tuple6(key);
-     session_manager_update_session_base(mgr, sess, key, curr_dir);
-     session_manager_update_session_packet(mgr, sess, pkt, curr_dir);
-     session_update_udp_state(sess, NULL, curr_dir);
-     session_manager_update_udp_to_opening(mgr, sess);
-     session_table_add_session(mgr->udp_sess_table, key, sess);
+     enum session_dir dir = identify_direction_by_port(ntohs(key->src_port), ntohs(key->dst_port));
+     enum session_state next_state = session_transition_run(SESSION_STATE_INIT, UDP_DATA);
+     session_transition_log(sess, SESSION_STATE_INIT, next_state, UDP_DATA);
+     session_update(sess, next_state, pkt, key, dir, now);
+     session_stat_inc(&mgr->stat.udp_sess, next_state);
 
-     char buffer[128] = {0};
-     tuple6_to_str(session_get0_key(sess), buffer, sizeof(buffer));
-     SESSION_LOG_DEBUG("session new: %lu %s", session_get_id(sess), buffer);
-     SESSION_LOG_DEBUG("UDP %s first packet received, session %lu init -> opening", (curr_dir == SESSION_DIR_C2S ? "C2S" : "S2C"), session_get_id(sess));
+     timer_update(mgr->sess_timer, sess, now + opts->udp_timeout_data);
+     session_table_add(mgr->udp_sess_table, key, sess);
 
      return sess;
 }
 
-static inline int session_manager_update_tcp_session(struct session_manager *mgr, struct session *sess, const struct packet *pkt)
+static int session_manager_update_tcp_session(struct session_manager *mgr, struct session *sess, const struct packet *pkt, const struct tuple6 *key, uint64_t now)
 {
-     struct tuple6 key;
-     memset(&key, 0, sizeof(struct tuple6));
-     if (packet_get_innermost_tuple6(pkt, &key) == -1)
-     {
-          mgr->npkts_miss_l4_proto++;
-          return -1;
-     }
-
+     struct session_manager_options *opts = &mgr->opts;
      const struct layer *tcp_layer = packet_get_innermost_layer(pkt, LAYER_TYPE_TCP);
-     if (tcp_layer == NULL)
-     {
-          mgr->npkts_miss_l4_proto++;
-          return -1;
-     }
+     const struct tcphdr *hdr = (const struct tcphdr *)tcp_layer->hdr_ptr;
+     enum session_dir dir = identify_direction_by_history(sess, key);
+     int inputs = tcp_hdr_get_syn_flag(hdr) ? TCP_SYN : NONE;
+     inputs |= tcp_hdr_get_fin_flag(hdr) ? TCP_FIN : NONE;
+     inputs |= tcp_hdr_get_rst_flag(hdr) ? TCP_RST : NONE;
+     inputs |= tcp_layer->pld_len ? TCP_DATA : NONE;
+     enum session_state curr_state = session_get_state(sess);
+     enum session_state next_state = session_transition_run(curr_state, inputs);
+     session_transition_log(sess, curr_state, next_state, inputs);
+     session_update(sess, next_state, pkt, key, dir, now);
+     session_stat_update(mgr, sess, curr_state, next_state);
 
-     enum session_dir curr_dir = judge_direction_by_session(sess, &key);
-     if (session_manager_update_tcp_filter(mgr, sess, pkt, curr_dir))
+     // select next timeout
+     uint64_t timeout = 0;
+     switch (next_state)
      {
-          mgr->npkts_hit_tcp_dupkt++;
-          session_set_dup_traffic_flag(sess, DUP_TRAFFIC_YES);
-          return -1;
-     }
-
-     enum session_state sess_state = session_get_state(sess);
-     enum tcp_state tcp_old_state = session_get_tcp_state(sess);
-     session_manager_update_session_packet(mgr, sess, pkt, curr_dir);
-     session_update_tcp_state(sess, tcp_layer, curr_dir);
-     enum tcp_state tcp_curr_state = session_get_tcp_state(sess);
-
-     switch (sess_state)
-     {
-     case SESSION_STATE_INIT:
-          assert(0);
-          break;
      case SESSION_STATE_OPENING:
-          session_manager_handle_tcp_on_opening(mgr, sess, tcp_old_state, tcp_curr_state);
+          if (tcp_hdr_get_syn_flag(hdr))
+          {
+               timeout = tcp_hdr_get_ack_flag(hdr) ? opts->tcp_timeout_handshake : opts->tcp_timeout_init;
+          }
+          else
+          {
+               timeout = opts->tcp_timeout_data;
+          }
           break;
      case SESSION_STATE_ACTIVE:
-          session_manager_handle_tcp_on_active(mgr, sess, tcp_old_state, tcp_curr_state);
+          timeout = opts->tcp_timeout_data;
           break;
      case SESSION_STATE_CLOSING:
-          session_manager_handle_tcp_on_closing(mgr, sess, tcp_old_state, tcp_curr_state);
-          break;
-     case SESSION_STATE_CLOSED:
-          assert(0);
+          timeout = opts->tcp_timeout_time_wait;
           break;
      default:
+          assert(0);
           break;
+     }
+     timer_update(mgr->sess_timer, sess, now + timeout);
+
+     // set closing reason
+     if (next_state == SESSION_STATE_CLOSING && !session_get_closing_reason(sess))
+     {
+          if (tcp_hdr_get_fin_flag(hdr))
+          {
+               session_set_closing_reason(sess, (dir == SESSION_DIR_C2S ? CLOSING_BY_CLIENT_FIN : CLOSING_BY_SERVER_FIN));
+          }
+          if (tcp_hdr_get_rst_flag(hdr))
+          {
+               session_set_closing_reason(sess, (dir == SESSION_DIR_C2S ? CLOSING_BY_CLIENT_RST : CLOSING_BY_SERVER_RST));
+          }
      }
 
      return 0;
 }
 
-static inline int session_manager_update_udp_session(struct session_manager *mgr, struct session *sess, const struct packet *pkt)
+static int session_manager_update_udp_session(struct session_manager *mgr, struct session *sess, const struct packet *pkt, const struct tuple6 *key, uint64_t now)
 {
-     struct tuple6 key;
-     memset(&key, 0, sizeof(struct tuple6));
-     if (packet_get_innermost_tuple6(pkt, &key) == -1)
-     {
-          return -1;
-     }
-
-     enum session_dir curr_dir = judge_direction_by_session(sess, &key);
-     session_manager_update_session_packet(mgr, sess, pkt, curr_dir);
-     session_update_udp_state(sess, NULL, curr_dir);
-     enum session_state sess_state = session_get_state(sess);
-
-     switch (sess_state)
-     {
-     case SESSION_STATE_INIT:
-          assert(0);
-          break;
-     case SESSION_STATE_OPENING:
-          session_manager_update_udp_to_active(mgr, sess);
-          break;
-     case SESSION_STATE_ACTIVE:
-          session_manager_update_udp_to_active(mgr, sess);
-          break;
-     case SESSION_STATE_CLOSING:
-          assert(0);
-          break;
-     case SESSION_STATE_CLOSED:
-          assert(0);
-          break;
-     default:
-          break;
-     }
+     struct session_manager_options *opts = &mgr->opts;
+     enum session_dir dir = identify_direction_by_history(sess, key);
+     enum session_state curr_state = session_get_state(sess);
+     enum session_state next_state = session_transition_run(curr_state, UDP_DATA);
+     session_transition_log(sess, curr_state, next_state, UDP_DATA);
+     session_update(sess, next_state, pkt, key, dir, now);
+     session_stat_update(mgr, sess, curr_state, next_state);
+     timer_update(mgr->sess_timer, sess, now + opts->udp_timeout_data);
 
      return 0;
-}
-
-static inline void session_manager_evicte_session(struct session_manager *mgr, struct session *sess)
-{
-     session_set_closing_reason(sess, CLOSING_BY_EVICTED);
-     session_manager_update_session_state(mgr, sess, SESSION_STATE_CLOSING);
-     session_queue_push(mgr->sess_evicted_queue, sess);
-     session_timer_del_session(mgr->sess_timer, sess);
-
-     if (session_get_type(sess) == SESSION_TYPE_UDP)
-     {
-          evicted_session_filter_add(mgr->udp_evc_sess_filter, session_get0_key(sess), timestamp_get_sec());
-     }
 }
 
 /******************************************************************************
  * Public API
  ******************************************************************************/
 
-struct session_manager *session_manager_new(struct session_manager_options *opts)
+struct session_manager *session_manager_new(struct session_manager_options *opts, uint64_t now)
 {
-     if (session_manager_check_options(opts))
+     if (check_options(opts) == -1)
      {
           return NULL;
      }
-
      struct session_manager *mgr = (struct session_manager *)calloc(1, sizeof(struct session_manager));
      if (mgr == NULL)
      {
@@ -1118,60 +636,31 @@ struct session_manager *session_manager_new(struct session_manager_options *opts
 
      memcpy(&mgr->opts, opts, sizeof(struct session_manager_options));
      struct duplicated_packet_filter_options dup_pkt_opts = {
-         .enable = mgr->opts.duplicated_packet_filter_enable,
-         .capacity = mgr->opts.duplicated_packet_filter_capacity,
-         .timeout_sec = mgr->opts.duplicated_packet_filter_timeout,
-         .error_rate = mgr->opts.duplicated_packet_filter_error_rate,
+         .enable = opts->duplicated_packet_filter_enable,
+         .capacity = opts->duplicated_packet_filter_capacity,
+         .timeout_sec = opts->duplicated_packet_filter_timeout,
+         .error_rate = opts->duplicated_packet_filter_error_rate,
      };
      struct evicted_session_filter_options evc_sess_opts = {
-         .enable = mgr->opts.evicted_session_filter_enable,
-         .capacity = mgr->opts.evicted_session_filter_capacity,
-         .timeout_sec = mgr->opts.evicted_session_filter_timeout,
-         .error_rate = mgr->opts.evicted_session_filter_error_rate,
+         .enable = opts->evicted_session_filter_enable,
+         .capacity = opts->evicted_session_filter_capacity,
+         .timeout_sec = opts->evicted_session_filter_timeout,
+         .error_rate = opts->evicted_session_filter_error_rate,
      };
-
-     mgr->sess_pool = session_pool_new(mgr->opts.max_tcp_session_num + mgr->opts.max_udp_session_num);
-     if (mgr->sess_pool == NULL)
-     {
-          goto error;
-     }
-
+     mgr->sess_pool = session_pool_new(opts->max_tcp_session_num + opts->max_udp_session_num);
      mgr->tcp_sess_table = session_table_new();
-     if (mgr->tcp_sess_table == NULL)
-     {
-          goto error;
-     }
-
      mgr->udp_sess_table = session_table_new();
-     if (mgr->udp_sess_table == NULL)
-     {
-          goto error;
-     }
-
      mgr->sess_timer = session_timer_new();
-     if (mgr->sess_timer == NULL)
+     mgr->sess_evicte_queue = session_queue_new();
+     mgr->dup_pkt_filter = duplicated_packet_filter_new(&dup_pkt_opts, now);
+     mgr->evicte_sess_filter = evicted_session_filter_new(&evc_sess_opts, now);
+     if (mgr->sess_pool == NULL || mgr->tcp_sess_table == NULL || mgr->udp_sess_table == NULL || mgr->sess_timer == NULL || mgr->sess_evicte_queue == NULL || mgr->dup_pkt_filter == NULL || mgr->evicte_sess_filter == NULL)
      {
           goto error;
      }
 
-     mgr->sess_evicted_queue = session_queue_new();
-     if (mgr->sess_evicted_queue == NULL)
-     {
-          goto error;
-     }
-
-     mgr->tcp_dup_pkt_filter = duplicated_packet_filter_new(&dup_pkt_opts, timestamp_get_sec());
-     if (mgr->tcp_dup_pkt_filter == NULL)
-     {
-          goto error;
-     }
-
-     mgr->udp_evc_sess_filter = evicted_session_filter_new(&evc_sess_opts, timestamp_get_sec());
-     if (mgr->udp_evc_sess_filter == NULL)
-     {
-          goto error;
-     }
-
+     session_transition_init();
+     session_filter_init();
      return mgr;
 
 error:
@@ -1184,27 +673,24 @@ void session_manager_free(struct session_manager *mgr)
      struct session *sess;
      if (mgr)
      {
-          // move all evicted session to closed queue
-          while (mgr->sess_evicted_queue && (sess = session_manager_get_evicted_session(mgr)))
+          // free all evicted session
+          while (mgr->sess_evicte_queue && (sess = session_manager_get_evicted_session(mgr)))
           {
                session_manager_free_session(mgr, sess);
           }
-
-          // free all udp session which is not in closed state
-          while (mgr->udp_sess_table && (sess = session_table_find_least_recently_unused_session(mgr->udp_sess_table)))
+          // free all udp session
+          while (mgr->udp_sess_table && (sess = session_table_find_lru(mgr->udp_sess_table)))
           {
                session_manager_free_session(mgr, sess);
           }
-
-          // free all tcp session which is not in closed state
-          while (mgr->tcp_sess_table && (sess = session_table_find_least_recently_unused_session(mgr->tcp_sess_table)))
+          // free all tcp session
+          while (mgr->tcp_sess_table && (sess = session_table_find_lru(mgr->tcp_sess_table)))
           {
                session_manager_free_session(mgr, sess);
           }
-
-          evicted_session_filter_free(mgr->udp_evc_sess_filter);
-          duplicated_packet_filter_free(mgr->tcp_dup_pkt_filter);
-          session_queue_free(mgr->sess_evicted_queue);
+          evicted_session_filter_free(mgr->evicte_sess_filter);
+          duplicated_packet_filter_free(mgr->dup_pkt_filter);
+          session_queue_free(mgr->sess_evicte_queue);
           session_timer_free(mgr->sess_timer);
           session_table_free(mgr->udp_sess_table);
           session_table_free(mgr->tcp_sess_table);
@@ -1214,58 +700,24 @@ void session_manager_free(struct session_manager *mgr)
      }
 }
 
-// only use the packet six-tuple to find the session, not update it
-struct session *session_manager_lookup_session(struct session_manager *mgr, const struct packet *pkt)
+struct session *session_manager_new_session(struct session_manager *mgr, const struct packet *pkt, uint64_t now)
 {
      struct tuple6 key;
-     memset(&key, 0, sizeof(struct tuple6));
      if (packet_get_innermost_tuple6(pkt, &key))
      {
           return NULL;
      }
-
-     if (key.ip_proto == IPPROTO_UDP)
-     {
-          return session_table_find_session(mgr->udp_sess_table, &key);
-     }
-     else if (key.ip_proto == IPPROTO_TCP)
-     {
-          return session_table_find_session(mgr->tcp_sess_table, &key);
-     }
-     else
+     if (session_filter_run(mgr, FILTER_STAGE_PRE_NEW_SESS, NULL, pkt, &key, now))
      {
           return NULL;
      }
-}
-
-/*
- * return NULL following case:
- *      1.Not TCP or UDP
- *      2.UDP eviction packet
- *      3.UDP overloading and config to bypass new session
- *      4.TCP no SYN flag
- *      5.UDP overloading and config to bypass new session
- */
-struct session *session_manager_new_session(struct session_manager *mgr, const struct packet *pkt)
-{
-     struct tuple6 key;
-     memset(&key, 0, sizeof(struct tuple6));
-     if (packet_get_innermost_tuple6(pkt, &key))
+     switch (key.ip_proto)
      {
-          mgr->npkts_miss_l4_proto++;
-          return NULL;
-     }
-
-     if (key.ip_proto == IPPROTO_UDP)
-     {
-          return session_manager_new_udp_session(mgr, pkt, &key);
-     }
-     else if (key.ip_proto == IPPROTO_TCP)
-     {
-          return session_manager_new_tcp_session(mgr, pkt, &key);
-     }
-     else
-     {
+     case IPPROTO_TCP:
+          return session_manager_new_tcp_session(mgr, pkt, &key, now);
+     case IPPROTO_UDP:
+          return session_manager_new_udp_session(mgr, pkt, &key, now);
+     default:
           return NULL;
      }
 }
@@ -1274,68 +726,110 @@ void session_manager_free_session(struct session_manager *mgr, struct session *s
 {
      if (sess)
      {
-          SESSION_LOG_DEBUG("%s, session %lu closing -> closed", session_closing_reason_to_str(session_get_closing_reason(sess)), session_get_id(sess));
+          SESSION_LOG_DEBUG("session %lu closed (%s)", session_get_id(sess), session_closing_reason_to_str(session_get_closing_reason(sess)));
 
-          session_manager_update_session_state(mgr, sess, SESSION_STATE_CLOSED);
-          session_timer_del_session(mgr->sess_timer, sess);
+          session_timer_del(mgr->sess_timer, sess);
+          switch (session_get_type(sess))
+          {
+          case SESSION_TYPE_TCP:
+               session_table_del(mgr->tcp_sess_table, session_get0_key(sess));
+               session_stat_dec(&mgr->stat.tcp_sess, session_get_state(sess));
+               mgr->stat.tcp_sess.nr_sess_used--;
+               break;
+          case SESSION_TYPE_UDP:
+               session_table_del(mgr->udp_sess_table, session_get0_key(sess));
+               session_stat_dec(&mgr->stat.udp_sess, session_get_state(sess));
+               mgr->stat.udp_sess.nr_sess_used--;
+               break;
+          default:
+               assert(0);
+               break;
+          }
 
-          if (session_get_type(sess) == SESSION_TYPE_TCP)
-          {
-               session_table_del_session(mgr->tcp_sess_table, session_get0_key(sess));
-          }
-          if (session_get_type(sess) == SESSION_TYPE_UDP)
-          {
-               session_table_del_session(mgr->udp_sess_table, session_get0_key(sess));
-          }
           session_set0_cur_pkt(sess, NULL);
           session_set_cur_dir(sess, SESSION_DIR_NONE);
-          session_free(sess);
+          session_clean(sess);
           session_pool_push(mgr->sess_pool, sess);
           sess = NULL;
      }
 }
 
-/*
- * return NULL following case:
- *      1.Not TCP or UDP
- *      2.TCP duplicate packet
- */
-int session_manager_update_session(struct session_manager *mgr, struct session *sess, const struct packet *pkt)
+struct session *session_manager_lookup_session(struct session_manager *mgr, const struct packet *pkt)
 {
-     if (session_get_type(sess) == SESSION_TYPE_TCP)
+     struct tuple6 key;
+     if (packet_get_innermost_tuple6(pkt, &key))
      {
-          return session_manager_update_tcp_session(mgr, sess, pkt);
+          return NULL;
      }
-     else if (session_get_type(sess) == SESSION_TYPE_UDP)
+     switch (key.ip_proto)
      {
-          return session_manager_update_udp_session(mgr, sess, pkt);
+     case IPPROTO_UDP:
+          return session_table_find_tuple(mgr->udp_sess_table, &key);
+     case IPPROTO_TCP:
+          return session_table_find_tuple(mgr->tcp_sess_table, &key);
+     default:
+          return NULL;
      }
-     else
+}
+
+int session_manager_update_session(struct session_manager *mgr, struct session *sess, const struct packet *pkt, uint64_t now)
+{
+     struct tuple6 key;
+     if (packet_get_innermost_tuple6(pkt, &key))
      {
+          return -1;
+     }
+     if (session_filter_run(mgr, FILTER_STAGE_PRE_UPDATE_SESS, sess, pkt, &key, now))
+     {
+          return -1;
+     }
+     switch (session_get_type(sess))
+     {
+     case SESSION_TYPE_TCP:
+          return session_manager_update_tcp_session(mgr, sess, pkt, &key, now);
+     case SESSION_TYPE_UDP:
+          return session_manager_update_udp_session(mgr, sess, pkt, &key, now);
+     default:
           return -1;
      }
 }
 
-// return session need free by session_manager_free_session()
-struct session *session_manager_get_expired_session(struct session_manager *mgr)
+struct session *session_manager_get_expired_session(struct session_manager *mgr, uint64_t now)
 {
-     struct session *sess = session_timer_expire_session(mgr->sess_timer, timestamp_get_sec());
+     struct session_manager_options *opts = &mgr->opts;
+     struct session *sess = session_timer_expire(mgr->sess_timer, now);
      if (sess)
      {
-          session_run_expirecb(sess);
-          if (session_get_state(sess) == SESSION_STATE_CLOSING)
+          enum session_state curr_state = session_get_state(sess);
+          enum session_state next_state = session_transition_run(curr_state, TIMEOUT);
+          session_transition_log(sess, curr_state, next_state, TIMEOUT);
+          session_set_state(sess, next_state);
+          session_stat_update(mgr, sess, curr_state, next_state);
+
+          if (next_state == SESSION_STATE_CLOSED)
           {
+               // need free session
+               if (!session_get_closing_reason(sess))
+               {
+                    session_set_closing_reason(sess, CLOSING_BY_TIMEOUT);
+               }
                return sess;
+          }
+          else
+          {
+               // in closing state, only update timeout
+               uint64_t timeout = session_get_type(sess) == SESSION_TYPE_TCP ? opts->tcp_timeout_time_wait : opts->udp_timeout_data;
+               timer_update(mgr->sess_timer, sess, now + timeout);
+               return NULL;
           }
      }
 
      return NULL;
 }
 
-// return session need free by session_manager_free_session()
 struct session *session_manager_get_evicted_session(struct session_manager *mgr)
 {
-     return session_queue_pop(mgr->sess_evicted_queue);
+     return session_queue_pop(mgr->sess_evicte_queue);
 }
 
 uint64_t session_manager_get_expire_interval(struct session_manager *mgr)
@@ -1345,31 +839,20 @@ uint64_t session_manager_get_expire_interval(struct session_manager *mgr)
 
 void session_manager_print_stat(struct session_manager *mgr)
 {
-     printf("session manager status:\n");
-
-     printf("tcp session number    : %lu\n", mgr->stat.tcp_sess_num);
-     printf("    opening number    : %lu\n", mgr->stat.tcp_opening_sess_num);
-     printf("    active number     : %lu\n", mgr->stat.tcp_active_sess_num);
-     printf("    closing number    : %lu\n", mgr->stat.tcp_closing_sess_num);
-     printf("udp session number    : %lu\n", mgr->stat.udp_sess_num);
-     printf("    opening number    : %lu\n", mgr->stat.udp_opening_sess_num);
-     printf("    active number     : %lu\n", mgr->stat.udp_active_sess_num);
-     printf("    closing number    : %lu\n", mgr->stat.udp_closing_sess_num);
-     printf("tcp overload evict    : \n");
-     printf("    old session number: %lu\n", mgr->stat.tcp_overload_evict_old_sess_num);
-     printf("    new session number: %lu\n", mgr->stat.tcp_overload_evict_new_sess_num);
-     printf("udp overload evict    : \n");
-     printf("    old session number: %lu\n", mgr->stat.udp_overload_evict_old_sess_num);
-     printf("    new session number: %lu\n", mgr->stat.udp_overload_evict_new_sess_num);
-
-     printf("packet status:\n");
-     printf("    miss l4 proto     : %lu  (bypass)\n", mgr->npkts_miss_l4_proto);
-
-     printf("    hit tcp miss sess : %lu  (bypass)\n", mgr->npkts_hit_tcp_miss_sess);
-     printf("    hit tcp dupkt     : %lu  (bypass)\n", mgr->npkts_hit_tcp_dupkt);
-     printf("    hit tcp discard   : %lu  (drop)\n", mgr->npkts_hit_tcp_discard);
-
-     printf("    hit udp evicted   : %lu  (bypass)\n", mgr->npkts_hit_udp_evicted);
+     if (mgr)
+     {
+          SESSION_LOG_DEBUG("session_manager_stat->tcp_sess_num: used: %u, init: %u, opening: %u, active: %u, closing: %u, closed: %u, evic_new: %u, evic_old: %u",
+                            mgr->stat.tcp_sess.nr_sess_used, mgr->stat.tcp_sess.nr_sess_init, mgr->stat.tcp_sess.nr_sess_opening,
+                            mgr->stat.tcp_sess.nr_sess_active, mgr->stat.tcp_sess.nr_sess_closing, mgr->stat.tcp_sess.nr_sess_closed,
+                            mgr->stat.tcp_sess.nr_new_sess_evicted, mgr->stat.tcp_sess.nr_old_sess_evicted);
+          SESSION_LOG_DEBUG("session_manager_stat->udp_sess_num: used: %u, init: %u, opening: %u, active: %u, closing: %u, closed: %u, evic_new: %u, evic_old: %u",
+                            mgr->stat.udp_sess.nr_sess_used, mgr->stat.udp_sess.nr_sess_init, mgr->stat.udp_sess.nr_sess_opening,
+                            mgr->stat.udp_sess.nr_sess_active, mgr->stat.udp_sess.nr_sess_closing, mgr->stat.udp_sess.nr_sess_closed,
+                            mgr->stat.udp_sess.nr_new_sess_evicted, mgr->stat.udp_sess.nr_old_sess_evicted);
+          SESSION_LOG_DEBUG("session_manager_stat: dup_pkts: %u, dup_bytes: %u, evic_pkts: %u, evic_bytes: %u",
+                            mgr->stat.dup_pkt.nr_pkts, mgr->stat.dup_pkt.nr_bytes,
+                            mgr->stat.evc_pkt.nr_pkts, mgr->stat.evc_pkt.nr_bytes);
+     }
 }
 
 struct session_manager_stat *session_manager_get_stat(struct session_manager *mgr)

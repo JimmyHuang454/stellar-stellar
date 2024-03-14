@@ -9,7 +9,7 @@ extern "C"
 #include <stdint.h>
 
 #define MAX_THREAD_NUM 256
-#define RX_BURST_MAX 128
+#define RX_BURST_MAX 64
 
 #define ATOMIC_INC(x) __atomic_fetch_add(x, 1, __ATOMIC_RELAXED)
 #define ATOMIC_DEC(x) __atomic_fetch_sub(x, 1, __ATOMIC_RELAXED)

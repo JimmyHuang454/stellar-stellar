@@ -5,8 +5,10 @@ add_library(session_manager
     session_timer.cpp
     session_queue.cpp
     session_manager.cpp
+    session_transition.cpp
 )
 target_include_directories(session_manager PUBLIC ${CMAKE_CURRENT_LIST_DIR})
-target_link_libraries(session_manager timeout duplicated_packet_filter evicted_session_filter log id_generator timestamp)
+target_include_directories(session_manager PUBLIC ${CMAKE_SOURCE_DIR}/src/stellar)
+target_link_libraries(session_manager timeout id_generator duplicated_packet_filter evicted_session_filter log)
 
 add_subdirectory(test)

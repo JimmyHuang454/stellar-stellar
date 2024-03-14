@@ -1,80 +1,70 @@
 // TCP state machine test: active -> closing
+#include <gtest/gtest.h>
 
-#include "test_utils.h"
+#include "session.h"
+#include "session_manager.h"
+
+#include "tcp_utils.h"
+#include "test_packets.h"
+
+struct session_manager_options opts = {
+    // max session number
+    .max_tcp_session_num = 256,
+    .max_udp_session_num = 256,
+
+    // session overload
+    .tcp_overload_evict_old_sess = 1, // 1: evict old session, 0: bypass new session
+    .udp_overload_evict_old_sess = 1, // 1: evict old session, 0: bypass new session
+
+    // tcp timeout
+    .tcp_timeout_init = 1,
+    .tcp_timeout_handshake = 2,
+    .tcp_timeout_data = 3,
+    .tcp_timeout_half_closed = 4,
+    .tcp_timeout_time_wait = 5,
+    .tcp_timeout_discard = 6,
+
+    // udp timeout
+    .udp_timeout_data = 7,
+
+    // duplicate packet filter
+    .duplicated_packet_filter_enable = 1,
+    .duplicated_packet_filter_capacity = 1000,
+    .duplicated_packet_filter_timeout = 10,
+    .duplicated_packet_filter_error_rate = 0.0001,
+
+    // evicted session filter
+    .evicted_session_filter_enable = 1,
+    .evicted_session_filter_capacity = 1000,
+    .evicted_session_filter_timeout = 10,
+    .evicted_session_filter_error_rate = 0.0001,
+};
 
 static void build_active_tcp_session(struct session_manager *mgr, struct session *sess)
 {
-    char buffer[1024] = {0};
     struct packet pkt;
 
     // C2S SYN Packet
-    printf("=> packet parse: TCP C2S SYN packet\n");
+    printf("\n=> Packet Parse: TCP C2S SYN packet\n");
     packet_parse(&pkt, (const char *)tcp_pkt1_c2s_syn, sizeof(tcp_pkt1_c2s_syn));
-    printf("<= packet parse\n\n");
-    sess = session_manager_update_session(mgr, &pkt);
+    printf("<= Packet Parse: done\n\n");
+
+    // lookup session
+    EXPECT_TRUE(session_manager_lookup_session(mgr, &pkt) == NULL);
+    // new session
+    sess = session_manager_new_session(mgr, &pkt, 1);
     EXPECT_TRUE(sess);
-
-    EXPECT_TRUE(session_get_id(sess) != 0);
-    tuple6_to_str(session_get0_key(sess), buffer, sizeof(buffer));
-    EXPECT_STREQ(buffer, "192.168.38.105:60111 -> 93.184.216.34:80, proto: 6, domain: 0");
-    EXPECT_TRUE(session_get_key_dir(sess) == SESSION_DIR_C2S);
-    EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_OPENING);
-    EXPECT_TRUE(session_get_type(sess) == SESSION_TYPE_TCP);
-    EXPECT_TRUE(session_get_dup_traffic_flag(sess) == DUP_TRAFFIC_NO);
-    EXPECT_TRUE(session_get_closing_reason(sess) == 0);
-    EXPECT_TRUE(session_get_c2s_bytes(sess) == 78);
-    EXPECT_TRUE(session_get_s2c_bytes(sess) == 0);
-    EXPECT_TRUE(session_get_c2s_packets(sess) == 1);
-    EXPECT_TRUE(session_get_s2c_packets(sess) == 0);
-    EXPECT_TRUE(session_get_new_time(sess) == timestamp_get_sec());
-    EXPECT_TRUE(session_get_last_time(sess) == timestamp_get_sec());
-    EXPECT_TRUE(session_get0_cur_pkt(sess) == &pkt);
-    EXPECT_TRUE(session_get_cur_dir(sess) == SESSION_DIR_C2S);
-    EXPECT_TRUE(session_get_tcp_state(sess) == TCP_SYN_RECVED);
-    EXPECT_TRUE(session_get0_c2s_1st_pkt(sess) != NULL);
-    EXPECT_TRUE(session_get0_s2c_1st_pkt(sess) == NULL);
-    EXPECT_TRUE(session_get0_1st_pkt(sess) == session_get0_c2s_1st_pkt(sess));
-
-    __session_dispatch(sess);
-
-    __session_manager_check_counter(mgr, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0);
-
-    sleep(1);
-    timestamp_update();
 
     // C2S DATA Packet
-    printf("=> packet parse: TCP C2S DATA packet\n");
+    printf("\n=> Packet Parse: TCP C2S DATA packet\n");
     packet_parse(&pkt, (const char *)tcp_pkt4_c2s_http_req, sizeof(tcp_pkt4_c2s_http_req));
-    printf("<= packet parse\n\n");
-    sess = session_manager_update_session(mgr, &pkt);
+    printf("<= Packet Parse: done\n\n");
+
+    // lookup session
+    sess = session_manager_lookup_session(mgr, &pkt);
     EXPECT_TRUE(sess);
-
-    EXPECT_TRUE(session_get_id(sess) != 0);
-    tuple6_to_str(session_get0_key(sess), buffer, sizeof(buffer));
-    EXPECT_STREQ(buffer, "192.168.38.105:60111 -> 93.184.216.34:80, proto: 6, domain: 0");
-    EXPECT_TRUE(session_get_key_dir(sess) == SESSION_DIR_C2S);
-    EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_ACTIVE);
-    EXPECT_TRUE(session_get_type(sess) == SESSION_TYPE_TCP);
-    EXPECT_TRUE(session_get_dup_traffic_flag(sess) == DUP_TRAFFIC_NO);
-    EXPECT_TRUE(session_get_closing_reason(sess) == 0);
-    EXPECT_TRUE(session_get_c2s_bytes(sess) == 78 + 145);
-    EXPECT_TRUE(session_get_s2c_bytes(sess) == 0);
-    EXPECT_TRUE(session_get_c2s_packets(sess) == 1 + 1);
-    EXPECT_TRUE(session_get_s2c_packets(sess) == 0);
-    EXPECT_TRUE(session_get_new_time(sess) < timestamp_get_sec());
-    EXPECT_TRUE(session_get_last_time(sess) == timestamp_get_sec());
-    EXPECT_TRUE(session_get0_cur_pkt(sess) == &pkt);
-    EXPECT_TRUE(session_get_cur_dir(sess) == SESSION_DIR_C2S);
-    EXPECT_TRUE(session_get_tcp_state(sess) == (TCP_SYN_RECVED | TCP_C2S_ACK_RECVED | TCP_C2S_DATA_RECVED));
-    EXPECT_TRUE(session_get0_c2s_1st_pkt(sess) != NULL);
-    EXPECT_TRUE(session_get0_s2c_1st_pkt(sess) == NULL);
-
-    __session_dispatch(sess);
-
-    __session_manager_check_counter(mgr, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0);
-
-    sleep(1);
-    timestamp_update();
+    // update session
+    EXPECT_TRUE(session_manager_update_session(mgr, sess, &pkt, 2) == 0);
 }
 
 /******************************************************************************
@@ -88,55 +78,35 @@ TEST(TCP_ACTIVE_TO_CLOSING, BY_FIN_FIN)
     struct packet pkt;
     struct session *sess = NULL;
     struct session_manager *mgr = NULL;
+    struct session_manager_stat *stat = NULL;
 
-    timestamp_update();
-
-    mgr = session_manager_new(&opts);
+    mgr = session_manager_new(&opts, 1);
     EXPECT_TRUE(mgr != NULL);
 
     // C2S SYN Packet & C2S DATA Packet
     build_active_tcp_session(mgr, sess);
 
     // C2S FIN Packet
-    printf("=> packet parse: TCP C2S FIN packet\n");
+    printf("\n=> Packet Parse: TCP C2S FIN packet\n");
     packet_parse(&pkt, (const char *)tcp_pkt9_c2s_fin, sizeof(tcp_pkt9_c2s_fin));
-    printf("<= packet parse\n\n");
-    sess = session_manager_update_session(mgr, &pkt);
+    printf("<= Packet Parse: done\n\n");
+
+    // lookup session
+    sess = session_manager_lookup_session(mgr, &pkt);
     EXPECT_TRUE(sess);
-
-    EXPECT_TRUE(session_get_id(sess) != 0);
-    tuple6_to_str(session_get0_key(sess), buffer, sizeof(buffer));
-    EXPECT_STREQ(buffer, "192.168.38.105:60111 -> 93.184.216.34:80, proto: 6, domain: 0");
-    EXPECT_TRUE(session_get_key_dir(sess) == SESSION_DIR_C2S);
-    EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_ACTIVE);
-    EXPECT_TRUE(session_get_type(sess) == SESSION_TYPE_TCP);
-    EXPECT_TRUE(session_get_dup_traffic_flag(sess) == DUP_TRAFFIC_NO);
-    EXPECT_TRUE(session_get_closing_reason(sess) == CLOSING_BY_CLIENT_FIN);
-    EXPECT_TRUE(session_get_c2s_bytes(sess) == 78 + 145 + 66);
-    EXPECT_TRUE(session_get_s2c_bytes(sess) == 0);
-    EXPECT_TRUE(session_get_c2s_packets(sess) == 1 + 1 + 1);
-    EXPECT_TRUE(session_get_s2c_packets(sess) == 0);
-    EXPECT_TRUE(session_get_new_time(sess) < timestamp_get_sec());
-    EXPECT_TRUE(session_get_last_time(sess) == timestamp_get_sec());
-    EXPECT_TRUE(session_get0_cur_pkt(sess) == &pkt);
-    EXPECT_TRUE(session_get_cur_dir(sess) == SESSION_DIR_C2S);
-    EXPECT_TRUE(session_get_tcp_state(sess) == (TCP_SYN_RECVED | TCP_C2S_ACK_RECVED | TCP_C2S_DATA_RECVED | TCP_C2S_FIN_RECVED));
-    EXPECT_TRUE(session_get0_c2s_1st_pkt(sess) != NULL);
-    EXPECT_TRUE(session_get0_s2c_1st_pkt(sess) == NULL);
-
-    __session_dispatch(sess);
-
-    __session_manager_check_counter(mgr, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0);
-
-    sleep(1);
-    timestamp_update();
+    // update session
+    EXPECT_TRUE(session_manager_update_session(mgr, sess, &pkt, 3) == 0);
 
     // S2C FIN Packet
-    printf("=> packet parse: TCP S2C FIN packet\n");
+    printf("\n=> Packet Parse: TCP S2C FIN packet\n");
     packet_parse(&pkt, (const char *)tcp_pkt10_s2c_fin, sizeof(tcp_pkt10_s2c_fin));
-    printf("<= packet parse\n\n");
-    sess = session_manager_update_session(mgr, &pkt);
+    printf("<= Packet Parse: done\n\n");
+
+    // lookup session
+    sess = session_manager_lookup_session(mgr, &pkt);
     EXPECT_TRUE(sess);
+    // update session
+    EXPECT_TRUE(session_manager_update_session(mgr, sess, &pkt, 3) == 0);
 
     EXPECT_TRUE(session_get_id(sess) != 0);
     tuple6_to_str(session_get0_key(sess), buffer, sizeof(buffer));
@@ -150,19 +120,40 @@ TEST(TCP_ACTIVE_TO_CLOSING, BY_FIN_FIN)
     EXPECT_TRUE(session_get_s2c_bytes(sess) == 66);
     EXPECT_TRUE(session_get_c2s_packets(sess) == 1 + 1 + 1);
     EXPECT_TRUE(session_get_s2c_packets(sess) == 1);
-    EXPECT_TRUE(session_get_new_time(sess) < timestamp_get_sec());
-    EXPECT_TRUE(session_get_last_time(sess) == timestamp_get_sec());
+    EXPECT_TRUE(session_get_new_time(sess) == 1);
+    EXPECT_TRUE(session_get_last_time(sess) == 3);
     EXPECT_TRUE(session_get0_cur_pkt(sess) == &pkt);
     EXPECT_TRUE(session_get_cur_dir(sess) == SESSION_DIR_S2C);
-    EXPECT_TRUE(session_get_tcp_state(sess) == (TCP_SYN_RECVED | TCP_C2S_ACK_RECVED | TCP_S2C_ACK_RECVED | TCP_C2S_DATA_RECVED | TCP_C2S_FIN_RECVED | TCP_S2C_FIN_RECVED));
     EXPECT_TRUE(session_get0_c2s_1st_pkt(sess) != NULL);
     EXPECT_TRUE(session_get0_s2c_1st_pkt(sess) != NULL);
+    session_dump(sess);
 
-    __session_dispatch(sess);
+    // check stat
+    session_manager_print_stat(mgr);
+    stat = session_manager_get_stat(mgr);
+    EXPECT_TRUE(stat);
+    EXPECT_TRUE(stat->tcp_sess.nr_sess_used == 1);
+    EXPECT_TRUE(stat->tcp_sess.nr_sess_opening == 0);
+    EXPECT_TRUE(stat->tcp_sess.nr_sess_active == 0);
+    EXPECT_TRUE(stat->tcp_sess.nr_sess_closing == 1);
 
-    __session_manager_check_counter(mgr, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0);
-    __session_manager_wait(mgr, CLOSING_BY_CLIENT_FIN);
-    __session_manager_check_counter(mgr, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+    // expire session
+    sess = session_manager_get_expired_session(mgr, 3 + opts.tcp_timeout_time_wait);
+    EXPECT_TRUE(sess);
+    EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_CLOSED);
+    EXPECT_TRUE(session_get_closing_reason(sess) == CLOSING_BY_CLIENT_FIN);
+    session_dump(sess);
+    // free session
+    session_manager_free_session(mgr, sess);
+
+    // check stat
+    session_manager_print_stat(mgr);
+    stat = session_manager_get_stat(mgr);
+    EXPECT_TRUE(stat);
+    EXPECT_TRUE(stat->tcp_sess.nr_sess_used == 0);
+    EXPECT_TRUE(stat->tcp_sess.nr_sess_opening == 0);
+    EXPECT_TRUE(stat->tcp_sess.nr_sess_active == 0);
+    EXPECT_TRUE(stat->tcp_sess.nr_sess_closing == 0);
 
     session_manager_free(mgr);
 }
@@ -179,17 +170,16 @@ TEST(TCP_ACTIVE_TO_CLOSING, BY_C2S_RST)
     struct packet pkt;
     struct session *sess = NULL;
     struct session_manager *mgr = NULL;
+    struct session_manager_stat *stat = NULL;
 
-    timestamp_update();
-
-    mgr = session_manager_new(&opts);
+    mgr = session_manager_new(&opts, 1);
     EXPECT_TRUE(mgr != NULL);
 
     // C2S SYN Packet & C2S DATA Packet
     build_active_tcp_session(mgr, sess);
 
     // C2S RST Packet
-    printf("=> packet parse: TCP C2S RST packet\n");
+    printf("\n=> Packet Parse: TCP C2S RST packet\n");
     char tcp_pkt_c2s_rst[1500] = {0};
     memcpy(tcp_pkt_c2s_rst, tcp_pkt9_c2s_fin, sizeof(tcp_pkt9_c2s_fin));
     packet_parse(&pkt, (const char *)tcp_pkt_c2s_rst, sizeof(tcp_pkt9_c2s_fin));
@@ -198,9 +188,13 @@ TEST(TCP_ACTIVE_TO_CLOSING, BY_C2S_RST)
     struct tcphdr *hdr = (struct tcphdr *)tcp_layer->hdr_ptr;
     tcp_hdr_set_flags(hdr, 0);
     tcp_hdr_set_rst_flag(hdr, true);
-    printf("<= packet parse\n\n");
-    sess = session_manager_update_session(mgr, &pkt);
+    printf("<= Packet Parse: done\n\n");
+
+    // lookup session
+    sess = session_manager_lookup_session(mgr, &pkt);
     EXPECT_TRUE(sess);
+    // update session
+    EXPECT_TRUE(session_manager_update_session(mgr, sess, &pkt, 3) == 0);
 
     EXPECT_TRUE(session_get_id(sess) != 0);
     tuple6_to_str(session_get0_key(sess), buffer, sizeof(buffer));
@@ -214,19 +208,40 @@ TEST(TCP_ACTIVE_TO_CLOSING, BY_C2S_RST)
     EXPECT_TRUE(session_get_s2c_bytes(sess) == 0);
     EXPECT_TRUE(session_get_c2s_packets(sess) == 1 + 1 + 1);
     EXPECT_TRUE(session_get_s2c_packets(sess) == 0);
-    EXPECT_TRUE(session_get_new_time(sess) < timestamp_get_sec());
-    EXPECT_TRUE(session_get_last_time(sess) == timestamp_get_sec());
+    EXPECT_TRUE(session_get_new_time(sess) == 1);
+    EXPECT_TRUE(session_get_last_time(sess) == 3);
     EXPECT_TRUE(session_get0_cur_pkt(sess) == &pkt);
     EXPECT_TRUE(session_get_cur_dir(sess) == SESSION_DIR_C2S);
-    EXPECT_TRUE(session_get_tcp_state(sess) == (TCP_SYN_RECVED | TCP_C2S_ACK_RECVED | TCP_C2S_DATA_RECVED | TCP_C2S_RST_RECVED));
     EXPECT_TRUE(session_get0_c2s_1st_pkt(sess) != NULL);
     EXPECT_TRUE(session_get0_s2c_1st_pkt(sess) == NULL);
+    session_dump(sess);
 
-    __session_dispatch(sess);
+    // check stat
+    session_manager_print_stat(mgr);
+    stat = session_manager_get_stat(mgr);
+    EXPECT_TRUE(stat);
+    EXPECT_TRUE(stat->tcp_sess.nr_sess_used == 1);
+    EXPECT_TRUE(stat->tcp_sess.nr_sess_opening == 0);
+    EXPECT_TRUE(stat->tcp_sess.nr_sess_active == 0);
+    EXPECT_TRUE(stat->tcp_sess.nr_sess_closing == 1);
 
-    __session_manager_check_counter(mgr, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0);
-    __session_manager_wait(mgr, CLOSING_BY_CLIENT_RST);
-    __session_manager_check_counter(mgr, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+    // expire session
+    sess = session_manager_get_expired_session(mgr, 3 + opts.tcp_timeout_time_wait);
+    EXPECT_TRUE(sess);
+    EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_CLOSED);
+    EXPECT_TRUE(session_get_closing_reason(sess) == CLOSING_BY_CLIENT_RST);
+    session_dump(sess);
+    // free session
+    session_manager_free_session(mgr, sess);
+
+    // check stat
+    session_manager_print_stat(mgr);
+    stat = session_manager_get_stat(mgr);
+    EXPECT_TRUE(stat);
+    EXPECT_TRUE(stat->tcp_sess.nr_sess_used == 0);
+    EXPECT_TRUE(stat->tcp_sess.nr_sess_opening == 0);
+    EXPECT_TRUE(stat->tcp_sess.nr_sess_active == 0);
+    EXPECT_TRUE(stat->tcp_sess.nr_sess_closing == 0);
 
     session_manager_free(mgr);
 }
@@ -243,17 +258,16 @@ TEST(TCP_ACTIVE_TO_CLOSING, BY_S2C_RST)
     struct packet pkt;
     struct session *sess = NULL;
     struct session_manager *mgr = NULL;
+    struct session_manager_stat *stat = NULL;
 
-    timestamp_update();
-
-    mgr = session_manager_new(&opts);
+    mgr = session_manager_new(&opts, 1);
     EXPECT_TRUE(mgr != NULL);
 
     // C2S SYN Packet & C2S DATA Packet
     build_active_tcp_session(mgr, sess);
 
     // S2C RST Packet
-    printf("=> packet parse: TCP S2C RST packet\n");
+    printf("\n=> Packet Parse: TCP S2C RST packet\n");
     char tcp_pkt_s2c_rst[1500] = {0};
     memcpy(tcp_pkt_s2c_rst, tcp_pkt10_s2c_fin, sizeof(tcp_pkt10_s2c_fin));
     packet_parse(&pkt, (const char *)tcp_pkt_s2c_rst, sizeof(tcp_pkt10_s2c_fin));
@@ -262,9 +276,13 @@ TEST(TCP_ACTIVE_TO_CLOSING, BY_S2C_RST)
     struct tcphdr *hdr = (struct tcphdr *)tcp_layer->hdr_ptr;
     tcp_hdr_set_flags(hdr, 0);
     tcp_hdr_set_rst_flag(hdr, true);
-    printf("<= packet parse\n\n");
-    sess = session_manager_update_session(mgr, &pkt);
+    printf("<= Packet Parse: done\n\n");
+
+    // lookup session
+    sess = session_manager_lookup_session(mgr, &pkt);
     EXPECT_TRUE(sess);
+    // update session
+    EXPECT_TRUE(session_manager_update_session(mgr, sess, &pkt, 3) == 0);
 
     EXPECT_TRUE(session_get_id(sess) != 0);
     tuple6_to_str(session_get0_key(sess), buffer, sizeof(buffer));
@@ -278,19 +296,40 @@ TEST(TCP_ACTIVE_TO_CLOSING, BY_S2C_RST)
     EXPECT_TRUE(session_get_s2c_bytes(sess) == 66);
     EXPECT_TRUE(session_get_c2s_packets(sess) == 1 + 1);
     EXPECT_TRUE(session_get_s2c_packets(sess) == 1);
-    EXPECT_TRUE(session_get_new_time(sess) < timestamp_get_sec());
-    EXPECT_TRUE(session_get_last_time(sess) == timestamp_get_sec());
+    EXPECT_TRUE(session_get_new_time(sess) == 1);
+    EXPECT_TRUE(session_get_last_time(sess) == 3);
     EXPECT_TRUE(session_get0_cur_pkt(sess) == &pkt);
     EXPECT_TRUE(session_get_cur_dir(sess) == SESSION_DIR_S2C);
-    EXPECT_TRUE(session_get_tcp_state(sess) == (TCP_SYN_RECVED | TCP_C2S_ACK_RECVED | TCP_C2S_DATA_RECVED | TCP_S2C_RST_RECVED));
     EXPECT_TRUE(session_get0_c2s_1st_pkt(sess) != NULL);
     EXPECT_TRUE(session_get0_s2c_1st_pkt(sess) != NULL);
+    session_dump(sess);
 
-    __session_dispatch(sess);
+    // check stat
+    session_manager_print_stat(mgr);
+    stat = session_manager_get_stat(mgr);
+    EXPECT_TRUE(stat);
+    EXPECT_TRUE(stat->tcp_sess.nr_sess_used == 1);
+    EXPECT_TRUE(stat->tcp_sess.nr_sess_opening == 0);
+    EXPECT_TRUE(stat->tcp_sess.nr_sess_active == 0);
+    EXPECT_TRUE(stat->tcp_sess.nr_sess_closing == 1);
 
-    __session_manager_check_counter(mgr, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0);
-    __session_manager_wait(mgr, CLOSING_BY_SERVER_RST);
-    __session_manager_check_counter(mgr, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+    // expire session
+    sess = session_manager_get_expired_session(mgr, 3 + opts.tcp_timeout_time_wait);
+    EXPECT_TRUE(sess);
+    EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_CLOSED);
+    EXPECT_TRUE(session_get_closing_reason(sess) == CLOSING_BY_SERVER_RST);
+    session_dump(sess);
+    // free session
+    session_manager_free_session(mgr, sess);
+
+    // check stat
+    session_manager_print_stat(mgr);
+    stat = session_manager_get_stat(mgr);
+    EXPECT_TRUE(stat);
+    EXPECT_TRUE(stat->tcp_sess.nr_sess_used == 0);
+    EXPECT_TRUE(stat->tcp_sess.nr_sess_opening == 0);
+    EXPECT_TRUE(stat->tcp_sess.nr_sess_active == 0);
+    EXPECT_TRUE(stat->tcp_sess.nr_sess_closing == 0);
 
     session_manager_free(mgr);
 }
@@ -305,18 +344,41 @@ TEST(TCP_ACTIVE_TO_CLOSING, BY_DATA_TIMEOUT)
 {
     struct session *sess = NULL;
     struct session_manager *mgr = NULL;
+    struct session_manager_stat *stat = NULL;
 
-    timestamp_update();
-
-    mgr = session_manager_new(&opts);
+    mgr = session_manager_new(&opts, 1);
     EXPECT_TRUE(mgr != NULL);
 
     // C2S SYN Packet & C2S DATA Packet
     build_active_tcp_session(mgr, sess);
 
-    __session_manager_check_counter(mgr, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0);
-    __session_manager_wait(mgr, CLOSING_BY_TIMEOUT);
-    __session_manager_check_counter(mgr, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+    // check stat
+    session_manager_print_stat(mgr);
+    stat = session_manager_get_stat(mgr);
+    EXPECT_TRUE(stat);
+    EXPECT_TRUE(stat->tcp_sess.nr_sess_used == 1);
+    EXPECT_TRUE(stat->tcp_sess.nr_sess_opening == 0);
+    EXPECT_TRUE(stat->tcp_sess.nr_sess_active == 1);
+    EXPECT_TRUE(stat->tcp_sess.nr_sess_closing == 0);
+
+    // expire session
+    EXPECT_TRUE(session_manager_get_expired_session(mgr, 2 + opts.tcp_timeout_data) == NULL);
+    sess = session_manager_get_expired_session(mgr, 2 + opts.tcp_timeout_data + opts.tcp_timeout_time_wait);
+    EXPECT_TRUE(sess);
+    EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_CLOSED);
+    EXPECT_TRUE(session_get_closing_reason(sess) == CLOSING_BY_TIMEOUT);
+    session_dump(sess);
+    // free session
+    session_manager_free_session(mgr, sess);
+
+    // check stat
+    session_manager_print_stat(mgr);
+    stat = session_manager_get_stat(mgr);
+    EXPECT_TRUE(stat);
+    EXPECT_TRUE(stat->tcp_sess.nr_sess_used == 0);
+    EXPECT_TRUE(stat->tcp_sess.nr_sess_opening == 0);
+    EXPECT_TRUE(stat->tcp_sess.nr_sess_active == 0);
+    EXPECT_TRUE(stat->tcp_sess.nr_sess_closing == 0);
 
     session_manager_free(mgr);
 }
@@ -333,27 +395,30 @@ TEST(TCP_ACTIVE_TO_CLOSING, BY_C2S_HALF_CLOSED_TIMEOUT)
     struct packet pkt;
     struct session *sess = NULL;
     struct session_manager *mgr = NULL;
+    struct session_manager_stat *stat = NULL;
 
-    timestamp_update();
-
-    mgr = session_manager_new(&opts);
+    mgr = session_manager_new(&opts, 1);
     EXPECT_TRUE(mgr != NULL);
 
     // C2S SYN Packet & C2S DATA Packet
     build_active_tcp_session(mgr, sess);
 
     // C2S FIN Packet
-    printf("=> packet parse: TCP C2S FIN packet\n");
+    printf("\n=> Packet Parse: TCP C2S FIN packet\n");
     packet_parse(&pkt, (const char *)tcp_pkt9_c2s_fin, sizeof(tcp_pkt9_c2s_fin));
-    printf("<= packet parse\n\n");
-    sess = session_manager_update_session(mgr, &pkt);
+    printf("<= Packet Parse: done\n\n");
+
+    // lookup session
+    sess = session_manager_lookup_session(mgr, &pkt);
     EXPECT_TRUE(sess);
+    // update session
+    EXPECT_TRUE(session_manager_update_session(mgr, sess, &pkt, 3) == 0);
 
     EXPECT_TRUE(session_get_id(sess) != 0);
     tuple6_to_str(session_get0_key(sess), buffer, sizeof(buffer));
     EXPECT_STREQ(buffer, "192.168.38.105:60111 -> 93.184.216.34:80, proto: 6, domain: 0");
     EXPECT_TRUE(session_get_key_dir(sess) == SESSION_DIR_C2S);
-    EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_ACTIVE);
+    EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_CLOSING);
     EXPECT_TRUE(session_get_type(sess) == SESSION_TYPE_TCP);
     EXPECT_TRUE(session_get_dup_traffic_flag(sess) == DUP_TRAFFIC_NO);
     EXPECT_TRUE(session_get_closing_reason(sess) == CLOSING_BY_CLIENT_FIN);
@@ -361,19 +426,40 @@ TEST(TCP_ACTIVE_TO_CLOSING, BY_C2S_HALF_CLOSED_TIMEOUT)
     EXPECT_TRUE(session_get_s2c_bytes(sess) == 0);
     EXPECT_TRUE(session_get_c2s_packets(sess) == 1 + 1 + 1);
     EXPECT_TRUE(session_get_s2c_packets(sess) == 0);
-    EXPECT_TRUE(session_get_new_time(sess) < timestamp_get_sec());
-    EXPECT_TRUE(session_get_last_time(sess) == timestamp_get_sec());
+    EXPECT_TRUE(session_get_new_time(sess) == 1);
+    EXPECT_TRUE(session_get_last_time(sess) == 3);
     EXPECT_TRUE(session_get0_cur_pkt(sess) == &pkt);
     EXPECT_TRUE(session_get_cur_dir(sess) == SESSION_DIR_C2S);
-    EXPECT_TRUE(session_get_tcp_state(sess) == (TCP_SYN_RECVED | TCP_C2S_ACK_RECVED | TCP_C2S_DATA_RECVED | TCP_C2S_FIN_RECVED));
     EXPECT_TRUE(session_get0_c2s_1st_pkt(sess) != NULL);
     EXPECT_TRUE(session_get0_s2c_1st_pkt(sess) == NULL);
+    session_dump(sess);
 
-    __session_dispatch(sess);
+    // check stat
+    session_manager_print_stat(mgr);
+    stat = session_manager_get_stat(mgr);
+    EXPECT_TRUE(stat);
+    EXPECT_TRUE(stat->tcp_sess.nr_sess_used == 1);
+    EXPECT_TRUE(stat->tcp_sess.nr_sess_opening == 0);
+    EXPECT_TRUE(stat->tcp_sess.nr_sess_active == 0);
+    EXPECT_TRUE(stat->tcp_sess.nr_sess_closing == 1);
 
-    __session_manager_check_counter(mgr, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0);
-    __session_manager_wait(mgr, CLOSING_BY_CLIENT_FIN);
-    __session_manager_check_counter(mgr, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+    // expire session
+    sess = session_manager_get_expired_session(mgr, 3 + opts.tcp_timeout_time_wait);
+    EXPECT_TRUE(sess);
+    EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_CLOSED);
+    EXPECT_TRUE(session_get_closing_reason(sess) == CLOSING_BY_CLIENT_FIN);
+    session_dump(sess);
+    // free session
+    session_manager_free_session(mgr, sess);
+
+    // check stat
+    session_manager_print_stat(mgr);
+    stat = session_manager_get_stat(mgr);
+    EXPECT_TRUE(stat);
+    EXPECT_TRUE(stat->tcp_sess.nr_sess_used == 0);
+    EXPECT_TRUE(stat->tcp_sess.nr_sess_opening == 0);
+    EXPECT_TRUE(stat->tcp_sess.nr_sess_active == 0);
+    EXPECT_TRUE(stat->tcp_sess.nr_sess_closing == 0);
 
     session_manager_free(mgr);
 }
@@ -390,27 +476,30 @@ TEST(TCP_ACTIVE_TO_CLOSING, BY_S2C_HALF_CLOSED_TIMEOUT)
     struct packet pkt;
     struct session *sess = NULL;
     struct session_manager *mgr = NULL;
+    struct session_manager_stat *stat = NULL;
 
-    timestamp_update();
-
-    mgr = session_manager_new(&opts);
+    mgr = session_manager_new(&opts, 1);
     EXPECT_TRUE(mgr != NULL);
 
     // C2S SYN Packet & C2S DATA Packet
     build_active_tcp_session(mgr, sess);
 
     // S2C FIN Packet
-    printf("=> packet parse: TCP S2C FIN packet\n");
+    printf("\n=> Packet Parse: TCP S2C FIN packet\n");
     packet_parse(&pkt, (const char *)tcp_pkt10_s2c_fin, sizeof(tcp_pkt10_s2c_fin));
-    printf("<= packet parse\n\n");
-    sess = session_manager_update_session(mgr, &pkt);
+    printf("<= Packet Parse: done\n\n");
+
+    // lookup session
+    sess = session_manager_lookup_session(mgr, &pkt);
     EXPECT_TRUE(sess);
+    // update session
+    EXPECT_TRUE(session_manager_update_session(mgr, sess, &pkt, 3) == 0);
 
     EXPECT_TRUE(session_get_id(sess) != 0);
     tuple6_to_str(session_get0_key(sess), buffer, sizeof(buffer));
     EXPECT_STREQ(buffer, "192.168.38.105:60111 -> 93.184.216.34:80, proto: 6, domain: 0");
     EXPECT_TRUE(session_get_key_dir(sess) == SESSION_DIR_C2S);
-    EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_ACTIVE);
+    EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_CLOSING);
     EXPECT_TRUE(session_get_type(sess) == SESSION_TYPE_TCP);
     EXPECT_TRUE(session_get_dup_traffic_flag(sess) == DUP_TRAFFIC_NO);
     EXPECT_TRUE(session_get_closing_reason(sess) == CLOSING_BY_SERVER_FIN);
@@ -418,19 +507,40 @@ TEST(TCP_ACTIVE_TO_CLOSING, BY_S2C_HALF_CLOSED_TIMEOUT)
     EXPECT_TRUE(session_get_s2c_bytes(sess) == 66);
     EXPECT_TRUE(session_get_c2s_packets(sess) == 1 + 1);
     EXPECT_TRUE(session_get_s2c_packets(sess) == 1);
-    EXPECT_TRUE(session_get_new_time(sess) < timestamp_get_sec());
-    EXPECT_TRUE(session_get_last_time(sess) == timestamp_get_sec());
+    EXPECT_TRUE(session_get_new_time(sess) == 1);
+    EXPECT_TRUE(session_get_last_time(sess) == 3);
     EXPECT_TRUE(session_get0_cur_pkt(sess) == &pkt);
     EXPECT_TRUE(session_get_cur_dir(sess) == SESSION_DIR_S2C);
-    EXPECT_TRUE(session_get_tcp_state(sess) == (TCP_SYN_RECVED | TCP_C2S_ACK_RECVED | TCP_S2C_ACK_RECVED | TCP_C2S_DATA_RECVED | TCP_S2C_FIN_RECVED));
     EXPECT_TRUE(session_get0_c2s_1st_pkt(sess) != NULL);
     EXPECT_TRUE(session_get0_s2c_1st_pkt(sess) != NULL);
+    session_dump(sess);
 
-    __session_dispatch(sess);
+    // check stat
+    session_manager_print_stat(mgr);
+    stat = session_manager_get_stat(mgr);
+    EXPECT_TRUE(stat);
+    EXPECT_TRUE(stat->tcp_sess.nr_sess_used == 1);
+    EXPECT_TRUE(stat->tcp_sess.nr_sess_opening == 0);
+    EXPECT_TRUE(stat->tcp_sess.nr_sess_active == 0);
+    EXPECT_TRUE(stat->tcp_sess.nr_sess_closing == 1);
 
-    __session_manager_check_counter(mgr, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0);
-    __session_manager_wait(mgr, CLOSING_BY_SERVER_FIN);
-    __session_manager_check_counter(mgr, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+    // expire session
+    sess = session_manager_get_expired_session(mgr, 3 + opts.tcp_timeout_time_wait);
+    EXPECT_TRUE(sess);
+    EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_CLOSED);
+    EXPECT_TRUE(session_get_closing_reason(sess) == CLOSING_BY_SERVER_FIN);
+    session_dump(sess);
+    // free session
+    session_manager_free_session(mgr, sess);
+
+    // check stat
+    session_manager_print_stat(mgr);
+    stat = session_manager_get_stat(mgr);
+    EXPECT_TRUE(stat);
+    EXPECT_TRUE(stat->tcp_sess.nr_sess_used == 0);
+    EXPECT_TRUE(stat->tcp_sess.nr_sess_opening == 0);
+    EXPECT_TRUE(stat->tcp_sess.nr_sess_active == 0);
+    EXPECT_TRUE(stat->tcp_sess.nr_sess_closing == 0);
 
     session_manager_free(mgr);
 }

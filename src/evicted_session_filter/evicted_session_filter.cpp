@@ -16,7 +16,7 @@ struct evicted_session_filter
  * Public API
  ******************************************************************************/
 
-struct evicted_session_filter *evicted_session_filter_new(const struct evicted_session_filter_options *opts, uint64_t now_sec)
+struct evicted_session_filter *evicted_session_filter_new(const struct evicted_session_filter_options *opts, uint64_t now)
 {
     struct evicted_session_filter *filter = (struct evicted_session_filter *)calloc(1, sizeof(struct evicted_session_filter));
     if (filter == NULL)
@@ -30,7 +30,7 @@ struct evicted_session_filter *evicted_session_filter_new(const struct evicted_s
         return filter;
     }
 
-    filter->dablooms = expiry_dablooms_new(filter->opts.capacity, filter->opts.error_rate, now_sec, filter->opts.timeout_sec);
+    filter->dablooms = expiry_dablooms_new(filter->opts.capacity, filter->opts.error_rate, now, filter->opts.timeout_sec);
     if (filter->dablooms == NULL)
     {
         free(filter);
@@ -56,14 +56,14 @@ void evicted_session_filter_free(struct evicted_session_filter *filter)
 
 // return 1: found
 // reutrn 0: no found
-int evicted_session_filter_lookup(struct evicted_session_filter *filter, const struct tuple6 *key, uint64_t now_sec)
+int evicted_session_filter_lookup(struct evicted_session_filter *filter, const struct tuple6 *key, uint64_t now)
 {
     if (filter->opts.enable == 0)
     {
         return 0;
     }
 
-    if (expiry_dablooms_search(filter->dablooms, (const char *)key, sizeof(struct tuple6), now_sec) == 1)
+    if (expiry_dablooms_search(filter->dablooms, (const char *)key, sizeof(struct tuple6), now) == 1)
     {
         return 1;
     }
@@ -71,7 +71,7 @@ int evicted_session_filter_lookup(struct evicted_session_filter *filter, const s
     return 0;
 }
 
-void evicted_session_filter_add(struct evicted_session_filter *filter, const struct tuple6 *key, uint64_t now_sec)
+void evicted_session_filter_add(struct evicted_session_filter *filter, const struct tuple6 *key, uint64_t now)
 {
     if (filter->opts.enable == 0)
     {
@@ -81,6 +81,6 @@ void evicted_session_filter_add(struct evicted_session_filter *filter, const str
     struct tuple6 reverse_key;
     tuple6_reverse(key, &reverse_key);
 
-    expiry_dablooms_add(filter->dablooms, (const char *)key, sizeof(struct tuple6), now_sec);
-    expiry_dablooms_add(filter->dablooms, (const char *)&reverse_key, sizeof(struct tuple6), now_sec);
+    expiry_dablooms_add(filter->dablooms, (const char *)key, sizeof(struct tuple6), now);
+    expiry_dablooms_add(filter->dablooms, (const char *)&reverse_key, sizeof(struct tuple6), now);
 }

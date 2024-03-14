@@ -1,4 +1,51 @@
-#include "test_utils.h"
+#include <gtest/gtest.h>
+
+#include "session.h"
+#include "session_manager.h"
+
+#include "ipv4_utils.h"
+#include "test_packets.h"
+
+struct session_manager_options opts = {
+    // max session number
+    .max_tcp_session_num = 256,
+    .max_udp_session_num = 256,
+
+    // session overload
+    .tcp_overload_evict_old_sess = 1, // 1: evict old session, 0: bypass new session
+    .udp_overload_evict_old_sess = 1, // 1: evict old session, 0: bypass new session
+
+    // tcp timeout
+    .tcp_timeout_init = 1,
+    .tcp_timeout_handshake = 2,
+    .tcp_timeout_data = 3,
+    .tcp_timeout_half_closed = 4,
+    .tcp_timeout_time_wait = 5,
+    .tcp_timeout_discard = 6,
+
+    // udp timeout
+    .udp_timeout_data = 7,
+
+    // duplicate packet filter
+    .duplicated_packet_filter_enable = 1,
+    .duplicated_packet_filter_capacity = 1000,
+    .duplicated_packet_filter_timeout = 10,
+    .duplicated_packet_filter_error_rate = 0.0001,
+
+    // evicted session filter
+    .evicted_session_filter_enable = 1,
+    .evicted_session_filter_capacity = 1000,
+    .evicted_session_filter_timeout = 10,
+    .evicted_session_filter_error_rate = 0.0001,
+};
+
+static void packet_set_ip_id(struct packet *pkt, uint16_t ip_id)
+{
+    const struct layer *ipv4_layer = packet_get_innermost_layer(pkt, LAYER_TYPE_IPV4);
+    EXPECT_TRUE(ipv4_layer);
+    struct ip *hdr = (struct ip *)ipv4_layer->hdr_ptr;
+    ipv4_hdr_set_ipid(hdr, ip_id);
+}
 
 #if 1
 TEST(TCP_DUPKT_FILTER_ENABLE, SYN_DUP)
@@ -6,277 +53,311 @@ TEST(TCP_DUPKT_FILTER_ENABLE, SYN_DUP)
     struct packet pkt;
     struct session *sess = NULL;
     struct session_manager *mgr = NULL;
+    struct session_manager_stat *stat = NULL;
 
-    timestamp_update();
-
-    mgr = session_manager_new(&opts);
+    mgr = session_manager_new(&opts, 1);
     EXPECT_TRUE(mgr != NULL);
 
     // C2S SYN Packet
-    printf("=> packet parse: TCP C2S SYN packet\n");
+    printf("\n=> Packet Parse: TCP C2S SYN packet\n");
     packet_parse(&pkt, (const char *)tcp_pkt1_c2s_syn, sizeof(tcp_pkt1_c2s_syn));
-    printf("<= packet parse\n\n");
-    sess = session_manager_update_session(mgr, &pkt);
+    printf("<= Packet Parse: done\n\n");
+
+    // lookup session
+    EXPECT_TRUE(session_manager_lookup_session(mgr, &pkt) == NULL);
+    // new session
+    sess = session_manager_new_session(mgr, &pkt, 1);
     EXPECT_TRUE(sess);
     EXPECT_TRUE(session_get_dup_traffic_flag(sess) == DUP_TRAFFIC_NO);
-    __session_dispatch(sess);
+    stat = session_manager_get_stat(mgr);
+    EXPECT_TRUE(stat);
+    EXPECT_TRUE(stat->dup_pkt.nr_pkts == 0);
+    EXPECT_TRUE(stat->dup_pkt.nr_bytes == 0);
 
     // C2S SYN dup Packet
-    printf("=> packet parse: TCP C2S SYN dup packet\n");
+    printf("\n=> Packet Parse: TCP C2S SYN dup packet\n");
     packet_parse(&pkt, (const char *)tcp_pkt1_c2s_syn, sizeof(tcp_pkt1_c2s_syn));
-    printf("<= packet parse\n\n");
-    sess = session_manager_update_session(mgr, &pkt);
-    EXPECT_TRUE(sess == NULL);
-    __session_dispatch(sess);
+    printf("<= Packet Parse: done\n\n");
+
+    // lookup session
+    sess = session_manager_lookup_session(mgr, &pkt);
+    EXPECT_TRUE(sess);
+    // update session
+    EXPECT_TRUE(session_manager_update_session(mgr, sess, &pkt, 2) == -1);
+    EXPECT_TRUE(session_get_dup_traffic_flag(sess) == DUP_TRAFFIC_YES);
+    stat = session_manager_get_stat(mgr);
+    EXPECT_TRUE(stat);
+    EXPECT_TRUE(stat->dup_pkt.nr_pkts == 1);
+    EXPECT_TRUE(stat->dup_pkt.nr_bytes == sizeof(tcp_pkt1_c2s_syn));
 
     // C2S SYN retransmission Packet
-    printf("=> packet parse: TCP C2S SYN retransmission packet\n");
-    char tcp_pkt_c2s_syn_retransmission[1500] = {0};
-    memcpy(tcp_pkt_c2s_syn_retransmission, tcp_pkt1_c2s_syn, sizeof(tcp_pkt1_c2s_syn));
-    packet_parse(&pkt, (const char *)tcp_pkt_c2s_syn_retransmission, sizeof(tcp_pkt1_c2s_syn));
-    const struct layer *ipv4_layer = packet_get_innermost_layer(&pkt, LAYER_TYPE_IPV4);
-    EXPECT_TRUE(ipv4_layer);
-    struct ip *hdr = (struct ip *)ipv4_layer->hdr_ptr;
-    ipv4_hdr_set_ipid(hdr, 0x1234);
-    printf("<= packet parse\n\n");
-    sess = session_manager_update_session(mgr, &pkt);
-    EXPECT_TRUE(sess);
-    EXPECT_TRUE(session_get_dup_traffic_flag(sess) == DUP_TRAFFIC_YES);
-    __session_dispatch(sess);
+    printf("\n=> Packet Parse: TCP C2S SYN retransmission packet\n");
+    char syn_retransmission[1500] = {0};
+    memcpy(syn_retransmission, tcp_pkt1_c2s_syn, sizeof(tcp_pkt1_c2s_syn));
+    packet_parse(&pkt, (const char *)syn_retransmission, sizeof(tcp_pkt1_c2s_syn));
+    packet_set_ip_id(&pkt, 0x1234);
+    printf("<= Packet Parse: done\n\n");
 
-    __session_manager_check_counter(mgr, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0);
-    __session_manager_wait(mgr, CLOSING_BY_TIMEOUT);
-    __session_manager_check_counter(mgr, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+    // lookup session
+    sess = session_manager_lookup_session(mgr, &pkt);
+    EXPECT_TRUE(sess);
+    // update session
+    EXPECT_TRUE(session_manager_update_session(mgr, sess, &pkt, 3) == 0);
+    EXPECT_TRUE(session_get_dup_traffic_flag(sess) == DUP_TRAFFIC_YES);
+    stat = session_manager_get_stat(mgr);
+    EXPECT_TRUE(stat);
+    EXPECT_TRUE(stat->dup_pkt.nr_pkts == 1);
+    EXPECT_TRUE(stat->dup_pkt.nr_bytes == sizeof(tcp_pkt1_c2s_syn));
 
     session_manager_free(mgr);
 }
 #endif
 
 #if 1
-TEST(TCP_DUPKT_FILTER_ENABLE, S2C_DUP)
+TEST(TCP_DUPKT_FILTER_ENABLE, SYNACK_DUP)
 {
     struct packet pkt;
     struct session *sess = NULL;
     struct session_manager *mgr = NULL;
+    struct session_manager_stat *stat = NULL;
 
-    timestamp_update();
-
-    mgr = session_manager_new(&opts);
+    mgr = session_manager_new(&opts, 1);
     EXPECT_TRUE(mgr != NULL);
 
     // S2C SYNACK Packet
-    printf("=> packet parse: TCP S2C SYNACK packet\n");
+    printf("\n=> Packet Parse: TCP S2C SYNACK packet\n");
     packet_parse(&pkt, (const char *)tcp_pkt2_s2c_syn_ack, sizeof(tcp_pkt2_s2c_syn_ack));
-    printf("<= packet parse\n\n");
-    sess = session_manager_update_session(mgr, &pkt);
+    printf("<= Packet Parse: done\n\n");
+
+    // lookup session
+    EXPECT_TRUE(session_manager_lookup_session(mgr, &pkt) == NULL);
+    // new session
+    sess = session_manager_new_session(mgr, &pkt, 1);
     EXPECT_TRUE(sess);
     EXPECT_TRUE(session_get_dup_traffic_flag(sess) == DUP_TRAFFIC_NO);
-    __session_dispatch(sess);
+    stat = session_manager_get_stat(mgr);
+    EXPECT_TRUE(stat);
+    EXPECT_TRUE(stat->dup_pkt.nr_pkts == 0);
+    EXPECT_TRUE(stat->dup_pkt.nr_bytes == 0);
 
     // S2C SYNACK dup Packet
-    printf("=> packet parse: TCP S2C SYNACK dup packet\n");
+    printf("\n=> Packet Parse: TCP S2C SYNACK dup packet\n");
     packet_parse(&pkt, (const char *)tcp_pkt2_s2c_syn_ack, sizeof(tcp_pkt2_s2c_syn_ack));
-    printf("<= packet parse\n\n");
-    sess = session_manager_update_session(mgr, &pkt);
-    EXPECT_TRUE(sess == NULL);
-    __session_dispatch(sess);
+    printf("<= Packet Parse: done\n\n");
+
+    // lookup session
+    sess = session_manager_lookup_session(mgr, &pkt);
+    EXPECT_TRUE(sess);
+    // update session
+    EXPECT_TRUE(session_manager_update_session(mgr, sess, &pkt, 2) == -1);
+    EXPECT_TRUE(session_get_dup_traffic_flag(sess) == DUP_TRAFFIC_YES);
+    stat = session_manager_get_stat(mgr);
+    EXPECT_TRUE(stat);
+    EXPECT_TRUE(stat->dup_pkt.nr_pkts == 1);
+    EXPECT_TRUE(stat->dup_pkt.nr_bytes == sizeof(tcp_pkt2_s2c_syn_ack));
 
     // S2C SYNACK retransmission Packet
-    printf("=> packet parse: TCP S2C SYNACK retransmission packet\n");
-    char tcp_pkt_s2c_synack_retransmission[1500] = {0};
-    memcpy(tcp_pkt_s2c_synack_retransmission, tcp_pkt2_s2c_syn_ack, sizeof(tcp_pkt2_s2c_syn_ack));
-    packet_parse(&pkt, (const char *)tcp_pkt_s2c_synack_retransmission, sizeof(tcp_pkt2_s2c_syn_ack));
-    const struct layer *ipv4_layer = packet_get_innermost_layer(&pkt, LAYER_TYPE_IPV4);
-    EXPECT_TRUE(ipv4_layer);
-    struct ip *hdr = (struct ip *)ipv4_layer->hdr_ptr;
-    ipv4_hdr_set_ipid(hdr, 0x1234);
-    printf("<= packet parse\n\n");
-    sess = session_manager_update_session(mgr, &pkt);
+    printf("\n=> Packet Parse: TCP S2C SYNACK retransmission packet\n");
+    char synack_retransmission[1500] = {0};
+    memcpy(synack_retransmission, tcp_pkt2_s2c_syn_ack, sizeof(tcp_pkt2_s2c_syn_ack));
+    packet_parse(&pkt, (const char *)synack_retransmission, sizeof(tcp_pkt2_s2c_syn_ack));
+    packet_set_ip_id(&pkt, 0x1234);
+    printf("<= Packet Parse: done\n\n");
+
+    // lookup session
+    sess = session_manager_lookup_session(mgr, &pkt);
     EXPECT_TRUE(sess);
+    // update session
+    EXPECT_TRUE(session_manager_update_session(mgr, sess, &pkt, 3) == 0);
     EXPECT_TRUE(session_get_dup_traffic_flag(sess) == DUP_TRAFFIC_YES);
-    __session_dispatch(sess);
-
-    __session_manager_check_counter(mgr, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0);
-    __session_manager_wait(mgr, CLOSING_BY_TIMEOUT);
-    __session_manager_check_counter(mgr, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+    stat = session_manager_get_stat(mgr);
+    EXPECT_TRUE(stat);
+    EXPECT_TRUE(stat->dup_pkt.nr_pkts == 1);
+    EXPECT_TRUE(stat->dup_pkt.nr_bytes == sizeof(tcp_pkt2_s2c_syn_ack));
 
     session_manager_free(mgr);
 }
 #endif
 
 #if 1
-TEST(TCP_DUPKT_FILTER_ENABLE, SKIP_FILTER)
+TEST(TCP_DUPKT_FILTER_ENABLE, SKIP)
 {
     struct packet pkt;
     struct session *sess = NULL;
     struct session_manager *mgr = NULL;
-    const struct layer *ipv4_layer;
-    struct ip *hdr;
-    char tcp_pkt_c2s_syn_retransmission[1500] = {0};
+    struct session_manager_stat *stat = NULL;
+    char syn_retransmission[1500] = {0};
 
-    timestamp_update();
-
-    mgr = session_manager_new(&opts);
+    mgr = session_manager_new(&opts, 1);
     EXPECT_TRUE(mgr != NULL);
 
     // C2S SYN Packet
-    printf("=> packet parse: TCP C2S SYN packet\n");
+    printf("\n=> Packet Parse: TCP C2S SYN packet\n");
     packet_parse(&pkt, (const char *)tcp_pkt1_c2s_syn, sizeof(tcp_pkt1_c2s_syn));
-    printf("<= packet parse\n\n");
-    sess = session_manager_update_session(mgr, &pkt);
+    printf("<= Packet Parse: done\n\n");
+
+    // lookup session
+    EXPECT_TRUE(session_manager_lookup_session(mgr, &pkt) == NULL);
+    // new session
+    sess = session_manager_new_session(mgr, &pkt, 1);
     EXPECT_TRUE(sess);
     EXPECT_TRUE(session_get_dup_traffic_flag(sess) == DUP_TRAFFIC_NO);
-    __session_dispatch(sess);
+    stat = session_manager_get_stat(mgr);
+    EXPECT_TRUE(stat);
+    EXPECT_TRUE(stat->dup_pkt.nr_pkts == 0);
+    EXPECT_TRUE(stat->dup_pkt.nr_bytes == 0);
 
     // C2S SYN retransmission Packet
-    printf("=> packet parse: TCP C2S SYN retransmission packet\n");
-    memcpy(tcp_pkt_c2s_syn_retransmission, tcp_pkt1_c2s_syn, sizeof(tcp_pkt1_c2s_syn));
-    packet_parse(&pkt, (const char *)tcp_pkt_c2s_syn_retransmission, sizeof(tcp_pkt1_c2s_syn));
-    ipv4_layer = packet_get_innermost_layer(&pkt, LAYER_TYPE_IPV4);
-    EXPECT_TRUE(ipv4_layer);
-    hdr = (struct ip *)ipv4_layer->hdr_ptr;
-    ipv4_hdr_set_ipid(hdr, 0x1234);
-    printf("<= packet parse\n\n");
-    sess = session_manager_update_session(mgr, &pkt);
+    printf("\n=> Packet Parse: TCP C2S SYN retransmission packet\n");
+    memcpy(syn_retransmission, tcp_pkt1_c2s_syn, sizeof(tcp_pkt1_c2s_syn));
+    packet_parse(&pkt, (const char *)syn_retransmission, sizeof(tcp_pkt1_c2s_syn));
+    packet_set_ip_id(&pkt, 0x1234);
+    printf("<= Packet Parse: done\n\n");
+
+    // lookup session
+    sess = session_manager_lookup_session(mgr, &pkt);
     EXPECT_TRUE(sess);
+    // update session
+    EXPECT_TRUE(session_manager_update_session(mgr, sess, &pkt, 2) == 0);
     EXPECT_TRUE(session_get_dup_traffic_flag(sess) == DUP_TRAFFIC_NO);
-    __session_dispatch(sess);
+    stat = session_manager_get_stat(mgr);
+    EXPECT_TRUE(stat);
+    EXPECT_TRUE(stat->dup_pkt.nr_pkts == 0);
+    EXPECT_TRUE(stat->dup_pkt.nr_bytes == 0);
 
     // C2S SYN retransmission Packet
-    printf("=> packet parse: TCP C2S SYN retransmission packet\n");
-    memcpy(tcp_pkt_c2s_syn_retransmission, tcp_pkt1_c2s_syn, sizeof(tcp_pkt1_c2s_syn));
-    packet_parse(&pkt, (const char *)tcp_pkt_c2s_syn_retransmission, sizeof(tcp_pkt1_c2s_syn));
-    ipv4_layer = packet_get_innermost_layer(&pkt, LAYER_TYPE_IPV4);
-    EXPECT_TRUE(ipv4_layer);
-    hdr = (struct ip *)ipv4_layer->hdr_ptr;
-    ipv4_hdr_set_ipid(hdr, 0x1235);
-    printf("<= packet parse\n\n");
-    sess = session_manager_update_session(mgr, &pkt);
+    printf("\n=> Packet Parse: TCP C2S SYN retransmission packet\n");
+    memcpy(syn_retransmission, tcp_pkt1_c2s_syn, sizeof(tcp_pkt1_c2s_syn));
+    packet_parse(&pkt, (const char *)syn_retransmission, sizeof(tcp_pkt1_c2s_syn));
+    packet_set_ip_id(&pkt, 0x1235);
+    printf("<= Packet Parse: done\n\n");
+
+    // lookup session
+    sess = session_manager_lookup_session(mgr, &pkt);
     EXPECT_TRUE(sess);
+    // update session
+    EXPECT_TRUE(session_manager_update_session(mgr, sess, &pkt, 3) == 0);
     EXPECT_TRUE(session_get_dup_traffic_flag(sess) == DUP_TRAFFIC_NO);
-    __session_dispatch(sess);
+    stat = session_manager_get_stat(mgr);
+    EXPECT_TRUE(stat);
+    EXPECT_TRUE(stat->dup_pkt.nr_pkts == 0);
+    EXPECT_TRUE(stat->dup_pkt.nr_bytes == 0);
 
     // C2S SYN dup Packet
-    printf("=> packet parse: TCP C2S SYN dup packet\n");
+    printf("\n=> Packet Parse: TCP C2S SYN dup packet\n");
     packet_parse(&pkt, (const char *)tcp_pkt1_c2s_syn, sizeof(tcp_pkt1_c2s_syn));
-    printf("<= packet parse\n\n");
-    sess = session_manager_update_session(mgr, &pkt);
-    EXPECT_TRUE(sess);
-    __session_dispatch(sess);
+    printf("<= Packet Parse: done\n\n");
 
-    __session_manager_check_counter(mgr, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0);
-    __session_manager_wait(mgr, CLOSING_BY_TIMEOUT);
-    __session_manager_check_counter(mgr, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+    // lookup session
+    sess = session_manager_lookup_session(mgr, &pkt);
+    EXPECT_TRUE(sess);
+    // update session
+    EXPECT_TRUE(session_manager_update_session(mgr, sess, &pkt, 3) == 0);
+    EXPECT_TRUE(session_get_dup_traffic_flag(sess) == DUP_TRAFFIC_NO);
+    stat = session_manager_get_stat(mgr);
+    EXPECT_TRUE(stat);
+    EXPECT_TRUE(stat->dup_pkt.nr_pkts == 0);
+    EXPECT_TRUE(stat->dup_pkt.nr_bytes == 0);
 
     session_manager_free(mgr);
 }
 #endif
 
 #if 1
-TEST(TCP_DUPKT_FILTER_DISABLE, C2S_DUPKT)
+TEST(TCP_DUPKT_FILTER_DISABLE, SYN_DUP)
 {
     struct packet pkt;
     struct session *sess = NULL;
     struct session_manager *mgr = NULL;
+    struct session_manager_stat *stat = NULL;
     struct session_manager_options _opts;
     memcpy(&_opts, &opts, sizeof(struct session_manager_options));
-    _opts.tcp_dupkt_filter_enable = 0;
+    _opts.duplicated_packet_filter_enable = 0;
 
-    timestamp_update();
-
-    mgr = session_manager_new(&_opts);
+    mgr = session_manager_new(&_opts, 1);
     EXPECT_TRUE(mgr != NULL);
 
     // C2S SYN Packet
-    printf("=> packet parse: TCP C2S SYN packet\n");
+    printf("\n=> Packet Parse: TCP C2S SYN packet\n");
     packet_parse(&pkt, (const char *)tcp_pkt1_c2s_syn, sizeof(tcp_pkt1_c2s_syn));
-    printf("<= packet parse\n\n");
-    sess = session_manager_update_session(mgr, &pkt);
+    printf("<= Packet Parse: done\n\n");
+
+    // lookup session
+    EXPECT_TRUE(session_manager_lookup_session(mgr, &pkt) == NULL);
+    // new session
+    sess = session_manager_new_session(mgr, &pkt, 1);
     EXPECT_TRUE(sess);
     EXPECT_TRUE(session_get_dup_traffic_flag(sess) == DUP_TRAFFIC_NO);
-    __session_dispatch(sess);
+    stat = session_manager_get_stat(mgr);
+    EXPECT_TRUE(stat);
+    EXPECT_TRUE(stat->dup_pkt.nr_pkts == 0);
+    EXPECT_TRUE(stat->dup_pkt.nr_bytes == 0);
 
     // C2S SYN dup Packet
-    printf("=> packet parse: TCP C2S SYN dup packet\n");
+    printf("\n=> Packet Parse: TCP C2S SYN dup packet\n");
     packet_parse(&pkt, (const char *)tcp_pkt1_c2s_syn, sizeof(tcp_pkt1_c2s_syn));
-    printf("<= packet parse\n\n");
-    sess = session_manager_update_session(mgr, &pkt);
-    EXPECT_TRUE(sess);
-    __session_dispatch(sess);
+    printf("<= Packet Parse: done\n\n");
 
-    // C2S SYN retransmission Packet
-    printf("=> packet parse: TCP C2S SYN retransmission packet\n");
-    char tcp_pkt_c2s_syn_retransmission[1500] = {0};
-    memcpy(tcp_pkt_c2s_syn_retransmission, tcp_pkt1_c2s_syn, sizeof(tcp_pkt1_c2s_syn));
-    packet_parse(&pkt, (const char *)tcp_pkt_c2s_syn_retransmission, sizeof(tcp_pkt1_c2s_syn));
-    const struct layer *ipv4_layer = packet_get_innermost_layer(&pkt, LAYER_TYPE_IPV4);
-    EXPECT_TRUE(ipv4_layer);
-    struct ip *hdr = (struct ip *)ipv4_layer->hdr_ptr;
-    ipv4_hdr_set_ipid(hdr, 0x1234);
-    printf("<= packet parse\n\n");
-    sess = session_manager_update_session(mgr, &pkt);
+    // lookup session
+    sess = session_manager_lookup_session(mgr, &pkt);
     EXPECT_TRUE(sess);
+    // update session
+    EXPECT_TRUE(session_manager_update_session(mgr, sess, &pkt, 2) == 0);
     EXPECT_TRUE(session_get_dup_traffic_flag(sess) == DUP_TRAFFIC_NO);
-    __session_dispatch(sess);
-
-    __session_manager_check_counter(mgr, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0);
-    __session_manager_wait(mgr, CLOSING_BY_TIMEOUT);
-    __session_manager_check_counter(mgr, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+    stat = session_manager_get_stat(mgr);
+    EXPECT_TRUE(stat);
+    EXPECT_TRUE(stat->dup_pkt.nr_pkts == 0);
+    EXPECT_TRUE(stat->dup_pkt.nr_bytes == 0);
 
     session_manager_free(mgr);
 }
 #endif
 
 #if 1
-TEST(TCP_DUPKT_FILTER_DISABLE, S2C_DUP)
+TEST(TCP_DUPKT_FILTER_DISABLE, SYNACK_DUP)
 {
     struct packet pkt;
     struct session *sess = NULL;
     struct session_manager *mgr = NULL;
+    struct session_manager_stat *stat = NULL;
     struct session_manager_options _opts;
     memcpy(&_opts, &opts, sizeof(struct session_manager_options));
-    _opts.tcp_dupkt_filter_enable = 0;
+    _opts.duplicated_packet_filter_enable = 0;
 
-    timestamp_update();
-
-    mgr = session_manager_new(&_opts);
+    mgr = session_manager_new(&_opts, 1);
     EXPECT_TRUE(mgr != NULL);
 
     // S2C SYNACK Packet
-    printf("=> packet parse: TCP S2C SYNACK packet\n");
+    printf("\n=> Packet Parse: TCP S2C SYNACK packet\n");
     packet_parse(&pkt, (const char *)tcp_pkt2_s2c_syn_ack, sizeof(tcp_pkt2_s2c_syn_ack));
-    printf("<= packet parse\n\n");
-    sess = session_manager_update_session(mgr, &pkt);
+    printf("<= Packet Parse: done\n\n");
+
+    // lookup session
+    EXPECT_TRUE(session_manager_lookup_session(mgr, &pkt) == NULL);
+    // new session
+    sess = session_manager_new_session(mgr, &pkt, 1);
     EXPECT_TRUE(sess);
     EXPECT_TRUE(session_get_dup_traffic_flag(sess) == DUP_TRAFFIC_NO);
-    __session_dispatch(sess);
+    stat = session_manager_get_stat(mgr);
+    EXPECT_TRUE(stat);
+    EXPECT_TRUE(stat->dup_pkt.nr_pkts == 0);
+    EXPECT_TRUE(stat->dup_pkt.nr_bytes == 0);
 
     // S2C SYNACK dup Packet
-    printf("=> packet parse: TCP S2C SYNACK dup packet\n");
+    printf("\n=> Packet Parse: TCP S2C SYNACK dup packet\n");
     packet_parse(&pkt, (const char *)tcp_pkt2_s2c_syn_ack, sizeof(tcp_pkt2_s2c_syn_ack));
-    printf("<= packet parse\n\n");
-    sess = session_manager_update_session(mgr, &pkt);
-    EXPECT_TRUE(sess);
-    __session_dispatch(sess);
+    printf("<= Packet Parse: done\n\n");
 
-    // S2C SYNACK retransmission Packet
-    printf("=> packet parse: TCP S2C SYNACK retransmission packet\n");
-    char tcp_pkt_s2c_synack_retransmission[1500] = {0};
-    memcpy(tcp_pkt_s2c_synack_retransmission, tcp_pkt2_s2c_syn_ack, sizeof(tcp_pkt2_s2c_syn_ack));
-    packet_parse(&pkt, (const char *)tcp_pkt_s2c_synack_retransmission, sizeof(tcp_pkt2_s2c_syn_ack));
-    const struct layer *ipv4_layer = packet_get_innermost_layer(&pkt, LAYER_TYPE_IPV4);
-    EXPECT_TRUE(ipv4_layer);
-    struct ip *hdr = (struct ip *)ipv4_layer->hdr_ptr;
-    ipv4_hdr_set_ipid(hdr, 0x1234);
-    printf("<= packet parse\n\n");
-    sess = session_manager_update_session(mgr, &pkt);
+    // lookup session
+    sess = session_manager_lookup_session(mgr, &pkt);
     EXPECT_TRUE(sess);
+    // update session
+    EXPECT_TRUE(session_manager_update_session(mgr, sess, &pkt, 2) == 0);
     EXPECT_TRUE(session_get_dup_traffic_flag(sess) == DUP_TRAFFIC_NO);
-    __session_dispatch(sess);
-
-    __session_manager_check_counter(mgr, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0);
-    __session_manager_wait(mgr, CLOSING_BY_TIMEOUT);
-    __session_manager_check_counter(mgr, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+    stat = session_manager_get_stat(mgr);
+    EXPECT_TRUE(stat);
+    EXPECT_TRUE(stat->dup_pkt.nr_pkts == 0);
+    EXPECT_TRUE(stat->dup_pkt.nr_bytes == 0);
 
     session_manager_free(mgr);
 }

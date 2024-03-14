@@ -22,7 +22,7 @@ extern "C"
  * return -1: failed
  */
 int id_generator_init(uint8_t device_base, uint8_t device_offset);
-uint64_t id_generator_alloc(uint64_t now_sec, uint64_t thread_index);
+uint64_t id_generator_alloc();
 
 #ifdef __cpluscplus
 }

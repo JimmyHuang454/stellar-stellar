@@ -1,14 +1,43 @@
 // UDP state machine test: init -> opening -> active -> closing
+#include <gtest/gtest.h>
 
-#include "test_utils.h"
+#include "session.h"
+#include "session_manager.h"
 
-/******************************************************************************
- * case: UDP init -> opening (by C2S Packet)
- *
- * case UDP opening -> active (by S2C Packet)
- *
- * case UDP active -> closing (by timeout)
- ******************************************************************************/
+#include "test_packets.h"
+
+struct session_manager_options opts = {
+    // max session number
+    .max_tcp_session_num = 256,
+    .max_udp_session_num = 256,
+
+    // session overload
+    .tcp_overload_evict_old_sess = 1, // 1: evict old session, 0: bypass new session
+    .udp_overload_evict_old_sess = 1, // 1: evict old session, 0: bypass new session
+
+    // tcp timeout
+    .tcp_timeout_init = 1,
+    .tcp_timeout_handshake = 2,
+    .tcp_timeout_data = 3,
+    .tcp_timeout_half_closed = 4,
+    .tcp_timeout_time_wait = 5,
+    .tcp_timeout_discard = 6,
+
+    // udp timeout
+    .udp_timeout_data = 7,
+
+    // duplicate packet filter
+    .duplicated_packet_filter_enable = 1,
+    .duplicated_packet_filter_capacity = 1000,
+    .duplicated_packet_filter_timeout = 10,
+    .duplicated_packet_filter_error_rate = 0.0001,
+
+    // evicted session filter
+    .evicted_session_filter_enable = 1,
+    .evicted_session_filter_capacity = 1000,
+    .evicted_session_filter_timeout = 10,
+    .evicted_session_filter_error_rate = 0.0001,
+};
 
 #if 1
 TEST(UDP_INIT_TO_OPENING_TO_ACTIVE_TO_CLOSING, TEST)
@@ -17,17 +46,20 @@ TEST(UDP_INIT_TO_OPENING_TO_ACTIVE_TO_CLOSING, TEST)
     struct packet pkt;
     struct session *sess = NULL;
     struct session_manager *mgr = NULL;
+    struct session_manager_stat *stat = NULL;
 
-    timestamp_update();
-
-    mgr = session_manager_new(&opts);
+    mgr = session_manager_new(&opts, 1);
     EXPECT_TRUE(mgr != NULL);
 
     // C2S REQ Packet
-    printf("=> packet parse: UDP C2S REQ packet\n");
+    printf("\n=> Packet Parse: UDP C2S REQ packet\n");
     packet_parse(&pkt, (const char *)udp_pkt1_dns_req, sizeof(udp_pkt1_dns_req));
-    printf("<= packet parse\n\n");
-    sess = session_manager_update_session(mgr, &pkt);
+    printf("<= Packet Parse: done\n\n");
+
+    // lookup session
+    EXPECT_TRUE(session_manager_lookup_session(mgr, &pkt) == NULL);
+    // new session
+    sess = session_manager_new_session(mgr, &pkt, 1);
     EXPECT_TRUE(sess);
 
     EXPECT_TRUE(session_get_id(sess) != 0);
@@ -42,28 +74,23 @@ TEST(UDP_INIT_TO_OPENING_TO_ACTIVE_TO_CLOSING, TEST)
     EXPECT_TRUE(session_get_s2c_bytes(sess) == 0);
     EXPECT_TRUE(session_get_c2s_packets(sess) == 1);
     EXPECT_TRUE(session_get_s2c_packets(sess) == 0);
-    EXPECT_TRUE(session_get_new_time(sess) == timestamp_get_sec());
-    EXPECT_TRUE(session_get_last_time(sess) == timestamp_get_sec());
+    EXPECT_TRUE(session_get_new_time(sess) == 1);
+    EXPECT_TRUE(session_get_last_time(sess) == 1);
     EXPECT_TRUE(session_get0_cur_pkt(sess) == &pkt);
     EXPECT_TRUE(session_get_cur_dir(sess) == SESSION_DIR_C2S);
-    EXPECT_TRUE(session_get_udp_state(sess) == UDP_C2S_RECVED);
     EXPECT_TRUE(session_get0_c2s_1st_pkt(sess) != NULL);
     EXPECT_TRUE(session_get0_s2c_1st_pkt(sess) == NULL);
-    EXPECT_TRUE(session_get0_1st_pkt(sess) == session_get0_c2s_1st_pkt(sess));
-
-    __session_dispatch(sess);
-
-    __session_manager_check_counter(mgr, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0);
-
-    sleep(1);
-    timestamp_update();
 
     // S2C RESP Packet
-    printf("=> packet parse: UDP S2C RESP packet\n");
+    printf("\n=> Packet Parse: UDP S2C RESP packet\n");
     packet_parse(&pkt, (const char *)udp_pkt2_dns_resp, sizeof(udp_pkt2_dns_resp));
-    printf("<= packet parse\n\n");
-    sess = session_manager_update_session(mgr, &pkt);
+    printf("<= Packet Parse: done\n\n");
+
+    // lookup session
+    sess = session_manager_lookup_session(mgr, &pkt);
     EXPECT_TRUE(sess);
+    // update session
+    EXPECT_TRUE(session_manager_update_session(mgr, sess, &pkt, 2) == 0);
 
     EXPECT_TRUE(session_get_id(sess) != 0);
     tuple6_to_str(session_get0_key(sess), buffer, sizeof(buffer));
@@ -77,19 +104,41 @@ TEST(UDP_INIT_TO_OPENING_TO_ACTIVE_TO_CLOSING, TEST)
     EXPECT_TRUE(session_get_s2c_bytes(sess) == 550);
     EXPECT_TRUE(session_get_c2s_packets(sess) == 1);
     EXPECT_TRUE(session_get_s2c_packets(sess) == 1);
-    EXPECT_TRUE(session_get_new_time(sess) < timestamp_get_sec());
-    EXPECT_TRUE(session_get_last_time(sess) == timestamp_get_sec());
+    EXPECT_TRUE(session_get_new_time(sess) == 1);
+    EXPECT_TRUE(session_get_last_time(sess) == 2);
     EXPECT_TRUE(session_get0_cur_pkt(sess) == &pkt);
     EXPECT_TRUE(session_get_cur_dir(sess) == SESSION_DIR_S2C);
-    EXPECT_TRUE(session_get_udp_state(sess) == (UDP_C2S_RECVED | UDP_S2C_RECVED));
     EXPECT_TRUE(session_get0_c2s_1st_pkt(sess) != NULL);
     EXPECT_TRUE(session_get0_s2c_1st_pkt(sess) != NULL);
+    session_dump(sess);
 
-    __session_dispatch(sess);
+    // check stat
+    session_manager_print_stat(mgr);
+    stat = session_manager_get_stat(mgr);
+    EXPECT_TRUE(stat);
+    EXPECT_TRUE(stat->udp_sess.nr_sess_used == 1);
+    EXPECT_TRUE(stat->udp_sess.nr_sess_opening == 0);
+    EXPECT_TRUE(stat->udp_sess.nr_sess_active == 1);
+    EXPECT_TRUE(stat->udp_sess.nr_sess_closing == 0);
 
-    __session_manager_check_counter(mgr, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0);
-    __session_manager_wait(mgr, CLOSING_BY_TIMEOUT);
-    __session_manager_check_counter(mgr, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+    // expire session
+    EXPECT_TRUE(session_manager_get_expired_session(mgr, 2 + opts.udp_timeout_data) == NULL);           // active -> closing
+    sess = session_manager_get_expired_session(mgr, 2 + opts.udp_timeout_data + opts.udp_timeout_data); // closing -> closed
+    EXPECT_TRUE(sess);
+    EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_CLOSED);
+    EXPECT_TRUE(session_get_closing_reason(sess) == CLOSING_BY_TIMEOUT);
+    session_dump(sess);
+    // free session
+    session_manager_free_session(mgr, sess);
+
+    // check stat
+    session_manager_print_stat(mgr);
+    stat = session_manager_get_stat(mgr);
+    EXPECT_TRUE(stat);
+    EXPECT_TRUE(stat->udp_sess.nr_sess_used == 0);
+    EXPECT_TRUE(stat->udp_sess.nr_sess_opening == 0);
+    EXPECT_TRUE(stat->udp_sess.nr_sess_active == 0);
+    EXPECT_TRUE(stat->udp_sess.nr_sess_closing == 0);
 
     session_manager_free(mgr);
 }
