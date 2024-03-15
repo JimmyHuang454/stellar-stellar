@@ -51,17 +51,17 @@ struct ip_reassembly_stat
 };
 
 struct ip_reassembly *ip_reassembly_new(const struct ip_reassembly_options *opts);
-void ip_reassembly_free(struct ip_reassembly *mgr);
-void ip_reassembly_expire(struct ip_reassembly *mgr, uint64_t now);
-struct ip_reassembly_stat *ip_reassembly_get_stat(struct ip_reassembly *mgr);
+void ip_reassembly_free(struct ip_reassembly *assembler);
+void ip_reassembly_expire(struct ip_reassembly *assembler, uint64_t now);
+struct ip_reassembly_stat *ip_reassembly_get_stat(struct ip_reassembly *assembler);
 
 /*
  * Returns the reassembled packet, or NULL if the packet is not reassembled
  * The returned packet should be freed by calling the packet_free() function
  */
-struct packet *ip_reassembly_packet(struct ip_reassembly *mgr, const struct packet *pkt, uint64_t now);
-struct packet *ipv4_reassembly_packet(struct ip_reassembly *mgr, const struct packet *pkt, uint64_t now);
-struct packet *ipv6_reassembly_packet(struct ip_reassembly *mgr, const struct packet *pkt, uint64_t now);
+struct packet *ip_reassembly_packet(struct ip_reassembly *assembler, const struct packet *pkt, uint64_t now);
+struct packet *ipv4_reassembly_packet(struct ip_reassembly *assembler, const struct packet *pkt, uint64_t now);
+struct packet *ipv6_reassembly_packet(struct ip_reassembly *assembler, const struct packet *pkt, uint64_t now);
 
 #ifdef __cpluscplus
 }
