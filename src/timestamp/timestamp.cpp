@@ -32,6 +32,7 @@ uint64_t timestamp_get_sec()
     return ATOMIC_READ(&g_timestamp.ts_in_sec);
 }
 
+// TODO uint64_t 溢出
 uint64_t timestamp_get_msec()
 {
     return ATOMIC_READ(&g_timestamp.ts_in_msec);

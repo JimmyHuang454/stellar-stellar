@@ -17,8 +17,9 @@ enum session_state
     SESSION_STATE_OPENING = 1,
     SESSION_STATE_ACTIVE = 2,
     SESSION_STATE_CLOSING = 3,
-    SESSION_STATE_CLOSED = 4,
-    MAX_STATE = 5,
+    SESSION_STATE_DISCARD = 4,
+    SESSION_STATE_CLOSED = 5,
+    MAX_STATE = 6,
 };
 
 enum session_type

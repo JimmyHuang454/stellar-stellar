@@ -421,6 +421,8 @@ const char *session_state_to_str(enum session_state state)
         return "active";
     case SESSION_STATE_CLOSING:
         return "closing";
+    case SESSION_STATE_DISCARD:
+        return "discard";
     case SESSION_STATE_CLOSED:
         return "closed";
     default:

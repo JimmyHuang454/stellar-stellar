@@ -84,6 +84,13 @@ add_executable(gtest_overload_evict_udp_sess gtest_overload_evict_udp_sess.cpp)
 target_link_libraries(gtest_overload_evict_udp_sess session_manager gtest)
 
 ###############################################################################
+# gtest transistion
+###############################################################################
+
+add_executable(gtest_session_transition gtest_session_transition.cpp)
+target_link_libraries(gtest_session_transition session_manager gtest)
+
+###############################################################################
 # gtest
 ###############################################################################
 
@@ -112,3 +119,5 @@ gtest_discover_tests(gtest_filter_tcp_dupkt)
 
 gtest_discover_tests(gtest_overload_evict_tcp_sess)
 gtest_discover_tests(gtest_overload_evict_udp_sess)
+
+gtest_discover_tests(gtest_session_transition)

@@ -174,6 +174,9 @@ static void session_stat_inc(struct session_stat *stat, enum session_state state
      case SESSION_STATE_CLOSING:
           stat->nr_sess_closing++;
           break;
+     case SESSION_STATE_DISCARD:
+          stat->nr_sess_discard++;
+          break;
      case SESSION_STATE_CLOSED:
           stat->nr_sess_closed++;
           break;
@@ -197,6 +200,9 @@ static void session_stat_dec(struct session_stat *stat, enum session_state state
           break;
      case SESSION_STATE_CLOSING:
           stat->nr_sess_closing--;
+          break;
+     case SESSION_STATE_DISCARD:
+          stat->nr_sess_discard--;
           break;
      case SESSION_STATE_CLOSED:
           stat->nr_sess_closed--;
