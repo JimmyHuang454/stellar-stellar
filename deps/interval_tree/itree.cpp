@@ -399,8 +399,7 @@ int itree_remove(itree_t *tree, interval_t *interval)
       {
         return 0;
       }
-      // else if (interval_equal(it->interval, interval))
-      else if (it->interval->low >= interval->low && it->interval->high <= interval->high)
+      else if (interval_equal(it->interval, interval))
       {
         break;
       }

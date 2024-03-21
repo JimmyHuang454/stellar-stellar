@@ -1,0 +1,5 @@
+add_executable(gtest_tcp_reassembly gtest_tcp_reassembly.cpp)
+target_link_libraries(gtest_tcp_reassembly tcp_reassembly gtest)
+
+include(GoogleTest)
+gtest_discover_tests(gtest_tcp_reassembly)

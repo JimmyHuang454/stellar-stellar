@@ -1,0 +1,5 @@
+add_library(tcp_reassembly tcp_reassembly.cpp)
+target_include_directories(tcp_reassembly PUBLIC ${CMAKE_CURRENT_LIST_DIR})
+target_link_libraries(tcp_reassembly interval_tree log)
+
+add_subdirectory(test)
