@@ -1,0 +1,5 @@
+add_executable(gtest_interval_tree gtest_interval_tree.cpp)
+target_link_libraries(gtest_interval_tree interval_tree gtest)
+
+include(GoogleTest)
+gtest_discover_tests(gtest_interval_tree)
