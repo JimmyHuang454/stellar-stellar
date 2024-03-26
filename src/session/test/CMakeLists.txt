@@ -91,6 +91,13 @@ add_executable(gtest_session_transition gtest_session_transition.cpp)
 target_link_libraries(gtest_session_transition session_manager gtest)
 
 ###############################################################################
+# gtest tcp reassembly
+###############################################################################
+
+add_executable(gtest_sess_mgr_tcp_reassembly gtest_sess_mgr_tcp_reassembly.cpp)
+target_link_libraries(gtest_sess_mgr_tcp_reassembly session_manager gtest)
+
+###############################################################################
 # gtest
 ###############################################################################
 
@@ -121,3 +128,5 @@ gtest_discover_tests(gtest_overload_evict_tcp_sess)
 gtest_discover_tests(gtest_overload_evict_udp_sess)
 
 gtest_discover_tests(gtest_session_transition)
+
+gtest_discover_tests(gtest_sess_mgr_tcp_reassembly)

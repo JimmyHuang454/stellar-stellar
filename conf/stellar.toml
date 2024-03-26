@@ -48,3 +48,9 @@ evicted_session_filter_enable = 1
 evicted_session_filter_capacity = 1000000
 evicted_session_filter_timeout = 10000      # ms, Range: 1-60,000
 evicted_session_filter_error_rate = 0.00001
+
+# TCP reassembly (Per direction)
+tcp_reassembly_enable = 1
+tcp_reassembly_max_timeout = 10000 # ms, Range: 1-60,000
+tcp_reassembly_max_segments = 8    # 0: unlimited
+tcp_reassembly_max_bytes = 0       # 0: unlimited

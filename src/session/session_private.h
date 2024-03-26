@@ -13,8 +13,9 @@ extern "C"
 #include "timeout.h"
 #include "uthash.h"
 #include "session.h"
+#include "tcp_reassembly.h"
 
-#define EX_DATA_MAX_COUNT 128
+#define EX_DATA_MAX_COUNT 16
 
 struct session
 {
@@ -49,6 +50,13 @@ struct session
 
     // session user data
     void *user_data;
+
+    /******************************
+     * Session TCP Reassembly
+     ******************************/
+
+    struct tcp_reassembly *c2s_reassembly;
+    struct tcp_reassembly *s2c_reassembly;
 
     /******************************
      * Session Current Packet

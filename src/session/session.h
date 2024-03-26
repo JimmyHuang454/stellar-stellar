@@ -122,6 +122,13 @@ void session_set_cur_dir(struct session *sess, enum session_dir dir);
 enum session_dir session_get_cur_dir(const struct session *sess);
 
 /******************************************************************************
+ * session tcp reassembly
+ ******************************************************************************/
+
+const char *session_peek_tcp_payload(struct session *sess, uint32_t *len);
+void session_consume_tcp_payload(struct session *sess, uint32_t len);
+
+/******************************************************************************
  * session ex data
  ******************************************************************************/
 
@@ -150,7 +157,7 @@ void *session_get0_ex_data(const struct session *sess, uint8_t idx);
  * if user want to free ex_data, should use session_free_ex_data.
  */
 void session_free_ex_data(struct session *sess, uint8_t idx);
-void session_clean(struct session *sess);
+void session_free_all_ex_data(struct session *sess);
 
 /******************************************************************************
  * session expire

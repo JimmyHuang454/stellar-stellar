@@ -9,6 +9,6 @@ add_library(session_manager
 )
 target_include_directories(session_manager PUBLIC ${CMAKE_CURRENT_LIST_DIR})
 target_include_directories(session_manager PUBLIC ${CMAKE_SOURCE_DIR}/src/stellar)
-target_link_libraries(session_manager timeout id_generator duplicated_packet_filter evicted_session_filter log)
+target_link_libraries(session_manager timeout id_generator duplicated_packet_filter evicted_session_filter log tcp_reassembly)
 
 add_subdirectory(test)
