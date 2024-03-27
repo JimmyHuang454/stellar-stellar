@@ -9,7 +9,7 @@ extern "C"
 #include "log.h"
 #include "session.h"
 
-#define SESSION_TRANSITION_LOG_DEBUG(format, ...) LOG_DEBUG("session transition", format, ##__VA_ARGS__)
+#define SESSION_TRANSITION_LOG_INFO(format, ...) LOG_INFO("session transition", format, ##__VA_ARGS__)
 
 enum session_inputs
 {
