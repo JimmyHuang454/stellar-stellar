@@ -57,7 +57,7 @@ static void packet_set_tcp_src_addr(struct packet *pkt, uint32_t addr)
 }
 
 #if 1
-TEST(TCP_OVERLOAD, EVICT_TCP_OLD_SESS)
+TEST(TCP_OVERLOAD, EVICT_OLD_SESS)
 {
     struct packet pkt;
     struct session_manager *mgr = NULL;
@@ -97,7 +97,7 @@ TEST(TCP_OVERLOAD, EVICT_TCP_OLD_SESS)
 #endif
 
 #if 1
-TEST(TCP_OVERLOAD, EVICT_TCP_NEW_SESS)
+TEST(TCP_OVERLOAD, EVICT_NEW_SESS)
 {
     struct packet pkt;
     struct session_manager *mgr = NULL;

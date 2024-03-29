@@ -21,7 +21,6 @@ int session_table_add(struct session_table *table, const struct tuple6 *tuple, s
 void session_table_del(struct session_table *table, const struct tuple6 *tuple);
 struct session *session_table_find_tuple(struct session_table *table, const struct tuple6 *tuple);
 struct session *session_table_find_lru(struct session_table *table);
-struct session *session_table_find_mru(struct session_table *table);
 
 #ifdef __cpluscplus
 }

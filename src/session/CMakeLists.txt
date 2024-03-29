@@ -3,7 +3,6 @@ add_library(session_manager
     session_pool.cpp
     session_table.cpp
     session_timer.cpp
-    session_queue.cpp
     session_manager.cpp
     session_transition.cpp
 )
