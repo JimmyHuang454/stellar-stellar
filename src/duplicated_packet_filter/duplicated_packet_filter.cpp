@@ -22,7 +22,7 @@ struct duplicated_packet_key
 
 struct duplicated_packet_filter
 {
-    struct duplicated_packet_filter_options opts;
+    uint8_t enable;
     struct expiry_dablooms_handle *dablooms;
 };
 
@@ -62,25 +62,65 @@ static inline int duplicated_packet_key_get(const struct packet *packet, struct 
     return 0;
 }
 
+static int check_options(const struct duplicated_packet_filter_options *opts)
+{
+    if (opts == NULL)
+    {
+        DUPLICATED_PACKET_FILTER_LOG_ERROR("invalid options");
+        return -1;
+    }
+
+    if (opts->enable == 0)
+    {
+        return 0;
+    }
+
+    // UINT32_MAX = 4294967295
+    if (opts->capacity == 0)
+    {
+        DUPLICATED_PACKET_FILTER_LOG_ERROR("invalid capacity: %u, supported range: [1, 4294967295]", opts->capacity);
+        return -1;
+    }
+
+    if (opts->timeout < 1 || opts->timeout > 60000)
+    {
+        DUPLICATED_PACKET_FILTER_LOG_ERROR("invalid timeout: %u, supported range: [1, 60000]", opts->timeout);
+        return -1;
+    }
+
+    if (opts->error_rate < 0.0 || opts->error_rate > 1.0)
+    {
+        DUPLICATED_PACKET_FILTER_LOG_ERROR("invalid error_rate: %f, supported range: [0.0, 1.0]", opts->error_rate);
+        return -1;
+    }
+
+    return 0;
+}
+
 /******************************************************************************
  * Public API
  ******************************************************************************/
 
 struct duplicated_packet_filter *duplicated_packet_filter_new(const struct duplicated_packet_filter_options *opts, uint64_t now)
 {
+    if (check_options(opts) == -1)
+    {
+        return NULL;
+    }
+
     struct duplicated_packet_filter *filter = (struct duplicated_packet_filter *)calloc(1, sizeof(struct duplicated_packet_filter));
     if (filter == NULL)
     {
         return NULL;
     }
-    memcpy(&filter->opts, opts, sizeof(struct duplicated_packet_filter_options));
 
-    if (filter->opts.enable == 0)
+    filter->enable = opts->enable;
+    if (filter->enable == 0)
     {
         return filter;
     }
 
-    filter->dablooms = expiry_dablooms_new(filter->opts.capacity, filter->opts.error_rate, now, filter->opts.timeout_sec);
+    filter->dablooms = expiry_dablooms_new(opts->capacity, opts->error_rate, now, opts->timeout);
     if (filter->dablooms == NULL)
     {
         free(filter);
@@ -108,7 +148,7 @@ void duplicated_packet_filter_free(struct duplicated_packet_filter *filter)
 // reutrn 0: no found
 int duplicated_packet_filter_lookup(struct duplicated_packet_filter *filter, const struct packet *packet, uint64_t now)
 {
-    if (filter->opts.enable == 0)
+    if (filter->enable == 0)
     {
         return 0;
     }
@@ -129,7 +169,7 @@ int duplicated_packet_filter_lookup(struct duplicated_packet_filter *filter, con
 
 void duplicated_packet_filter_add(struct duplicated_packet_filter *filter, const struct packet *packet, uint64_t now)
 {
-    if (filter->opts.enable == 0)
+    if (filter->enable == 0)
     {
         return;
     }

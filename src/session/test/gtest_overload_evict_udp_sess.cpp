@@ -17,15 +17,16 @@ struct session_manager_options opts = {
     .udp_overload_evict_old_sess = 1, // 1: evict old session, 0: bypass new session
 
     // tcp timeout
-    .tcp_timeout_init = 1,
-    .tcp_timeout_handshake = 2,
-    .tcp_timeout_data = 3,
-    .tcp_timeout_half_closed = 4,
-    .tcp_timeout_time_wait = 5,
-    .tcp_timeout_discard = 6,
+    .tcp_init_timeout = 1,
+    .tcp_handshake_timeout = 2,
+    .tcp_data_timeout = 3,
+    .tcp_half_closed_timeout = 4,
+    .tcp_time_wait_timeout = 5,
+    .tcp_discard_timeout = 6,
+    .tcp_unverified_rst_timeout = 7,
 
     // udp timeout
-    .udp_timeout_data = 7,
+    .udp_data_timeout = 8,
 
     // duplicate packet filter
 

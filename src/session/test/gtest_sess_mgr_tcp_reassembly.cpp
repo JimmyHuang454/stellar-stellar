@@ -16,15 +16,16 @@ struct session_manager_options opts = {
     .udp_overload_evict_old_sess = 1, // 1: evict old session, 0: bypass new session
 
     // tcp timeout
-    .tcp_timeout_init = 1,
-    .tcp_timeout_handshake = 2,
-    .tcp_timeout_data = 3,
-    .tcp_timeout_half_closed = 4,
-    .tcp_timeout_time_wait = 5,
-    .tcp_timeout_discard = 6,
+    .tcp_init_timeout = 1,
+    .tcp_handshake_timeout = 2,
+    .tcp_data_timeout = 3,
+    .tcp_half_closed_timeout = 4,
+    .tcp_time_wait_timeout = 5,
+    .tcp_discard_timeout = 6,
+    .tcp_unverified_rst_timeout = 7,
 
     // udp timeout
-    .udp_timeout_data = 7,
+    .udp_data_timeout = 8,
 
     // duplicate packet filter
     .duplicated_packet_filter_enable = 1,
@@ -237,8 +238,8 @@ TEST(SESS_MGR_TCP_REASSEMBLY, OUT_OF_ORDER)
     session_consume_tcp_payload(sess, len);
 
     // expire session
-    EXPECT_TRUE(session_manager_get_expired_session(mgr, 7 + opts.tcp_timeout_data) == NULL);                // active -> closing
-    sess = session_manager_get_expired_session(mgr, 7 + opts.tcp_timeout_data + opts.tcp_timeout_time_wait); // closing -> closed
+    EXPECT_TRUE(session_manager_get_expired_session(mgr, 7 + opts.tcp_data_timeout) == NULL);                // active -> closing
+    sess = session_manager_get_expired_session(mgr, 7 + opts.tcp_data_timeout + opts.tcp_time_wait_timeout); // closing -> closed
     EXPECT_TRUE(sess);
     EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_CLOSED);
     EXPECT_TRUE(session_get_closing_reason(sess) == CLOSING_BY_TIMEOUT);
@@ -329,8 +330,8 @@ TEST(SESS_MGR_TCP_REASSEMBLY, SEQ_WRAPAROUND)
     session_consume_tcp_payload(sess, len);
 
     // expire session
-    EXPECT_TRUE(session_manager_get_expired_session(mgr, 4 + opts.tcp_timeout_data) == NULL);                // active -> closing
-    sess = session_manager_get_expired_session(mgr, 4 + opts.tcp_timeout_data + opts.tcp_timeout_time_wait); // closing -> closed
+    EXPECT_TRUE(session_manager_get_expired_session(mgr, 4 + opts.tcp_data_timeout) == NULL);                // active -> closing
+    sess = session_manager_get_expired_session(mgr, 4 + opts.tcp_data_timeout + opts.tcp_time_wait_timeout); // closing -> closed
     EXPECT_TRUE(sess);
     EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_CLOSED);
     EXPECT_TRUE(session_get_closing_reason(sess) == CLOSING_BY_TIMEOUT);

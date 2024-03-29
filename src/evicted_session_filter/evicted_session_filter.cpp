@@ -8,9 +8,48 @@
 
 struct evicted_session_filter
 {
-    struct evicted_session_filter_options opts;
+    uint8_t enable;
     struct expiry_dablooms_handle *dablooms;
 };
+
+/******************************************************************************
+ * Private API
+ ******************************************************************************/
+
+static int check_options(const struct evicted_session_filter_options *opts)
+{
+    if (opts == NULL)
+    {
+        EVICTED_SESSION_FILTER_LOG_ERROR("invalid options");
+        return -1;
+    }
+
+    if (opts->enable == 0)
+    {
+        return 0;
+    }
+
+    // UINT32_MAX = 4294967295
+    if (opts->capacity == 0)
+    {
+        EVICTED_SESSION_FILTER_LOG_ERROR("invalid capacity: %u, supported range: [1, 4294967295]", opts->capacity);
+        return -1;
+    }
+
+    if (opts->timeout < 1 || opts->timeout > 60000)
+    {
+        EVICTED_SESSION_FILTER_LOG_ERROR("invalid timeout: %u, supported range: [1, 60000]", opts->timeout);
+        return -1;
+    }
+
+    if (opts->error_rate < 0.0 || opts->error_rate > 1.0)
+    {
+        EVICTED_SESSION_FILTER_LOG_ERROR("invalid error_rate: %f, supported range: [0.0, 1.0]", opts->error_rate);
+        return -1;
+    }
+
+    return 0;
+}
 
 /******************************************************************************
  * Public API
@@ -18,19 +57,24 @@ struct evicted_session_filter
 
 struct evicted_session_filter *evicted_session_filter_new(const struct evicted_session_filter_options *opts, uint64_t now)
 {
+    if (check_options(opts) == -1)
+    {
+        return NULL;
+    }
+
     struct evicted_session_filter *filter = (struct evicted_session_filter *)calloc(1, sizeof(struct evicted_session_filter));
     if (filter == NULL)
     {
         return NULL;
     }
-    memcpy(&filter->opts, opts, sizeof(struct evicted_session_filter_options));
 
-    if (filter->opts.enable == 0)
+    filter->enable = opts->enable;
+    if (filter->enable == 0)
     {
         return filter;
     }
 
-    filter->dablooms = expiry_dablooms_new(filter->opts.capacity, filter->opts.error_rate, now, filter->opts.timeout_sec);
+    filter->dablooms = expiry_dablooms_new(opts->capacity, opts->error_rate, now, opts->timeout);
     if (filter->dablooms == NULL)
     {
         free(filter);
@@ -58,7 +102,7 @@ void evicted_session_filter_free(struct evicted_session_filter *filter)
 // reutrn 0: no found
 int evicted_session_filter_lookup(struct evicted_session_filter *filter, const struct tuple6 *key, uint64_t now)
 {
-    if (filter->opts.enable == 0)
+    if (filter->enable == 0)
     {
         return 0;
     }
@@ -73,7 +117,7 @@ int evicted_session_filter_lookup(struct evicted_session_filter *filter, const s
 
 void evicted_session_filter_add(struct evicted_session_filter *filter, const struct tuple6 *key, uint64_t now)
 {
-    if (filter->opts.enable == 0)
+    if (filter->enable == 0)
     {
         return;
     }

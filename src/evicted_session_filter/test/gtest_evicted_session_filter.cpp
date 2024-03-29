@@ -5,7 +5,7 @@
 struct evicted_session_filter_options opts = {
     .enable = 1,
     .capacity = 1000000,
-    .timeout_sec = 2,
+    .timeout = 2,
     .error_rate = 0.00001,
 };
 

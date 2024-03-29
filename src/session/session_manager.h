@@ -23,33 +23,33 @@ struct session_manager_options
     uint8_t udp_overload_evict_old_sess; // 1: evict old session, 0: bypass new session
 
     // TCP timeout
-    uint64_t tcp_timeout_init;        // ms, Range: 1-60,000
-    uint64_t tcp_timeout_handshake;   // ms, Range: 1-60,000
-    uint64_t tcp_timeout_data;        // ms, Range: 1-15,999,999,000
-    uint64_t tcp_timeout_half_closed; // ms, Range: 1-604,800,000
-    uint64_t tcp_timeout_time_wait;   // ms, Range: 1-600,000
-    uint64_t tcp_timeout_discard;     // ms, Range: 1-15,999,999,000
-
+    uint64_t tcp_init_timeout;           // range: [1, 60000] (ms)
+    uint64_t tcp_handshake_timeout;      // range: [1, 60000] (ms)
+    uint64_t tcp_data_timeout;           // range: [1, 15999999000] (ms)
+    uint64_t tcp_half_closed_timeout;    // range: [1, 604800000] (ms)
+    uint64_t tcp_time_wait_timeout;      // range: [1, 600000] (ms)
+    uint64_t tcp_discard_timeout;        // range: [1, 15999999000] (ms)
+    uint64_t tcp_unverified_rst_timeout; // range: [1, 600000] (ms)
     // UDP timeout
-    uint64_t udp_timeout_data; // ms, Range: 1-15,999,999,000
+    uint64_t udp_data_timeout; // range: [1, 15999999000] (ms)
 
     // duplicate packet filter
     uint8_t duplicated_packet_filter_enable;
-    uint32_t duplicated_packet_filter_capacity;
-    uint32_t duplicated_packet_filter_timeout; // ms, Range: 1-60,000
-    double duplicated_packet_filter_error_rate;
+    uint32_t duplicated_packet_filter_capacity; // range: [1, 4294967295]
+    uint32_t duplicated_packet_filter_timeout;  // range: [1, 60000] (ms)
+    double duplicated_packet_filter_error_rate; // range: [0.0, 1.0]
 
     // evicted session filter
     uint8_t evicted_session_filter_enable;
-    uint32_t evicted_session_filter_capacity;
-    uint32_t evicted_session_filter_timeout; // ms, Range: 1-60,000
-    double evicted_session_filter_error_rate;
+    uint32_t evicted_session_filter_capacity; // range: [1, 4294967295]
+    uint32_t evicted_session_filter_timeout;  // range: [1, 60000] (ms)
+    double evicted_session_filter_error_rate; // range: [0.0, 1.0]
 
     // TCP reassembly
     uint8_t tcp_reassembly_enable;
-    uint32_t tcp_reassembly_max_timeout;  // ms, Range: 1-60,000
-    uint32_t tcp_reassembly_max_segments; // 0: unlimited
-    uint32_t tcp_reassembly_max_bytes;    // 0: unlimited
+    uint32_t tcp_reassembly_max_timeout;  // range: [1, 60000] (ms)
+    uint32_t tcp_reassembly_max_segments; // range: [2, 32]
+    uint32_t tcp_reassembly_max_bytes;    // range: [2920, 46720] [2*MSS, 32*MSS]
 };
 
 struct session_stat

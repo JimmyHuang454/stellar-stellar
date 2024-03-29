@@ -58,6 +58,11 @@ struct session
     struct tcp_reassembly *c2s_reassembly;
     struct tcp_reassembly *s2c_reassembly;
 
+    uint32_t c2s_seq;
+    uint32_t s2c_seq;
+    uint32_t c2s_ack;
+    uint32_t s2c_ack;
+
     /******************************
      * Session Current Packet
      ******************************/

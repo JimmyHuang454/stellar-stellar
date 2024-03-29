@@ -13,9 +13,9 @@ cpu_mask = [5, 6, 7, 8, 9, 10, 11, 12]
 
 [ip_reassembly]
 enable = 1
-timeout = 10000    # ms
-bucket_entries = 8
-bucket_num = 4096
+timeout = 10000    # range: [1, 60000] (ms)
+bucket_entries = 8 # range: [1, 256] (must be power of 2)
+bucket_num = 4096  # range: [1, 4294967295]
 
 [session_manager]
 # max session number
@@ -27,30 +27,30 @@ tcp_overload_evict_old_sess = 1 # 1: evict old session, 0: bypass new session
 udp_overload_evict_old_sess = 1 # 1: evict old session, 0: bypass new session
 
 # TCP timeout
-tcp_timeout_init = 5000          # ms, Range: 1-60,000
-tcp_timeout_handshake = 10000    # ms, Range: 1-60,000
-tcp_timeout_data = 3600000       # ms, Range: 1-15,999,999,000
-tcp_timeout_half_closed = 120000 # ms, Range: 1-604,800,000
-tcp_timeout_time_wait = 15000    # ms, Range: 1-600,000
-tcp_timeout_discard = 90000      # ms, Range: 1-15,999,999,000
-
+tcp_init_timeout = 5000            # range: [1, 60000] (ms)
+tcp_handshake_timeout = 10000      # range: [1, 60000] (ms)
+tcp_data_timeout = 3600000         # range: [1, 15999999000] (ms)
+tcp_half_closed_timeout = 120000   # range: [1, 604800000] (ms)
+tcp_time_wait_timeout = 15000      # range: [1, 600000] (ms)
+tcp_discard_timeout = 90000        # range: [1, 15999999000] (ms)
+tcp_unverified_rst_timeout = 10000 # range: [1, 600000] (ms)
 # UDP timeout
-udp_timeout_data = 10000 # ms, Range: 1-15,999,999,000
+udp_data_timeout = 10000 # range: [1, 15999999000] (ms)
 
 # duplicate packet filter
 duplicated_packet_filter_enable = 1
-duplicated_packet_filter_capacity = 1000000
-duplicated_packet_filter_timeout = 10000      # ms, Range: 1-60,000
-duplicated_packet_filter_error_rate = 0.00001
+duplicated_packet_filter_capacity = 1000000   # range: [1, 4294967295]
+duplicated_packet_filter_timeout = 10000      # range: [1, 60000] (ms)
+duplicated_packet_filter_error_rate = 0.00001 # range: [0.0, 1.0]
 
 # evicted session filter
 evicted_session_filter_enable = 1
-evicted_session_filter_capacity = 1000000
-evicted_session_filter_timeout = 10000      # ms, Range: 1-60,000
-evicted_session_filter_error_rate = 0.00001
+evicted_session_filter_capacity = 1000000   # range: [1, 4294967295]
+evicted_session_filter_timeout = 10000      # range: [1, 60000] (ms)
+evicted_session_filter_error_rate = 0.00001 # range: [0.0, 1.0]
 
 # TCP reassembly (Per direction)
 tcp_reassembly_enable = 1
-tcp_reassembly_max_timeout = 10000 # ms, Range: 1-60,000
-tcp_reassembly_max_segments = 8    # 0: unlimited
-tcp_reassembly_max_bytes = 0       # 0: unlimited
+tcp_reassembly_max_timeout = 10000 # range: [1, 60000] (ms)
+tcp_reassembly_max_segments = 32   # 0: unlimited
+tcp_reassembly_max_bytes = 46720   # 0: unlimited

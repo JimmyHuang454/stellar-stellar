@@ -125,6 +125,12 @@ enum session_dir session_get_cur_dir(const struct session *sess);
  * session tcp reassembly
  ******************************************************************************/
 
+int session_new_tcp_reassembly(struct session *sess, struct tcp_reassembly_options *opts);
+void session_free_tcp_reassembly(struct session *sess);
+void session_init_tcp_seq(struct session *sess, uint32_t syn_seq);
+void session_set_tcp_seq_ack(struct session *sess, uint32_t seq, uint32_t ack);
+void session_insert_tcp_payload(struct session *sess, uint32_t offset, const char *payload, uint32_t len, uint64_t now);
+void session_expire_tcp_payload(struct session *sess, uint64_t now);
 const char *session_peek_tcp_payload(struct session *sess, uint32_t *len);
 void session_consume_tcp_payload(struct session *sess, uint32_t len);
 

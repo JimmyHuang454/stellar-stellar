@@ -21,9 +21,9 @@ extern "C"
 struct tcp_reassembly_options
 {
     uint8_t enable;
-    uint32_t max_timeout;
-    uint32_t max_segments;
-    uint32_t max_bytes;
+    uint32_t max_timeout;  // range: [1, 60000]
+    uint32_t max_segments; // 0: unlimited
+    uint32_t max_bytes;    // 0: unlimited
 };
 
 struct tcp_reassembly_stat

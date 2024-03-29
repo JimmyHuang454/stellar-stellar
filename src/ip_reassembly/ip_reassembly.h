@@ -14,11 +14,10 @@ extern "C"
 
 struct ip_reassembly_options
 {
-    bool enable;
-
-    uint32_t timeout;
-    uint32_t bucket_entries;
-    uint32_t bucket_num;
+    uint8_t enable;
+    uint32_t timeout;        // range: [1, 60000]
+    uint32_t bucket_entries; // range: [1, 256] (must be power of 2)
+    uint32_t bucket_num;     // range: [1, 4294967295]
 };
 
 struct ip_reassembly_stat

@@ -21,10 +21,10 @@ struct device_options
 
 struct config
 {
-    struct device_options dev_opts;
-    struct packet_io_options pkt_io_opts;
-    struct ip_reassembly_options ip_reass_opts;
-    struct session_manager_options sess_mgr_opts;
+    struct device_options device_opts;
+    struct packet_io_options packet_io_opts;
+    struct ip_reassembly_options ip_reassembly_opts;
+    struct session_manager_options session_manager_opts;
 };
 
 // return  0: success
