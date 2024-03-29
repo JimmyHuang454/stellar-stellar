@@ -82,11 +82,7 @@ struct session
      * Session Timer Zone
      ******************************/
 
-    // session timer
     struct timeout timeout;
-    session_expire_cb expire_cb;
-    void *expire_arg;
-    uint64_t expire_abs_ts;
 
     /******************************
      * Session Table Zone
@@ -103,9 +99,9 @@ struct session
      * Session Queue Node
      ******************************/
 
-    struct list_head evicte; // used for evicte queue
     struct list_head lru;    // used for lru queue
     struct list_head free;   // used for free queue
+    struct list_head evicte; // used for evicte queue
 };
 
 #ifdef __cpluscplus
