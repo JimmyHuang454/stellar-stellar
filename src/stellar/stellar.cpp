@@ -97,15 +97,15 @@ void plugin_manager_dispatch(void *plugin_mgr, struct session *sess, const struc
     {
         do
         {
-            payload = session_peek_tcp_payload(sess, &len);
+            payload = tcp_data_peek(sess, &len);
             if (payload && len > 0)
             {
                 hex_dump(payload, len);
             }
-            session_consume_tcp_payload(sess, len);
+            tcp_data_dequeue(sess, len);
         } while (payload && len > 0);
     }
-    session_set0_cur_pkt(sess, NULL);
+    session_clean_packet(sess, SESSION_PACKET_CURRENT);
     session_set_cur_dir(sess, SESSION_DIR_NONE);
     printf("<= plugin dispatch session\n");
 }

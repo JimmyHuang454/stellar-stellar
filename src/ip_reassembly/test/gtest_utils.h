@@ -16,7 +16,7 @@ extern "C"
 
 static inline void packet_set_ipv4_src_addr(struct packet *pkt, uint32_t saddr)
 {
-    const struct layer *ipv4_layer = packet_get_innermost_layer(pkt, LAYER_TYPE_IPV4);
+    const struct pkt_layer *ipv4_layer = packet_get_innermost_layer(pkt, LAYER_TYPE_IPV4);
     EXPECT_TRUE(ipv4_layer);
     struct ip *hdr = (struct ip *)ipv4_layer->hdr_ptr;
     ipv4_hdr_set_src_addr(hdr, saddr);
@@ -24,7 +24,7 @@ static inline void packet_set_ipv4_src_addr(struct packet *pkt, uint32_t saddr)
 
 static inline void packet_set_ipv6_src_addr(struct packet *pkt, struct in6_addr saddr)
 {
-    const struct layer *ipv6_layer = packet_get_innermost_layer(pkt, LAYER_TYPE_IPV6);
+    const struct pkt_layer *ipv6_layer = packet_get_innermost_layer(pkt, LAYER_TYPE_IPV6);
     EXPECT_TRUE(ipv6_layer);
     struct ip6_hdr *hdr = (struct ip6_hdr *)ipv6_layer->hdr_ptr;
     ipv6_hdr_set_src_in6_addr(hdr, saddr);
@@ -32,7 +32,7 @@ static inline void packet_set_ipv6_src_addr(struct packet *pkt, struct in6_addr 
 
 static inline void packet_set_ipv6_frag_offset(struct packet *pkt, uint16_t offset)
 {
-    const struct layer *ipv6_layer = (struct layer *)packet_get_innermost_layer(pkt, LAYER_TYPE_IPV6);
+    const struct pkt_layer *ipv6_layer = (struct pkt_layer *)packet_get_innermost_layer(pkt, LAYER_TYPE_IPV6);
     EXPECT_TRUE(ipv6_layer);
     struct ip6_hdr *hdr = (struct ip6_hdr *)ipv6_layer->hdr_ptr;
     struct ip6_frag *frag_hdr = ipv6_hdr_get_frag_ext(hdr);

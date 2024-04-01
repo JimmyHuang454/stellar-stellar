@@ -50,7 +50,7 @@ struct session_manager_options opts = {
 
 static void packet_set_tcp_src_addr(struct packet *pkt, uint32_t addr)
 {
-    const struct layer *ipv4_layer = packet_get_innermost_layer(pkt, LAYER_TYPE_IPV4);
+    const struct pkt_layer *ipv4_layer = packet_get_innermost_layer(pkt, LAYER_TYPE_IPV4);
     EXPECT_TRUE(ipv4_layer);
     struct ip *hdr = (struct ip *)ipv4_layer->hdr_ptr;
     ipv4_hdr_set_src_addr(hdr, addr);

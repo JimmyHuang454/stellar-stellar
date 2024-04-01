@@ -1,5 +1,4 @@
 #include "session_pool.h"
-#include "session_private.h"
 
 struct session_pool
 {

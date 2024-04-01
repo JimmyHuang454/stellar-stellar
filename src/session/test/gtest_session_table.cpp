@@ -77,17 +77,17 @@ TEST(SESSION_TABLE, OP_SESSION)
     sess1 = session_pool_pop(sess_pool);
     EXPECT_TRUE(sess1 != NULL);
     session_set_id(sess1, 1);
-    session_set_key(sess1, &tuple_1);
+    session_set_tuple(sess1, &tuple_1);
 
     sess2 = session_pool_pop(sess_pool);
     EXPECT_TRUE(sess2 != NULL);
     session_set_id(sess2, 2);
-    session_set_key(sess2, &tuple_2);
+    session_set_tuple(sess2, &tuple_2);
 
     sess3 = session_pool_pop(sess_pool);
     EXPECT_TRUE(sess3 != NULL);
     session_set_id(sess3, 3);
-    session_set_key(sess3, &tuple_3);
+    session_set_tuple(sess3, &tuple_3);
 
     EXPECT_TRUE(session_table_add(sess_table, &tuple_1, sess1) == 0);
     EXPECT_TRUE(session_table_get_count(sess_table) == 1);
@@ -152,21 +152,21 @@ TEST(SESSION_TABLE, FIND_OLDEST_NEWEST)
     sess1 = session_pool_pop(sess_pool);
     EXPECT_TRUE(sess1 != NULL);
     session_set_id(sess1, 1);
-    session_set_key(sess1, &tuple_1);
+    session_set_tuple(sess1, &tuple_1);
     EXPECT_TRUE(session_table_add(sess_table, &tuple_1, sess1) == 0);
     EXPECT_TRUE(session_table_find_lru(sess_table) == sess1);
 
     sess2 = session_pool_pop(sess_pool);
     EXPECT_TRUE(sess2 != NULL);
     session_set_id(sess2, 2);
-    session_set_key(sess2, &tuple_2);
+    session_set_tuple(sess2, &tuple_2);
     EXPECT_TRUE(session_table_add(sess_table, &tuple_2, sess2) == 0);
     EXPECT_TRUE(session_table_find_lru(sess_table) == sess1);
 
     sess3 = session_pool_pop(sess_pool);
     EXPECT_TRUE(sess3 != NULL);
     session_set_id(sess3, 3);
-    session_set_key(sess3, &tuple_3);
+    session_set_tuple(sess3, &tuple_3);
     EXPECT_TRUE(session_table_add(sess_table, &tuple_3, sess3) == 0);
     EXPECT_TRUE(session_table_find_lru(sess_table) == sess1);
 

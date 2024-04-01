@@ -3,8 +3,6 @@
 #define HASH_FUNCTION(keyptr, keylen, hashv) HASH_FUNCTION_OVERWRITE(keyptr, keylen, &hashv)
 #define HASH_KEYCMP(a, b, len) HASH_KEYCMP_OVERWRITE(a, b, len)
 #include "session_table.h"
-#include "session_private.h"
-#include "list.h"
 
 struct session_table
 {

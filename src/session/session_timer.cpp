@@ -1,5 +1,4 @@
 #include "session_timer.h"
-#include "session_private.h"
 
 struct session_timer
 {
