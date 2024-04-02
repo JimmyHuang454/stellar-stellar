@@ -53,4 +53,3 @@ evicted_session_filter_error_rate = 0.00001 # range: [0.0, 1.0]
 tcp_reassembly_enable = 1
 tcp_reassembly_max_timeout = 10000 # range: [1, 60000] (ms)
 tcp_reassembly_max_segments = 32   # 0: unlimited
-tcp_reassembly_max_bytes = 46720   # 0: unlimited

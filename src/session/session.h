@@ -75,7 +75,7 @@ enum session_packet_index
     MAX_PACKETS,
 };
 
-enum tcp_sub_state
+enum tcp_state
 {
     TCP_SYN_RCVD = 1 << 0,
     TCP_SYN_ACK_RCVD = 1 << 1,
@@ -90,26 +90,20 @@ enum tcp_sub_state
     TCP_S2C_UNVERIFIED_RST_RCVD = 1 << 7,
 };
 
-struct tcp_session
+// the TCP protocol control block
+struct tcp_pcb
 {
-    struct tcp_reassembly *c2s_data_queue;
-    struct tcp_reassembly *s2c_data_queue;
+    struct tcp_reassembly *c2s_assembler;
+    struct tcp_reassembly *s2c_assembler;
 
-    uint16_t sub_state;
+    struct tcp_segment order_seg; // order segment from raw packet
+    uint16_t sub_state;           // tcp sub state
 
     uint32_t c2s_seq;
     uint32_t s2c_seq;
 
     uint32_t c2s_ack;
     uint32_t s2c_ack;
-};
-
-struct udp_session
-{
-};
-
-struct icmp_session
-{
 };
 
 struct session
@@ -137,12 +131,7 @@ struct session
     void *ex_data[EX_DATA_MAX_COUNT];
     void *user_data;
 
-    union
-    {
-        struct tcp_session tcp;
-        struct udp_session udp;
-        struct icmp_session icmp;
-    } data;
+    struct tcp_pcb tcp_pcb;
 };
 
 /******************************************************************************
@@ -189,6 +178,9 @@ const struct packet *session_get_packet(const struct session *sess, enum session
 void session_set_user_data(struct session *sess, void *user_data);
 void *session_get_user_data(const struct session *sess);
 
+struct tcp_segment *session_get_tcp_segment(struct session *sess);
+void session_free_tcp_segment(struct session *sess, struct tcp_segment *seg);
+
 /******************************************************************************
  * to string
  ******************************************************************************/
@@ -198,17 +190,6 @@ const char *session_state_to_str(enum session_state state);
 const char *session_type_to_str(enum session_type type);
 const char *session_dir_to_str(enum session_dir dir);
 void session_dump(struct session *sess);
-
-/******************************************************************************
- * tcp session
- ******************************************************************************/
-
-int tcp_sess_init(struct session *sess, struct tcp_reassembly_options *opts);
-void tcp_sess_clean(struct session *sess);
-void tcp_data_enqueue(struct session *sess, const struct pkt_layer *tcp_layer, uint64_t now);
-void tcp_data_dequeue(struct session *sess, uint32_t len);
-const char *tcp_data_peek(struct session *sess, uint32_t *len);
-void tcp_data_expire(struct session *sess, uint64_t now);
 
 /******************************************************************************
  * session ex data
