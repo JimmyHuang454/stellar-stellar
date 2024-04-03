@@ -75,35 +75,32 @@ enum session_packet_index
     MAX_PACKETS,
 };
 
-enum tcp_state
+struct tcp_half
 {
-    TCP_SYN_RCVD = 1 << 0,
-    TCP_SYN_ACK_RCVD = 1 << 1,
+    struct tcp_reassembly *assembler;
+    struct tcp_segment order;
 
-    TCP_C2S_FIN_RCVD = 1 << 2,
-    TCP_S2C_FIN_RCVD = 1 << 3,
+    uint64_t nr_seg_received;
+    uint64_t nr_seg_expired;
+    uint64_t nr_seg_overlap; //(retransmission)
+    uint64_t nr_seg_no_space;
 
-    TCP_C2S_RST_RCVD = 1 << 4,
-    TCP_S2C_RST_RCVD = 1 << 5,
+    uint64_t nr_seg_inorder;
+    uint64_t nr_seg_reorded;
 
-    TCP_C2S_UNVERIFIED_RST_RCVD = 1 << 6,
-    TCP_S2C_UNVERIFIED_RST_RCVD = 1 << 7,
+    uint64_t nr_seg_buffered;
+    uint64_t nr_seg_released;
+
+    uint32_t seq;
+    uint32_t ack;
+    uint8_t flags;
 };
 
 // the TCP protocol control block
 struct tcp_pcb
 {
-    struct tcp_reassembly *c2s_assembler;
-    struct tcp_reassembly *s2c_assembler;
-
-    struct tcp_segment order_seg; // order segment from raw packet
-    uint16_t sub_state;           // tcp sub state
-
-    uint32_t c2s_seq;
-    uint32_t s2c_seq;
-
-    uint32_t c2s_ack;
-    uint32_t s2c_ack;
+    struct tcp_half c2s;
+    struct tcp_half s2c;
 };
 
 struct session
@@ -182,16 +179,6 @@ struct tcp_segment *session_get_tcp_segment(struct session *sess);
 void session_free_tcp_segment(struct session *sess, struct tcp_segment *seg);
 
 /******************************************************************************
- * to string
- ******************************************************************************/
-
-const char *closing_reason_to_str(enum closing_reason reason);
-const char *session_state_to_str(enum session_state state);
-const char *session_type_to_str(enum session_type type);
-const char *session_dir_to_str(enum session_dir dir);
-void session_dump(struct session *sess);
-
-/******************************************************************************
  * session ex data
  ******************************************************************************/
 
@@ -221,6 +208,16 @@ void *session_get0_ex_data(const struct session *sess, uint8_t idx);
  */
 void session_free_ex_data(struct session *sess, uint8_t idx);
 void session_free_all_ex_data(struct session *sess);
+
+/******************************************************************************
+ * to string
+ ******************************************************************************/
+
+const char *closing_reason_to_str(enum closing_reason reason);
+const char *session_state_to_str(enum session_state state);
+const char *session_type_to_str(enum session_type type);
+const char *session_dir_to_str(enum session_dir dir);
+void session_dump(struct session *sess);
 
 #ifdef __cpluscplus
 }
