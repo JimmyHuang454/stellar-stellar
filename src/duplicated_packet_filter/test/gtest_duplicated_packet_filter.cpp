@@ -64,19 +64,16 @@ unsigned char data[] = {
     0x81, 0x80, 0x5c, 0x76, 0x00, 0x00, 0x00, 0x00, 0x80, 0x02, 0x20, 0x00, 0xf7, 0x57, 0x00, 0x00, 0x02, 0x04, 0x04, 0xc4, 0x01, 0x03, 0x03, 0x08, 0x01, 0x01,
     0x04, 0x02};
 
-struct duplicated_packet_filter_options opts = {
-    .enable = 1,
-    .capacity = 1000000,
-    .timeout = 2,
-    .error_rate = 0.00001,
-};
-
 TEST(DUPLICATED_PACKET_FILTER, TEST)
 {
     struct packet pkt;
+    uint32_t capacity = 1000000;
+    uint32_t timeout = 2;
+    double error_rate = 0.00001;
+
     packet_parse(&pkt, (const char *)data, sizeof(data));
 
-    struct duplicated_packet_filter *filter = duplicated_packet_filter_new(&opts, 1);
+    struct duplicated_packet_filter *filter = duplicated_packet_filter_new(capacity, timeout, error_rate, 1);
     EXPECT_TRUE(filter != nullptr);
 
     EXPECT_TRUE(duplicated_packet_filter_lookup(filter, &pkt, 1) == 0); // no found

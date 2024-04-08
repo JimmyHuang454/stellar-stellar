@@ -2,17 +2,14 @@
 
 #include "evicted_session_filter.h"
 
-struct evicted_session_filter_options opts = {
-    .enable = 1,
-    .capacity = 1000000,
-    .timeout = 2,
-    .error_rate = 0.00001,
-};
-
 TEST(EVICTED_SESSION_FILTER, TEST)
 {
     struct tuple6 c2s_key;
     struct tuple6 s2c_key;
+
+    uint32_t capacity = 1000000;
+    uint32_t timeout = 2;
+    double error_rate = 0.00001;
 
     memset(&c2s_key, 0, sizeof(c2s_key));
     c2s_key.ip_type = IP_TYPE_V4;
@@ -32,7 +29,7 @@ TEST(EVICTED_SESSION_FILTER, TEST)
     s2c_key.ip_proto = 0x05;
     s2c_key.domain = 0x0606060606060606;
 
-    struct evicted_session_filter *filter = evicted_session_filter_new(&opts, 1);
+    struct evicted_session_filter *filter = evicted_session_filter_new(capacity, timeout, error_rate, 1);
     EXPECT_TRUE(filter != nullptr);
 
     EXPECT_TRUE(evicted_session_filter_lookup(filter, &c2s_key, 1) == 0); // no found

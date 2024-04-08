@@ -41,7 +41,7 @@ struct session_manager_options opts = {
     // TCP Reassembly
     .tcp_reassembly_enable = 1,
     .tcp_reassembly_max_timeout = 60000,
-    .tcp_reassembly_max_segments = 0,
+    .tcp_reassembly_max_segments = 16,
 };
 
 #if 1

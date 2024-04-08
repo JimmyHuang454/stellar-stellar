@@ -44,7 +44,7 @@ struct session_manager_options opts = {
     // TCP Reassembly
     .tcp_reassembly_enable = 1,
     .tcp_reassembly_max_timeout = 60000,
-    .tcp_reassembly_max_segments = 0,
+    .tcp_reassembly_max_segments = 16,
 };
 
 static void packet_set_tcp_src_addr(struct packet *pkt, uint32_t addr)
