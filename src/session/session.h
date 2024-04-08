@@ -99,6 +99,7 @@ struct tcp_half
 // the TCP protocol control block
 struct tcp_pcb
 {
+    uint8_t tcp_reassembly_enable;
     struct tcp_half c2s;
     struct tcp_half s2c;
 };
