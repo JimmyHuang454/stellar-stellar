@@ -37,9 +37,10 @@ enum session_type
 
 enum session_dir
 {
-    SESSION_DIR_NONE = 0x0,
-    SESSION_DIR_C2S = 0x1,
-    SESSION_DIR_S2C = 0x2,
+    SESSION_DIR_NONE = -1,
+    SESSION_DIR_C2S = 0,
+    SESSION_DIR_S2C = 1,
+    MAX_DIR = 2,
 };
 
 enum closing_reason
@@ -52,23 +53,64 @@ enum closing_reason
     CLOSING_BY_SERVER_RST = 0x6,
 };
 
-enum session_metric_index
+enum session_stat
 {
-    SESSION_METRIC_C2S_BYTES,
-    SESSION_METRIC_S2C_BYTES,
-    SESSION_METRIC_C2S_PACKETS,
-    SESSION_METRIC_S2C_PACKETS,
-    MAX_METRIC,
+    // raw packet
+    STAT_RAW_PKTS_RX,
+    STAT_RAW_BYTES_RX,
+
+    STAT_RAW_PKTS_TX,
+    STAT_RAW_BYTES_TX,
+
+    STAT_RAW_PKTS_DROP,
+    STAT_RAW_BYTES_DROP,
+
+    // control packet
+    STAT_CTRL_PKTS_RX,  // TODO
+    STAT_CTRL_BYTES_RX, // TODO
+
+    STAT_CTRL_PKTS_TX,
+    STAT_CTRL_BYTES_TX,
+
+    STAT_CTRL_PKTS_DROP,
+    STAT_CTRL_BYTES_DROP,
+
+    // TCP segment
+    STAT_TCP_SEGS_RX,
+    STAT_TCP_PLDS_RX,
+
+    STAT_TCP_SEGS_EXPIRED,
+    STAT_TCP_PLDS_EXPIRED,
+
+    STAT_TCP_SEGS_OVERLAP,
+    STAT_TCP_PLDS_OVERLAP,
+
+    STAT_TCP_SEGS_NOSPACE,
+    STAT_TCP_PLDS_NOSPACE,
+
+    STAT_TCP_SEGS_INORDER,
+    STAT_TCP_PLDS_INORDER,
+
+    STAT_TCP_SEGS_REORDERED,
+    STAT_TCP_PLDS_REORDERED,
+
+    STAT_TCP_SEGS_BUFFERED,
+    STAT_TCP_PLDS_BUFFERED,
+
+    STAT_TCP_SEGS_RELEASED,
+    STAT_TCP_PLDS_RELEASED,
+
+    MAX_STAT,
 };
 
-enum session_timestamp_index
+enum session_timestamp
 {
     SESSION_TIMESTAMP_NEW,
     SESSION_TIMESTAMP_LAST,
     MAX_TIMESTAMP,
 };
 
-enum session_packet_index
+enum session_packet
 {
     SESSION_PACKET_C2S_1ST,
     SESSION_PACKET_S2C_1ST,
@@ -79,36 +121,17 @@ enum session_packet_index
 struct tcp_half
 {
     struct tcp_reassembly *assembler;
-    struct tcp_segment order;
-
-    uint64_t nr_tcp_seg_received;
-    uint64_t nr_tcp_seg_expired;
-    uint64_t nr_tcp_seg_overlap; //(retransmission)
-    uint64_t nr_tcp_seg_no_space;
-
-    uint64_t nr_tcp_seg_inorder;
-    uint64_t nr_tcp_seg_reorded;
-
-    uint64_t nr_tcp_seg_buffered;
-    uint64_t nr_tcp_seg_released;
+    struct tcp_segment in_order;
 
     uint32_t seq;
     uint32_t ack;
     uint8_t flags;
 };
 
-// the TCP protocol control block
-struct tcp_pcb
-{
-    uint8_t tcp_reassembly_enable;
-    struct tcp_half c2s;
-    struct tcp_half s2c;
-};
-
 struct session
 {
     uint64_t id;
-    uint64_t metrics[MAX_METRIC];
+    uint64_t stats[MAX_DIR][MAX_STAT];
     uint64_t timestamps[MAX_TIMESTAMP];
 
     enum session_dir tuple_dir;
@@ -119,18 +142,19 @@ struct session
     int dup;
 
     struct tuple6 tuple;
-    struct timeout timeout;  // used for timer
-    struct list_head lru;    // used for lru queue
-    struct list_head free;   // used for free queue
-    struct list_head evicte; // used for evicte queue
-    const struct packet *packets[MAX_PACKETS];
+    struct timeout timeout;                  // used for timer
+    struct list_head lru;                    // used for lru queue
+    struct list_head free;                   // used for free queue
+    struct list_head evicte;                 // used for evicte queue
+    const struct packet *first_pkt[MAX_DIR]; // per direction
+    const struct packet *curr_pkt;
 
     UT_hash_handle hh; // used for hash table
 
     void *ex_data[EX_DATA_MAX_COUNT];
     void *user_data;
 
-    struct tcp_pcb tcp_pcb;
+    struct tcp_half tcp_halfs[MAX_DIR];
     struct session_manager_stat *mgr_stat;
 };
 
@@ -149,8 +173,8 @@ const struct tuple6 *session_get_tuple(const struct session *sess);
 void session_set_tuple_dir(struct session *sess, enum session_dir dir);
 enum session_dir session_get_tuple_dir(const struct session *sess);
 
-void session_set_cur_dir(struct session *sess, enum session_dir dir);
-enum session_dir session_get_cur_dir(const struct session *sess);
+void session_set_current_dir(struct session *sess, enum session_dir dir);
+enum session_dir session_get_current_dir(const struct session *sess);
 
 void session_set_state(struct session *sess, enum session_state state);
 enum session_state session_get_state(const struct session *sess);
@@ -164,16 +188,17 @@ int session_has_dup_traffic(const struct session *sess);
 void session_set_closing_reason(struct session *sess, enum closing_reason reason);
 enum closing_reason session_get_closing_reason(const struct session *sess);
 
-void session_inc_metric(struct session *sess, enum session_metric_index idx, uint64_t val);
-void session_set_metric(struct session *sess, enum session_metric_index idx, uint64_t val);
-uint64_t session_get_metric(const struct session *sess, enum session_metric_index idx);
+void session_inc_stat(struct session *sess, enum session_dir dir, enum session_stat stat, uint64_t val);
+uint64_t session_get_stat(const struct session *sess, enum session_dir dir, enum session_stat stat);
 
-void session_set_timestamp(struct session *sess, enum session_timestamp_index idx, uint64_t timestamp);
-uint64_t session_get_timestamp(const struct session *sess, enum session_timestamp_index idx);
+void session_set_timestamp(struct session *sess, enum session_timestamp idx, uint64_t timestamp);
+uint64_t session_get_timestamp(const struct session *sess, enum session_timestamp idx);
 
-void session_set_packet(struct session *sess, enum session_packet_index idx, const struct packet *pkt);
-void session_clean_packet(struct session *sess, enum session_packet_index idx);
-const struct packet *session_get_packet(const struct session *sess, enum session_packet_index idx);
+void session_set_1st_packet(struct session *sess, enum session_dir dir, const struct packet *pkt);
+const struct packet *session_get_1st_packet(const struct session *sess, enum session_dir dir);
+
+void session_set_current_packet(struct session *sess, const struct packet *pkt);
+const struct packet *session_get_current_packet(const struct session *sess);
 
 void session_set_user_data(struct session *sess, void *user_data);
 void *session_get_user_data(const struct session *sess);
