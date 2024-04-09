@@ -402,10 +402,10 @@ TEST(TCP_INIT_TO_OPENING_TO_ACTIVE_TO_CLOSING_TO_CLOSED, TEST)
     session_manager_print_stat(mgr);
     stat = session_manager_get_stat(mgr);
     EXPECT_TRUE(stat);
-    EXPECT_TRUE(stat->tcp_sess.nr_sess_used == 1);
-    EXPECT_TRUE(stat->tcp_sess.nr_sess_opening == 0);
-    EXPECT_TRUE(stat->tcp_sess.nr_sess_active == 0);
-    EXPECT_TRUE(stat->tcp_sess.nr_sess_closing == 1);
+    EXPECT_TRUE(stat->nr_tcp_sess_used == 1);
+    EXPECT_TRUE(stat->nr_tcp_sess_opening == 0);
+    EXPECT_TRUE(stat->nr_tcp_sess_active == 0);
+    EXPECT_TRUE(stat->nr_tcp_sess_closing == 1);
 
     // expire session
     sess = session_manager_get_expired_session(mgr, 11 + opts.tcp_time_wait_timeout);
@@ -420,10 +420,10 @@ TEST(TCP_INIT_TO_OPENING_TO_ACTIVE_TO_CLOSING_TO_CLOSED, TEST)
     session_manager_print_stat(mgr);
     stat = session_manager_get_stat(mgr);
     EXPECT_TRUE(stat);
-    EXPECT_TRUE(stat->tcp_sess.nr_sess_used == 0);
-    EXPECT_TRUE(stat->tcp_sess.nr_sess_opening == 0);
-    EXPECT_TRUE(stat->tcp_sess.nr_sess_active == 0);
-    EXPECT_TRUE(stat->tcp_sess.nr_sess_closing == 0);
+    EXPECT_TRUE(stat->nr_tcp_sess_used == 0);
+    EXPECT_TRUE(stat->nr_tcp_sess_opening == 0);
+    EXPECT_TRUE(stat->nr_tcp_sess_active == 0);
+    EXPECT_TRUE(stat->nr_tcp_sess_closing == 0);
 
     session_manager_free(mgr);
 }

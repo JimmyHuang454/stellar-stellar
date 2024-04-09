@@ -77,8 +77,7 @@ TEST(TCP_DUPKT_FILTER_ENABLE, SYN_DUP)
     EXPECT_TRUE(session_has_dup_traffic(sess) == 0);
     stat = session_manager_get_stat(mgr);
     EXPECT_TRUE(stat);
-    EXPECT_TRUE(stat->dup_pkt.nr_pkts == 0);
-    EXPECT_TRUE(stat->dup_pkt.nr_bytes == 0);
+    EXPECT_TRUE(stat->nr_tcp_pkts_bypass_hit_dup == 0);
 
     // C2S SYN dup Packet
     printf("\n=> Packet Parse: TCP C2S SYN dup packet\n");
@@ -93,8 +92,7 @@ TEST(TCP_DUPKT_FILTER_ENABLE, SYN_DUP)
     EXPECT_TRUE(session_has_dup_traffic(sess) == 1);
     stat = session_manager_get_stat(mgr);
     EXPECT_TRUE(stat);
-    EXPECT_TRUE(stat->dup_pkt.nr_pkts == 1);
-    EXPECT_TRUE(stat->dup_pkt.nr_bytes == sizeof(tcp_pkt1_c2s_syn));
+    EXPECT_TRUE(stat->nr_tcp_pkts_bypass_hit_dup == 1);
 
     // C2S SYN retransmission Packet
     printf("\n=> Packet Parse: TCP C2S SYN retransmission packet\n");
@@ -112,8 +110,7 @@ TEST(TCP_DUPKT_FILTER_ENABLE, SYN_DUP)
     EXPECT_TRUE(session_has_dup_traffic(sess) == 1);
     stat = session_manager_get_stat(mgr);
     EXPECT_TRUE(stat);
-    EXPECT_TRUE(stat->dup_pkt.nr_pkts == 1);
-    EXPECT_TRUE(stat->dup_pkt.nr_bytes == sizeof(tcp_pkt1_c2s_syn));
+    EXPECT_TRUE(stat->nr_tcp_pkts_bypass_hit_dup == 1);
 
     session_manager_free(mgr);
 }
@@ -143,8 +140,7 @@ TEST(TCP_DUPKT_FILTER_ENABLE, SYNACK_DUP)
     EXPECT_TRUE(session_has_dup_traffic(sess) == 0);
     stat = session_manager_get_stat(mgr);
     EXPECT_TRUE(stat);
-    EXPECT_TRUE(stat->dup_pkt.nr_pkts == 0);
-    EXPECT_TRUE(stat->dup_pkt.nr_bytes == 0);
+    EXPECT_TRUE(stat->nr_tcp_pkts_bypass_hit_dup == 0);
 
     // S2C SYNACK dup Packet
     printf("\n=> Packet Parse: TCP S2C SYNACK dup packet\n");
@@ -159,8 +155,7 @@ TEST(TCP_DUPKT_FILTER_ENABLE, SYNACK_DUP)
     EXPECT_TRUE(session_has_dup_traffic(sess) == 1);
     stat = session_manager_get_stat(mgr);
     EXPECT_TRUE(stat);
-    EXPECT_TRUE(stat->dup_pkt.nr_pkts == 1);
-    EXPECT_TRUE(stat->dup_pkt.nr_bytes == sizeof(tcp_pkt2_s2c_syn_ack));
+    EXPECT_TRUE(stat->nr_tcp_pkts_bypass_hit_dup == 1);
 
     // S2C SYNACK retransmission Packet
     printf("\n=> Packet Parse: TCP S2C SYNACK retransmission packet\n");
@@ -178,8 +173,7 @@ TEST(TCP_DUPKT_FILTER_ENABLE, SYNACK_DUP)
     EXPECT_TRUE(session_has_dup_traffic(sess) == 1);
     stat = session_manager_get_stat(mgr);
     EXPECT_TRUE(stat);
-    EXPECT_TRUE(stat->dup_pkt.nr_pkts == 1);
-    EXPECT_TRUE(stat->dup_pkt.nr_bytes == sizeof(tcp_pkt2_s2c_syn_ack));
+    EXPECT_TRUE(stat->nr_tcp_pkts_bypass_hit_dup == 1);
 
     session_manager_free(mgr);
 }
@@ -210,8 +204,7 @@ TEST(TCP_DUPKT_FILTER_ENABLE, SKIP)
     EXPECT_TRUE(session_has_dup_traffic(sess) == 0);
     stat = session_manager_get_stat(mgr);
     EXPECT_TRUE(stat);
-    EXPECT_TRUE(stat->dup_pkt.nr_pkts == 0);
-    EXPECT_TRUE(stat->dup_pkt.nr_bytes == 0);
+    EXPECT_TRUE(stat->nr_tcp_pkts_bypass_hit_dup == 0);
 
     // C2S SYN retransmission Packet
     printf("\n=> Packet Parse: TCP C2S SYN retransmission packet\n");
@@ -228,8 +221,7 @@ TEST(TCP_DUPKT_FILTER_ENABLE, SKIP)
     EXPECT_TRUE(session_has_dup_traffic(sess) == 0);
     stat = session_manager_get_stat(mgr);
     EXPECT_TRUE(stat);
-    EXPECT_TRUE(stat->dup_pkt.nr_pkts == 0);
-    EXPECT_TRUE(stat->dup_pkt.nr_bytes == 0);
+    EXPECT_TRUE(stat->nr_tcp_pkts_bypass_hit_dup == 0);
 
     // C2S SYN retransmission Packet
     printf("\n=> Packet Parse: TCP C2S SYN retransmission packet\n");
@@ -246,8 +238,7 @@ TEST(TCP_DUPKT_FILTER_ENABLE, SKIP)
     EXPECT_TRUE(session_has_dup_traffic(sess) == 0);
     stat = session_manager_get_stat(mgr);
     EXPECT_TRUE(stat);
-    EXPECT_TRUE(stat->dup_pkt.nr_pkts == 0);
-    EXPECT_TRUE(stat->dup_pkt.nr_bytes == 0);
+    EXPECT_TRUE(stat->nr_tcp_pkts_bypass_hit_dup == 0);
 
     // C2S SYN dup Packet
     printf("\n=> Packet Parse: TCP C2S SYN dup packet\n");
@@ -262,8 +253,7 @@ TEST(TCP_DUPKT_FILTER_ENABLE, SKIP)
     EXPECT_TRUE(session_has_dup_traffic(sess) == 0);
     stat = session_manager_get_stat(mgr);
     EXPECT_TRUE(stat);
-    EXPECT_TRUE(stat->dup_pkt.nr_pkts == 0);
-    EXPECT_TRUE(stat->dup_pkt.nr_bytes == 0);
+    EXPECT_TRUE(stat->nr_tcp_pkts_bypass_hit_dup == 0);
 
     session_manager_free(mgr);
 }
@@ -296,8 +286,7 @@ TEST(TCP_DUPKT_FILTER_DISABLE, SYN_DUP)
     EXPECT_TRUE(session_has_dup_traffic(sess) == 0);
     stat = session_manager_get_stat(mgr);
     EXPECT_TRUE(stat);
-    EXPECT_TRUE(stat->dup_pkt.nr_pkts == 0);
-    EXPECT_TRUE(stat->dup_pkt.nr_bytes == 0);
+    EXPECT_TRUE(stat->nr_tcp_pkts_bypass_hit_dup == 0);
 
     // C2S SYN dup Packet
     printf("\n=> Packet Parse: TCP C2S SYN dup packet\n");
@@ -312,8 +301,7 @@ TEST(TCP_DUPKT_FILTER_DISABLE, SYN_DUP)
     EXPECT_TRUE(session_has_dup_traffic(sess) == 0);
     stat = session_manager_get_stat(mgr);
     EXPECT_TRUE(stat);
-    EXPECT_TRUE(stat->dup_pkt.nr_pkts == 0);
-    EXPECT_TRUE(stat->dup_pkt.nr_bytes == 0);
+    EXPECT_TRUE(stat->nr_tcp_pkts_bypass_hit_dup == 0);
 
     session_manager_free(mgr);
 }
@@ -346,8 +334,7 @@ TEST(TCP_DUPKT_FILTER_DISABLE, SYNACK_DUP)
     EXPECT_TRUE(session_has_dup_traffic(sess) == 0);
     stat = session_manager_get_stat(mgr);
     EXPECT_TRUE(stat);
-    EXPECT_TRUE(stat->dup_pkt.nr_pkts == 0);
-    EXPECT_TRUE(stat->dup_pkt.nr_bytes == 0);
+    EXPECT_TRUE(stat->nr_tcp_pkts_bypass_hit_dup == 0);
 
     // S2C SYNACK dup Packet
     printf("\n=> Packet Parse: TCP S2C SYNACK dup packet\n");
@@ -362,8 +349,7 @@ TEST(TCP_DUPKT_FILTER_DISABLE, SYNACK_DUP)
     EXPECT_TRUE(session_has_dup_traffic(sess) == 0);
     stat = session_manager_get_stat(mgr);
     EXPECT_TRUE(stat);
-    EXPECT_TRUE(stat->dup_pkt.nr_pkts == 0);
-    EXPECT_TRUE(stat->dup_pkt.nr_bytes == 0);
+    EXPECT_TRUE(stat->nr_tcp_pkts_bypass_hit_dup == 0);
 
     session_manager_free(mgr);
 }

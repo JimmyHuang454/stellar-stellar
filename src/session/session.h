@@ -14,6 +14,7 @@ extern "C"
 #include "timeout.h"
 #include "uthash.h"
 #include "tcp_reassembly.h"
+#include "session_manager.h"
 
 #define EX_DATA_MAX_COUNT 16
 
@@ -80,16 +81,16 @@ struct tcp_half
     struct tcp_reassembly *assembler;
     struct tcp_segment order;
 
-    uint64_t nr_seg_received;
-    uint64_t nr_seg_expired;
-    uint64_t nr_seg_overlap; //(retransmission)
-    uint64_t nr_seg_no_space;
+    uint64_t nr_tcp_seg_received;
+    uint64_t nr_tcp_seg_expired;
+    uint64_t nr_tcp_seg_overlap; //(retransmission)
+    uint64_t nr_tcp_seg_no_space;
 
-    uint64_t nr_seg_inorder;
-    uint64_t nr_seg_reorded;
+    uint64_t nr_tcp_seg_inorder;
+    uint64_t nr_tcp_seg_reorded;
 
-    uint64_t nr_seg_buffered;
-    uint64_t nr_seg_released;
+    uint64_t nr_tcp_seg_buffered;
+    uint64_t nr_tcp_seg_released;
 
     uint32_t seq;
     uint32_t ack;
@@ -130,6 +131,7 @@ struct session
     void *user_data;
 
     struct tcp_pcb tcp_pcb;
+    struct session_manager_stat *mgr_stat;
 };
 
 /******************************************************************************
