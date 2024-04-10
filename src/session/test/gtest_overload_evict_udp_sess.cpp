@@ -1,6 +1,6 @@
 #include <gtest/gtest.h>
 
-#include "session.h"
+#include "session_private.h"
 #include "session_manager.h"
 
 #include "stellar.h"
@@ -49,7 +49,7 @@ struct session_manager_options opts = {
 
 static void packet_set_ip_src_addr(struct packet *pkt, uint32_t addr)
 {
-    const struct pkt_layer *ipv4_layer = packet_get_innermost_layer(pkt, LAYER_TYPE_IPV4);
+    const struct packet_layer *ipv4_layer = packet_get_innermost_layer(pkt, LAYER_TYPE_IPV4);
     EXPECT_TRUE(ipv4_layer);
     struct ip *hdr = (struct ip *)ipv4_layer->hdr_ptr;
     ipv4_hdr_set_src_addr(hdr, addr);

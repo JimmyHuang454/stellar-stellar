@@ -299,6 +299,14 @@ static int parse_session_manager_section(toml_table_t *root, struct session_mana
     }
     opts->udp_data_timeout = atoll(ptr);
 
+    ptr = toml_raw_in(table, "udp_discard_timeout");
+    if (ptr == NULL)
+    {
+        CONFIG_LOG_ERROR("config file missing session_manager->udp_discard_timeout");
+        return -1;
+    }
+    opts->udp_discard_timeout = atoll(ptr);
+
     // duplicate packet filter
     ptr = toml_raw_in(table, "duplicated_packet_filter_enable");
     if (ptr == NULL)
@@ -466,64 +474,65 @@ void print_config_options(struct config *config)
     struct session_manager_options *session_manager_opts = &config->session_manager_opts;
 
     // device config
-    CONFIG_LOG_DEBUG("device->device_base                             : %d", device_opts->device_base);
-    CONFIG_LOG_DEBUG("device->device_offset                           : %d", device_opts->device_offset);
+    CONFIG_LOG_DEBUG("device->device_base                                  : %d", device_opts->device_base);
+    CONFIG_LOG_DEBUG("device->device_offset                                : %d", device_opts->device_offset);
 
     // packet io config
-    CONFIG_LOG_DEBUG("packet_io->mode                                 : %s", packet_io_opts->mode == PACKET_IO_DUMPFILE ? "dumpfile" : "marsio");
+    CONFIG_LOG_DEBUG("packet_io->mode                                      : %s", packet_io_opts->mode == PACKET_IO_DUMPFILE ? "dumpfile" : "marsio");
     if (packet_io_opts->mode == PACKET_IO_DUMPFILE)
     {
-        CONFIG_LOG_DEBUG("packet_io->dumpfile_dir                         : %s", packet_io_opts->dumpfile_dir);
+        CONFIG_LOG_DEBUG("packet_io->dumpfile_dir                              : %s", packet_io_opts->dumpfile_dir);
     }
     else
     {
-        CONFIG_LOG_DEBUG("packet_io->app_symbol                           : %s", packet_io_opts->app_symbol);
-        CONFIG_LOG_DEBUG("packet_io->dev_symbol                           : %s", packet_io_opts->dev_symbol);
+        CONFIG_LOG_DEBUG("packet_io->app_symbol                                : %s", packet_io_opts->app_symbol);
+        CONFIG_LOG_DEBUG("packet_io->dev_symbol                                : %s", packet_io_opts->dev_symbol);
     }
-    CONFIG_LOG_DEBUG("packet_io->nr_threads                           : %d", packet_io_opts->nr_threads);
+    CONFIG_LOG_DEBUG("packet_io->nr_threads                                : %d", packet_io_opts->nr_threads);
     for (uint8_t i = 0; i < packet_io_opts->nr_threads; i++)
     {
-        CONFIG_LOG_DEBUG("packet_io->cpu_mask[%03d]                        : %d", i, packet_io_opts->cpu_mask[i]);
+        CONFIG_LOG_DEBUG("packet_io->cpu_mask[%03d]                            : %d", i, packet_io_opts->cpu_mask[i]);
     }
 
     // ip reassemble config
-    CONFIG_LOG_DEBUG("ip_reassembly->enable                           : %d", ip_reassembly_opts->enable);
-    CONFIG_LOG_DEBUG("ip_reassembly->timeout                          : %d", ip_reassembly_opts->timeout);
-    CONFIG_LOG_DEBUG("ip_reassembly->bucket_entries                   : %d", ip_reassembly_opts->bucket_entries);
-    CONFIG_LOG_DEBUG("ip_reassembly->bucket_num                       : %d", ip_reassembly_opts->bucket_num);
+    CONFIG_LOG_DEBUG("ip_reassembly->enable                                : %d", ip_reassembly_opts->enable);
+    CONFIG_LOG_DEBUG("ip_reassembly->timeout                               : %d", ip_reassembly_opts->timeout);
+    CONFIG_LOG_DEBUG("ip_reassembly->bucket_entries                        : %d", ip_reassembly_opts->bucket_entries);
+    CONFIG_LOG_DEBUG("ip_reassembly->bucket_num                            : %d", ip_reassembly_opts->bucket_num);
 
     // session manager config -> max session number
-    CONFIG_LOG_DEBUG("session_manager->max_tcp_session_num            : %ld", session_manager_opts->max_tcp_session_num);
-    CONFIG_LOG_DEBUG("session_manager->max_udp_session_num            : %ld", session_manager_opts->max_udp_session_num);
+    CONFIG_LOG_DEBUG("session_manager->max_tcp_session_num                 : %ld", session_manager_opts->max_tcp_session_num);
+    CONFIG_LOG_DEBUG("session_manager->max_udp_session_num                 : %ld", session_manager_opts->max_udp_session_num);
 
     // session manager config -> session overload evict
-    CONFIG_LOG_DEBUG("session_manager->tcp_overload_evict_old_sess    : %d", session_manager_opts->tcp_overload_evict_old_sess);
-    CONFIG_LOG_DEBUG("session_manager->udp_overload_evict_old_sess    : %d", session_manager_opts->udp_overload_evict_old_sess);
+    CONFIG_LOG_DEBUG("session_manager->tcp_overload_evict_old_sess         : %d", session_manager_opts->tcp_overload_evict_old_sess);
+    CONFIG_LOG_DEBUG("session_manager->udp_overload_evict_old_sess         : %d", session_manager_opts->udp_overload_evict_old_sess);
 
     // session manager config -> session timeout
-    CONFIG_LOG_DEBUG("session_manager->tcp_init_timeout               : %ld", session_manager_opts->tcp_init_timeout);
-    CONFIG_LOG_DEBUG("session_manager->tcp_handshake_timeout          : %ld", session_manager_opts->tcp_handshake_timeout);
-    CONFIG_LOG_DEBUG("session_manager->tcp_data_timeout               : %ld", session_manager_opts->tcp_data_timeout);
-    CONFIG_LOG_DEBUG("session_manager->tcp_half_closed_timeout        : %ld", session_manager_opts->tcp_half_closed_timeout);
-    CONFIG_LOG_DEBUG("session_manager->tcp_time_wait_timeout          : %ld", session_manager_opts->tcp_time_wait_timeout);
-    CONFIG_LOG_DEBUG("session_manager->tcp_discard_timeout            : %ld", session_manager_opts->tcp_discard_timeout);
-    CONFIG_LOG_DEBUG("session_manager->tcp_unverified_rst_timeout     : %ld", session_manager_opts->tcp_unverified_rst_timeout);
-    CONFIG_LOG_DEBUG("session_manager->udp_data_timeout               : %ld", session_manager_opts->udp_data_timeout);
+    CONFIG_LOG_DEBUG("session_manager->tcp_init_timeout                    : %ld", session_manager_opts->tcp_init_timeout);
+    CONFIG_LOG_DEBUG("session_manager->tcp_handshake_timeout               : %ld", session_manager_opts->tcp_handshake_timeout);
+    CONFIG_LOG_DEBUG("session_manager->tcp_data_timeout                    : %ld", session_manager_opts->tcp_data_timeout);
+    CONFIG_LOG_DEBUG("session_manager->tcp_half_closed_timeout             : %ld", session_manager_opts->tcp_half_closed_timeout);
+    CONFIG_LOG_DEBUG("session_manager->tcp_time_wait_timeout               : %ld", session_manager_opts->tcp_time_wait_timeout);
+    CONFIG_LOG_DEBUG("session_manager->tcp_discard_timeout                 : %ld", session_manager_opts->tcp_discard_timeout);
+    CONFIG_LOG_DEBUG("session_manager->tcp_unverified_rst_timeout          : %ld", session_manager_opts->tcp_unverified_rst_timeout);
+    CONFIG_LOG_DEBUG("session_manager->udp_data_timeout                    : %ld", session_manager_opts->udp_data_timeout);
+    CONFIG_LOG_DEBUG("session_manager->udp_discard_timeout                 : %ld", session_manager_opts->udp_discard_timeout);
 
     // session manager config -> duplicated packet filter
-    CONFIG_LOG_DEBUG("session_manager->duplicated_packet_filter_enable        : %d", session_manager_opts->duplicated_packet_filter_enable);
-    CONFIG_LOG_DEBUG("session_manager->duplicated_packet_filter_capacity      : %d", session_manager_opts->duplicated_packet_filter_capacity);
-    CONFIG_LOG_DEBUG("session_manager->duplicated_packet_filter_timeout       : %d", session_manager_opts->duplicated_packet_filter_timeout);
-    CONFIG_LOG_DEBUG("session_manager->duplicated_packet_filter_error_rate    : %f", session_manager_opts->duplicated_packet_filter_error_rate);
+    CONFIG_LOG_DEBUG("session_manager->duplicated_packet_filter_enable     : %d", session_manager_opts->duplicated_packet_filter_enable);
+    CONFIG_LOG_DEBUG("session_manager->duplicated_packet_filter_capacity   : %d", session_manager_opts->duplicated_packet_filter_capacity);
+    CONFIG_LOG_DEBUG("session_manager->duplicated_packet_filter_timeout    : %d", session_manager_opts->duplicated_packet_filter_timeout);
+    CONFIG_LOG_DEBUG("session_manager->duplicated_packet_filter_error_rate : %f", session_manager_opts->duplicated_packet_filter_error_rate);
 
     // session manager config -> evicted session filter
-    CONFIG_LOG_DEBUG("session_manager->evicted_session_filter_enable          : %d", session_manager_opts->evicted_session_filter_enable);
-    CONFIG_LOG_DEBUG("session_manager->evicted_session_filter_capacity        : %d", session_manager_opts->evicted_session_filter_capacity);
-    CONFIG_LOG_DEBUG("session_manager->evicted_session_filter_timeout         : %d", session_manager_opts->evicted_session_filter_timeout);
-    CONFIG_LOG_DEBUG("session_manager->evicted_session_filter_error_rate      : %f", session_manager_opts->evicted_session_filter_error_rate);
+    CONFIG_LOG_DEBUG("session_manager->evicted_session_filter_enable       : %d", session_manager_opts->evicted_session_filter_enable);
+    CONFIG_LOG_DEBUG("session_manager->evicted_session_filter_capacity     : %d", session_manager_opts->evicted_session_filter_capacity);
+    CONFIG_LOG_DEBUG("session_manager->evicted_session_filter_timeout      : %d", session_manager_opts->evicted_session_filter_timeout);
+    CONFIG_LOG_DEBUG("session_manager->evicted_session_filter_error_rate   : %f", session_manager_opts->evicted_session_filter_error_rate);
 
     // session manager config -> TCP reassembly
-    CONFIG_LOG_DEBUG("session_manager->tcp_reassembly_enable                  : %d", session_manager_opts->tcp_reassembly_enable);
-    CONFIG_LOG_DEBUG("session_manager->tcp_reassembly_max_timeout             : %d", session_manager_opts->tcp_reassembly_max_timeout);
-    CONFIG_LOG_DEBUG("session_manager->tcp_reassembly_max_segments            : %d", session_manager_opts->tcp_reassembly_max_segments);
+    CONFIG_LOG_DEBUG("session_manager->tcp_reassembly_enable               : %d", session_manager_opts->tcp_reassembly_enable);
+    CONFIG_LOG_DEBUG("session_manager->tcp_reassembly_max_timeout          : %d", session_manager_opts->tcp_reassembly_max_timeout);
+    CONFIG_LOG_DEBUG("session_manager->tcp_reassembly_max_segments         : %d", session_manager_opts->tcp_reassembly_max_segments);
 }

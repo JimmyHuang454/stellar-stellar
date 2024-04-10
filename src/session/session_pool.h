@@ -6,7 +6,7 @@ extern "C"
 {
 #endif
 
-#include "session.h"
+#include "session_private.h"
 
 struct session_pool;
 struct session_pool *session_pool_new(uint64_t count);

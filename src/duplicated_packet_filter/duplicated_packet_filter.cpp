@@ -33,12 +33,12 @@ struct duplicated_packet_filter
 // reutrn -1: error
 static inline int duplicated_packet_key_get(const struct packet *packet, struct duplicated_packet_key *key)
 {
-    const struct pkt_layer *ipv4_layer = packet_get_innermost_layer(packet, LAYER_TYPE_IPV4);
+    const struct packet_layer *ipv4_layer = packet_get_innermost_layer(packet, LAYER_TYPE_IPV4);
     if (ipv4_layer == NULL)
     {
         return -1;
     }
-    const struct pkt_layer *tcp_layer = packet_get_innermost_layer(packet, LAYER_TYPE_TCP);
+    const struct packet_layer *tcp_layer = packet_get_innermost_layer(packet, LAYER_TYPE_TCP);
     if (tcp_layer == NULL)
     {
         return -1;

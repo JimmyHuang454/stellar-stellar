@@ -6,7 +6,7 @@ extern "C"
 {
 #endif
 
-#include "packet.h"
+#include "packet_private.h"
 #include "stellar.h"
 
 #define PACKET_IO_LOG_STATE(format, ...) LOG_STATE("packet_io", format, ##__VA_ARGS__)

@@ -1,6 +1,6 @@
 #include <gtest/gtest.h>
 
-#include "packet.h"
+#include "packet_private.h"
 
 /******************************************************************************
  * [Protocols in frame: eth:ethertype:ip:data]

@@ -6,7 +6,7 @@ extern "C"
 {
 #endif
 
-#include "packet.h"
+#include "packet_private.h"
 
 struct packet_io_marsio_options
 {

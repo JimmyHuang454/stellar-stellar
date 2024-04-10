@@ -6,7 +6,7 @@ extern "C"
 {
 #endif
 
-#include "session.h"
+#include "session_private.h"
 #include "log.h"
 
 #define SESSION_LOG_ERROR(format, ...) LOG_ERROR("session", format, ##__VA_ARGS__)
@@ -31,7 +31,8 @@ struct session_manager_options
     uint64_t tcp_discard_timeout;        // range: [1, 15999999000] (ms)
     uint64_t tcp_unverified_rst_timeout; // range: [1, 600000] (ms)
     // UDP timeout
-    uint64_t udp_data_timeout; // range: [1, 15999999000] (ms)
+    uint64_t udp_data_timeout;    // range: [1, 15999999000] (ms)
+    uint64_t udp_discard_timeout; // range: [1, 15999999000] (ms)
 
     // duplicate packet filter
     uint8_t duplicated_packet_filter_enable;

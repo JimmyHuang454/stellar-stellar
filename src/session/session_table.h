@@ -6,7 +6,7 @@ extern "C"
 {
 #endif
 
-#include "session.h"
+#include "session_private.h"
 
 struct session_table;
 struct session_table *session_table_new();

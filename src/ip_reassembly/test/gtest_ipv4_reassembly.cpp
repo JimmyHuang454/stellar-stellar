@@ -196,7 +196,7 @@ TEST(IPV4_REASSEMBLE, PADDING_ORDER)
 {
     struct packet pkt;
     struct packet *new_pkt;
-    const struct pkt_layer *layer;
+    const struct packet_layer *layer;
     struct ip_reassembly *assy;
     struct ip_reassembly_options opts = {
         .enable = true,
@@ -289,7 +289,7 @@ TEST(IPV4_REASSEMBLE, PADDING_UNORDER)
 {
     struct packet pkt;
     struct packet *new_pkt;
-    const struct pkt_layer *layer;
+    const struct packet_layer *layer;
     struct ip_reassembly *assy;
     struct ip_reassembly_options opts = {
         .enable = true,
@@ -433,7 +433,7 @@ TEST(IPV4_REASSEMBLE, DUP_FIRST_FRAG)
 {
     struct packet pkt;
     struct packet *new_pkt;
-    const struct pkt_layer *layer;
+    const struct packet_layer *layer;
     struct ip_reassembly *assy;
     struct ip_reassembly_options opts = {
         .enable = true,
@@ -537,7 +537,7 @@ TEST(IPV4_REASSEMBLE, DUP_LAST_FRAG)
 {
     struct packet pkt;
     struct packet *new_pkt;
-    const struct pkt_layer *layer;
+    const struct packet_layer *layer;
     struct ip_reassembly *assy;
     struct ip_reassembly_options opts = {
         .enable = true,

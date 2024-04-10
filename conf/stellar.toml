@@ -35,7 +35,8 @@ tcp_time_wait_timeout = 15000      # range: [1, 600000] (ms)
 tcp_discard_timeout = 90000        # range: [1, 15999999000] (ms)
 tcp_unverified_rst_timeout = 10000 # range: [1, 600000] (ms)
 # UDP timeout
-udp_data_timeout = 10000 # range: [1, 15999999000] (ms)
+udp_data_timeout = 10000    # range: [1, 15999999000] (ms)
+udp_discard_timeout = 90000 # range: [1, 15999999000] (ms)
 
 # duplicate packet filter
 duplicated_packet_filter_enable = 1

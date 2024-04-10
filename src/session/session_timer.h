@@ -6,7 +6,7 @@ extern "C"
 {
 #endif
 
-#include "session.h"
+#include "session_private.h"
 
 struct session_timer;
 struct session_timer *session_timer_new(uint64_t now);

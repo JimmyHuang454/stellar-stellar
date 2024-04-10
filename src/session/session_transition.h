@@ -7,7 +7,7 @@ extern "C"
 #endif
 
 #include "log.h"
-#include "session.h"
+#include "session_private.h"
 
 #define SESSION_TRANSITION_LOG_INFO(format, ...) LOG_INFO("session transition", format, ##__VA_ARGS__)
 

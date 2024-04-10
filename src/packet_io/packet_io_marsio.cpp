@@ -6,7 +6,7 @@
 
 #include "stellar.h"
 #include "marsio.h"
-#include "packet.h"
+#include "packet_private.h"
 #include "packet_io.h"
 #include "packet_io_marsio.h"
 
@@ -211,7 +211,6 @@ int packet_io_marsio_ingress(struct packet_io_marsio *handle, uint16_t thread_id
     return nr_parsed;
 }
 
-// pkts from packet_io_marsio_ingress
 void packet_io_marsio_egress(struct packet_io_marsio *handle, uint16_t thread_id, struct packet *pkts, int nr_pkts)
 {
     struct packet *pkt;
@@ -231,10 +230,10 @@ void packet_io_marsio_egress(struct packet_io_marsio *handle, uint16_t thread_id
         meta = &pkt->meta;
         marsio_buff_set_sid_list(tx_buff, meta->sid.list, meta->sid.used);
         marsio_send_burst(handle->mr_path, thread_id, &tx_buff, 1);
+        packet_free(pkt);
     }
 }
 
-// pkts from packet_io_marsio_ingress
 void packet_io_marsio_drop(struct packet_io_marsio *handle, uint16_t thread_id, struct packet *pkts, int nr_pkts)
 {
     struct packet *pkt;
@@ -250,14 +249,10 @@ void packet_io_marsio_drop(struct packet_io_marsio *handle, uint16_t thread_id, 
         {
             marsio_buff_free(handle->mr_ins, &tx_buff, 1, 0, thread_id);
         }
-        else // ip reassembly
-        {
-        }
         packet_free(pkt);
     }
 }
 
-// pkts from packet_new
 void packet_io_marsio_inject(struct packet_io_marsio *handle, uint16_t thread_id, struct packet *pkts, int nr_pkts)
 {
     struct packet *pkt;

@@ -9,7 +9,7 @@ extern "C"
 // Duplicated Packet Filter for IPv4-Based TCP Packet
 
 #include "log.h"
-#include "packet.h"
+#include "packet_private.h"
 
 #define DUPLICATED_PACKET_FILTER_LOG_ERROR(format, ...) LOG_ERROR("duplicated packet filter", format, ##__VA_ARGS__)
 
