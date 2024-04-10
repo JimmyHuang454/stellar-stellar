@@ -60,7 +60,7 @@ struct metadata
         uint16_t len;
     } route;
 
-    void *user_data;
+    void *io_ctx;
     uint64_t domain;
     uint64_t session_id;
     enum packet_direction direction;
@@ -108,8 +108,8 @@ int packet_set_route_ctx(struct packet *pkt, const char *route, int len);
 // return len of route ctx
 int packet_get_route_ctx(const struct packet *pkt, char *buff, int size);
 
-void packet_set_user_data(struct packet *pkt, void *user_data);
-void *packet_get_user_data(const struct packet *pkt);
+void packet_set_io_ctx(struct packet *pkt, void *ctx);
+void *packet_get_io_ctx(const struct packet *pkt);
 
 void packet_set_domain(struct packet *pkt, uint64_t domain);
 uint64_t packet_get_domain(const struct packet *pkt);
