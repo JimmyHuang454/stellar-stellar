@@ -6,7 +6,7 @@ extern "C"
 {
 #endif
 
-// Duplicated Packet Filter for IPv4-Based TCP Packet
+// Duplicated Packet Filter for IPv4 Packet
 
 #include "log.h"
 #include "packet_private.h"

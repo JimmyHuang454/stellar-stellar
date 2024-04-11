@@ -2,12 +2,13 @@
 
 #include "dablooms.h"
 #include "tcp_utils.h"
+#include "udp_utils.h"
 #include "ipv4_utils.h"
 #include "duplicated_packet_filter.h"
 
 struct duplicated_packet_key
 {
-    // TCP
+    // TCP or UDP
     uint32_t seq;
     uint32_t ack;
     uint16_t src_port; /* host order */
@@ -38,8 +39,8 @@ static inline int duplicated_packet_key_get(const struct packet *packet, struct 
     {
         return -1;
     }
-    const struct packet_layer *tcp_layer = packet_get_innermost_layer(packet, LAYER_TYPE_TCP);
-    if (tcp_layer == NULL)
+    const struct packet_layer *l4_layer = packet_get_innermost_layer(packet, LAYER_TYPE_L4);
+    if (l4_layer == NULL)
     {
         return -1;
     }
@@ -51,12 +52,22 @@ static inline int duplicated_packet_key_get(const struct packet *packet, struct 
     key->src_addr = ipv4_hdr_get_src_addr(iphdr);
     key->dst_addr = ipv4_hdr_get_dst_addr(iphdr);
 
-    const struct tcphdr *tcphdr = (const struct tcphdr *)tcp_layer->hdr_ptr;
-    key->seq = tcp_hdr_get_seq(tcphdr);
-    key->ack = tcp_hdr_get_ack(tcphdr);
-    key->src_port = tcp_hdr_get_src_port(tcphdr);
-    key->dst_port = tcp_hdr_get_dst_port(tcphdr);
-    key->l4_checksum = tcp_hdr_get_checksum(tcphdr);
+    if (l4_layer->type == LAYER_TYPE_TCP)
+    {
+        const struct tcphdr *tcphdr = (const struct tcphdr *)l4_layer->hdr_ptr;
+        key->seq = tcp_hdr_get_seq(tcphdr);
+        key->ack = tcp_hdr_get_ack(tcphdr);
+        key->src_port = tcp_hdr_get_src_port(tcphdr);
+        key->dst_port = tcp_hdr_get_dst_port(tcphdr);
+        key->l4_checksum = tcp_hdr_get_checksum(tcphdr);
+    }
+    else
+    {
+        const struct udphdr *udphdr = (const struct udphdr *)l4_layer->hdr_ptr;
+        key->src_port = udp_hdr_get_src_port(udphdr);
+        key->dst_port = udp_hdr_get_dst_port(udphdr);
+        key->l4_checksum = udp_hdr_get_checksum(udphdr);
+    }
 
     return 0;
 }
