@@ -15,22 +15,20 @@ extern "C"
 
 struct device_options
 {
-    uint8_t device_base;
-    uint8_t device_offset;
+    uint8_t base;
+    uint8_t offset;
 };
 
-struct config
+struct stellar_config
 {
-    struct device_options device_opts;
-    struct packet_io_options packet_io_opts;
-    struct ip_reassembly_options ip_reassembly_opts;
-    struct session_manager_options session_manager_opts;
+    struct device_options dev_opts;
+    struct packet_io_options io_opts;
+    struct ip_reassembly_options ip_opts;
+    struct session_manager_options sess_mgr_opts;
 };
 
-// return  0: success
-// retuun -1: failed
-int parse_config_file(const char *file, struct config *config);
-void print_config_options(struct config *config);
+int stellar_config_load(const char *file, struct stellar_config *config);
+void stellar_config_print(struct stellar_config *config);
 
 #ifdef __cpluscplus
 }

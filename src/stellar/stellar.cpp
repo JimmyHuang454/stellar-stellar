@@ -17,6 +17,7 @@
 #include "id_generator.h"
 #include "ip_reassembly.h"
 #include "session_manager.h"
+#include "plugin_manager.h"
 
 #define STELLAR_LOG_STATE(format, ...) LOG_STATE("stellar", format, ##__VA_ARGS__)
 #define STELLAR_LOG_ERROR(format, ...) LOG_ERROR("stellar", format, ##__VA_ARGS__)
@@ -25,86 +26,30 @@
 #define ATOMIC_SET(x, y) __atomic_store_n(x, y, __ATOMIC_RELAXED)
 #define ATOMIC_READ(x) __atomic_load_n(x, __ATOMIC_RELAXED)
 
-struct thread_context
+struct thread_ctx
 {
     pthread_t tid;
-    uint16_t index;
-    uint64_t need_exit;
+    uint16_t idx;
     uint64_t is_runing;
-    struct session_manager *sess_mgr;
     struct ip_reassembly *ip_mgr;
+    struct session_manager *sess_mgr;
 };
 
-struct stellar_context
+struct stellar_runtime
 {
     uint64_t need_exit;
-    struct config config;
-
     struct packet_io *packet_io;
-    struct thread_context threads_ctx[MAX_THREAD_NUM];
+    struct plugin_manager *plug_mgr;
+    struct thread_ctx threads[MAX_THREAD_NUM];
 };
+struct stellar_runtime __runtime;
+struct stellar_runtime *runtime = &__runtime;
 
-struct stellar_context stellar_context;
-struct stellar_context *stellar_ctx = &stellar_context;
-
-// config
-struct device_options *device_opts = &stellar_context.config.device_opts;
-struct packet_io_options *packet_io_opts = &stellar_context.config.packet_io_opts;
-struct ip_reassembly_options *ip_reassembly_opts = &stellar_context.config.ip_reassembly_opts;
-struct session_manager_options *session_manager_opts = &stellar_context.config.session_manager_opts;
+struct stellar_config __config;
+struct stellar_config *config = &__config;
 
 static const char *log_config_file = "./conf/log.toml";
 static const char *stellar_config_file = "./conf/stellar.toml";
-
-static void hex_dump(const char *payload, uint32_t len)
-{
-    printf("Payload Length: %d\n", len);
-    for (uint32_t i = 0; i < len; i++)
-    {
-        if (i > 0 && i % 16 == 0)
-        {
-            printf("\n");
-        }
-        printf("%02x ", (uint8_t)payload[i]);
-    }
-    printf("\n");
-}
-
-void *plugin_manager_new_ctx()
-{
-    return NULL;
-}
-
-void plugin_manager_free_ctx(void *ctx)
-{
-    return;
-}
-
-void plugin_manager_dispatch(void *plugin_mgr, struct session *sess, const struct packet *pkt)
-{
-    if (sess == NULL)
-    {
-        return;
-    }
-
-    printf("=> plugin dispatch session: %p\n", sess);
-    session_dump(sess);
-
-    if (session_get_type(sess) == SESSION_TYPE_TCP)
-    {
-        do
-        {
-            struct tcp_segment *seg = session_get_tcp_segment(sess);
-            if (seg == NULL)
-            {
-                break;
-            }
-            hex_dump((const char *)seg->data, seg->len);
-            session_free_tcp_segment(sess, seg);
-        } while (1);
-    }
-    printf("<= plugin dispatch session\n");
-}
 
 /******************************************************************************
  * util
@@ -115,19 +60,19 @@ static void signal_handler(int signo)
     if (signo == SIGINT)
     {
         STELLAR_LOG_STATE("SIGINT received, exit !!!");
-        ATOMIC_SET(&stellar_ctx->need_exit, 1);
+        ATOMIC_SET(&runtime->need_exit, 1);
     }
 
     if (signo == SIGQUIT)
     {
         STELLAR_LOG_STATE("SIGQUIT received, exit !!!");
-        ATOMIC_SET(&stellar_ctx->need_exit, 1);
+        ATOMIC_SET(&runtime->need_exit, 1);
     }
 
     if (signo == SIGTERM)
     {
         STELLAR_LOG_STATE("SIGTERM received, exit !!!");
-        ATOMIC_SET(&stellar_ctx->need_exit, 1);
+        ATOMIC_SET(&runtime->need_exit, 1);
     }
 
     if (signo == SIGHUP)
@@ -184,23 +129,23 @@ static inline void thread_set_name(const char *thd_symbol, uint16_t thd_idx)
     prctl(PR_SET_NAME, (unsigned long long)thd_name, NULL, NULL, NULL);
 }
 
-static void *main_loop(void *arg)
+static void *work_thread(void *arg)
 {
+    void *plugin_ctx;
+    struct packet *pkt;
+    struct packet packets[RX_BURST_MAX];
     struct session *sess;
     struct session *evicted_sess;
     struct session *expired_sess;
-    struct packet *pkt;
-    struct packet packets[RX_BURST_MAX];
-    struct thread_context *threads_ctx = (struct thread_context *)arg;
-    struct packet_io *packet_io = stellar_ctx->packet_io;
-    struct session_manager *sess_mgr = threads_ctx->sess_mgr;
-    struct ip_reassembly *ip_reass = threads_ctx->ip_mgr;
-    void *plug_mgr = NULL;
-    void *plug_mgr_ctx = NULL;
+    struct thread_ctx *thr_ctx = (struct thread_ctx *)arg;
+    struct ip_reassembly *ip_reass = thr_ctx->ip_mgr;
+    struct session_manager *sess_mgr = thr_ctx->sess_mgr;
+    struct packet_io *packet_io = runtime->packet_io;
+    struct plugin_manager *plug_mgr = runtime->plug_mgr;
 
     int nr_recv;
     uint64_t now = 0;
-    uint16_t thr_idx = threads_ctx->index;
+    uint16_t thr_idx = thr_ctx->idx;
 
     if (packet_io_init(packet_io, thr_idx) != 0)
     {
@@ -208,11 +153,11 @@ static void *main_loop(void *arg)
         return NULL;
     }
 
-    ATOMIC_SET(&threads_ctx->is_runing, 1);
+    ATOMIC_SET(&thr_ctx->is_runing, 1);
     thread_set_name("stellar", thr_idx);
     STELLAR_LOG_STATE("worker thread %d runing", thr_idx);
 
-    while (ATOMIC_READ(&threads_ctx->need_exit) == 0)
+    while (ATOMIC_READ(&runtime->need_exit) == 0)
     {
         now = timestamp_get_msec(); // TODO
         nr_recv = packet_io_ingress(packet_io, thr_idx, packets, RX_BURST_MAX);
@@ -225,7 +170,7 @@ static void *main_loop(void *arg)
         {
             pkt = &packets[i];
 
-            // call plugin_manager_dispatch_raw_pkt();
+            plugin_manager_dispatch_packet(plug_mgr, pkt);
             if (packet_is_fragment(pkt))
             {
                 struct packet *defraged_pkt = ip_reassembly_packet(ip_reass, pkt, now);
@@ -235,8 +180,8 @@ static void *main_loop(void *arg)
                 }
                 else
                 {
-                    // call plugin_manager_dispatch_defrag_pkt();
                     pkt = defraged_pkt;
+                    plugin_manager_dispatch_packet(plug_mgr, pkt);
                 }
             }
 
@@ -248,8 +193,8 @@ static void *main_loop(void *arg)
                 {
                     goto fast_path;
                 }
-                plug_mgr_ctx = plugin_manager_new_ctx();
-                session_set_user_data(sess, plug_mgr_ctx);
+                plugin_ctx = plugin_manager_new_ctx(sess);
+                session_set_user_data(sess, plugin_ctx);
             }
             else
             {
@@ -258,7 +203,7 @@ static void *main_loop(void *arg)
                     goto fast_path;
                 }
             }
-            plugin_manager_dispatch(plug_mgr, sess, pkt);
+            plugin_manager_dispatch_session(plug_mgr, sess, pkt);
 
         fast_path:
             execute_packet_action(packet_io, sess, pkt, thr_idx);
@@ -271,16 +216,16 @@ static void *main_loop(void *arg)
             evicted_sess = session_manager_get_evicted_session(sess_mgr);
             if (evicted_sess)
             {
-                plug_mgr_ctx = session_get_user_data(evicted_sess);
-                plugin_manager_free_ctx(plug_mgr_ctx);
+                plugin_ctx = session_get_user_data(evicted_sess);
+                plugin_manager_free_ctx(plugin_ctx);
                 session_manager_free_session(sess_mgr, evicted_sess);
             }
         }
 
         while ((expired_sess = session_manager_get_expired_session(sess_mgr, now)))
         {
-            plug_mgr_ctx = session_get_user_data(expired_sess);
-            plugin_manager_free_ctx(plug_mgr_ctx);
+            plugin_ctx = session_get_user_data(expired_sess);
+            plugin_manager_free_ctx(plugin_ctx);
             session_manager_free_session(sess_mgr, expired_sess);
         }
         ip_reassembly_expire(ip_reass, now);
@@ -291,31 +236,28 @@ static void *main_loop(void *arg)
         // packet_io_yield();
     }
 
-    ATOMIC_SET(&threads_ctx->is_runing, 0);
+    ATOMIC_SET(&thr_ctx->is_runing, 0);
     STELLAR_LOG_STATE("worker thread %d stop", thr_idx);
 
     return NULL;
 }
 
-static int thread_context_init(struct stellar_context *ctx, uint8_t nr_threads)
+static int stellar_thread_init(struct stellar_runtime *ctx, uint8_t nr_threads)
 {
     uint64_t now = timestamp_get_msec();
     for (uint8_t i = 0; i < nr_threads; i++)
     {
-        struct thread_context *threads_ctx = &ctx->threads_ctx[i];
-        threads_ctx->index = i;
-        threads_ctx->need_exit = 0;
-        threads_ctx->is_runing = 0;
-
-        threads_ctx->sess_mgr = session_manager_new(session_manager_opts, now);
-        if (threads_ctx->sess_mgr == NULL)
+        struct thread_ctx *thr_ctx = &ctx->threads[i];
+        thr_ctx->idx = i;
+        thr_ctx->is_runing = 0;
+        thr_ctx->sess_mgr = session_manager_new(&config->sess_mgr_opts, now);
+        if (thr_ctx->sess_mgr == NULL)
         {
             STELLAR_LOG_ERROR("unable to create session manager");
             return -1;
         }
-
-        threads_ctx->ip_mgr = ip_reassembly_new(ip_reassembly_opts);
-        if (threads_ctx->ip_mgr == NULL)
+        thr_ctx->ip_mgr = ip_reassembly_new(&config->ip_opts);
+        if (thr_ctx->ip_mgr == NULL)
         {
             STELLAR_LOG_ERROR("unable to create ip reassemble manager");
             return -1;
@@ -325,26 +267,26 @@ static int thread_context_init(struct stellar_context *ctx, uint8_t nr_threads)
     return 0;
 }
 
-static void thread_context_free(struct stellar_context *ctx, uint8_t nr_threads)
+static void stellar_thread_clean(struct stellar_runtime *ctx, uint8_t nr_threads)
 {
     for (uint8_t i = 0; i < nr_threads; i++)
     {
-        struct thread_context *threads_ctx = &ctx->threads_ctx[i];
-        if (ATOMIC_READ(&threads_ctx->is_runing) == 0)
+        struct thread_ctx *thr_ctx = &ctx->threads[i];
+        if (ATOMIC_READ(&thr_ctx->is_runing) == 0)
         {
             STELLAR_LOG_STATE("wait worker thread %d free context", i);
-            session_manager_free(threads_ctx->sess_mgr);
-            ip_reassembly_free(threads_ctx->ip_mgr);
+            session_manager_free(thr_ctx->sess_mgr);
+            ip_reassembly_free(thr_ctx->ip_mgr);
         }
     }
 }
 
-static int thread_new(struct thread_context threads_ctx[], uint8_t nr_threads)
+static int stellar_thread_run(struct stellar_runtime *ctx, uint8_t nr_threads)
 {
     for (uint8_t i = 0; i < nr_threads; i++)
     {
-        struct thread_context *ctx = &threads_ctx[i];
-        if (pthread_create(&ctx->tid, NULL, main_loop, (void *)ctx) < 0)
+        struct thread_ctx *thr_ctx = &ctx->threads[i];
+        if (pthread_create(&thr_ctx->tid, NULL, work_thread, (void *)thr_ctx) < 0)
         {
             STELLAR_LOG_ERROR("unable to create worker thread, error %d: %s", errno, strerror(errno));
             return -1;
@@ -354,13 +296,12 @@ static int thread_new(struct thread_context threads_ctx[], uint8_t nr_threads)
     return 0;
 }
 
-static void thread_free(struct thread_context threads_ctx[], uint8_t nr_threads)
+static void stellar_thread_join(struct stellar_runtime *ctx, uint8_t nr_threads)
 {
     for (uint8_t i = 0; i < nr_threads; i++)
     {
-        struct thread_context *ctx = &threads_ctx[i];
-        ATOMIC_SET(&ctx->need_exit, 1);
-        while (ATOMIC_READ(&ctx->is_runing) == 1)
+        struct thread_ctx *thr_ctx = &ctx->threads[i];
+        while (ATOMIC_READ(&thr_ctx->is_runing) == 1)
         {
             STELLAR_LOG_STATE("wait worker thread %d stop", i);
             sleep(1);
@@ -374,7 +315,7 @@ static void thread_free(struct thread_context threads_ctx[], uint8_t nr_threads)
 
 int main(int argc, char **argv)
 {
-    memset(stellar_ctx, 0, sizeof(struct stellar_context));
+    memset(runtime, 0, sizeof(struct stellar_runtime));
     timestamp_update();
 
     signal(SIGINT, signal_handler);
@@ -387,57 +328,59 @@ int main(int argc, char **argv)
         STELLAR_LOG_ERROR("unable to init log");
         return -1;
     }
-
     STELLAR_LOG_STATE("Start Stellar (version: %s)\n %s", __stellar_version, logo_str);
 
-    if (parse_config_file(stellar_config_file, &stellar_ctx->config) != 0)
+    if (stellar_config_load(stellar_config_file, config) != 0)
     {
         STELLAR_LOG_ERROR("unable to load config file");
         return -1;
     }
+    stellar_config_print(config);
 
-    print_config_options(&stellar_ctx->config);
-
-    if (id_generator_init(device_opts->device_base, device_opts->device_offset) != 0)
+    if (id_generator_init(config->dev_opts.base, config->dev_opts.offset) != 0)
     {
         STELLAR_LOG_ERROR("unable to init id generator");
         return -1;
     }
 
-    // TODO load plugin
+    runtime->plug_mgr = plugin_manager_new();
+    if (runtime->plug_mgr == NULL)
+    {
+        STELLAR_LOG_ERROR("unable to create plugin manager");
+        return -1;
+    }
 
-    uint8_t nr_threads = packet_io_opts->nr_threads;
-    stellar_ctx->packet_io = packet_io_new(packet_io_opts);
-    if (stellar_ctx->packet_io == NULL)
+    uint8_t nr_threads = config->io_opts.nr_threads;
+    runtime->packet_io = packet_io_new(&config->io_opts);
+    if (runtime->packet_io == NULL)
     {
         STELLAR_LOG_ERROR("unable to create packet io");
         goto error_out;
     }
 
-    if (thread_context_init(stellar_ctx, nr_threads) != 0)
+    if (stellar_thread_init(runtime, nr_threads) != 0)
     {
         STELLAR_LOG_ERROR("unable to init thread context");
         goto error_out;
     }
 
-    if (thread_new(stellar_ctx->threads_ctx, nr_threads) != 0)
+    if (stellar_thread_run(runtime, nr_threads) != 0)
     {
         STELLAR_LOG_ERROR("unable to create worker thread");
         goto error_out;
     }
 
-    while (!ATOMIC_READ(&stellar_ctx->need_exit))
+    while (!ATOMIC_READ(&runtime->need_exit))
     {
         timestamp_update();
         sleep(1);
     }
 
 error_out:
-    thread_free(stellar_ctx->threads_ctx, nr_threads);
-    thread_context_free(stellar_ctx, nr_threads);
-    packet_io_free(stellar_ctx->packet_io);
-
-    // TODO free plugin
+    stellar_thread_join(runtime, nr_threads);
+    stellar_thread_clean(runtime, nr_threads);
+    packet_io_free(runtime->packet_io);
+    plugin_manager_free(runtime->plug_mgr);
 
     log_free();
 

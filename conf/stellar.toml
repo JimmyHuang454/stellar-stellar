@@ -1,6 +1,6 @@
 [device]
-device_base = 1   # [0, 31]
-device_offset = 2 # [0, 127]
+base = 1   # [0, 31]
+offset = 2 # [0, 127]
 
 [packet_io]
 mode = dumpfile                        # dumpfile, marsio
