@@ -44,12 +44,6 @@ void lock_free_queue_free(struct lock_free_queue *queue)
         return;
     }
 
-    // wait queue is empty
-    while (queue->head != queue->tail)
-    {
-        usleep(1000);
-    }
-
     if (queue->queue)
     {
         free(queue->queue);
@@ -59,19 +53,16 @@ void lock_free_queue_free(struct lock_free_queue *queue)
     free(queue);
 }
 
-void lock_free_queue_push(struct lock_free_queue *queue, void *data)
+int lock_free_queue_push(struct lock_free_queue *queue, void *data)
 {
-    uint64_t wait = 1000;
-retry:
     if (__sync_val_compare_and_swap(&queue->queue[queue->tail], 0, data) != 0)
     {
         LOCK_FREE_QUEUE_LOG_ERROR("lock free queue is full, retry later");
-        usleep(wait);
-        wait *= 2;
-        goto retry;
+        return -1;
     }
 
     queue->tail = (queue->tail + 1) % queue->size;
+    return 0;
 }
 
 void lock_free_queue_pop(struct lock_free_queue *queue, void **data)

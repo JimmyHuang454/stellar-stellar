@@ -118,7 +118,8 @@ void session_free_all_ex_data(struct session *sess);
  * debug
  ******************************************************************************/
 
-void session_dump(struct session *sess);
+void session_print(struct session *sess);
+int session_to_json(struct session *sess, char *buff, int size);
 
 #ifdef __cpluscplus
 }

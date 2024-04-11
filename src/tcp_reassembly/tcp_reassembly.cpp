@@ -130,7 +130,7 @@ struct tcp_segment *tcp_reassembly_pop(struct tcp_reassembly *assembler)
     }
 
     uint64_t min_id = UINT64_MAX;
-    struct tcp_segment_private *oldest;
+    struct tcp_segment_private *oldest = NULL;
     while (node)
     {
         struct tcp_segment_private *p = container_of(node, struct tcp_segment_private, node);

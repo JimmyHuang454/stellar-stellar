@@ -6,7 +6,7 @@ extern "C"
 {
 #endif
 
-#include "packet_private.h"
+#include "packet.h"
 #include "log.h"
 
 #define IP_REASSEMBLE_DEBUG(format, ...) LOG_DEBUG("ip_reassembly", format, ##__VA_ARGS__)
