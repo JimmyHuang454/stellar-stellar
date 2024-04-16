@@ -59,3 +59,6 @@ add_subdirectory(conf)
 add_subdirectory(vendor)
 add_subdirectory(deps)
 add_subdirectory(src)
+add_subdirectory(script)
+
+install(DIRECTORY DESTINATION log)

@@ -14,7 +14,7 @@ extern "C"
 #define PACKET_IO_LOG_ERROR(format, ...) LOG_ERROR("packet_io", format, ##__VA_ARGS__)
 #define PACKET_IO_LOG_DEBUG(format, ...) LOG_DEBUG("packet_io", format, ##__VA_ARGS__)
 
-struct packet_stat
+struct io_stat
 {
     // device packet
     uint64_t dev_rx_pkts;
@@ -66,7 +66,7 @@ struct packet_io_options
 struct packet_io;
 struct packet_io *packet_io_new(struct packet_io_options *opts);
 void packet_io_free(struct packet_io *packet_io);
-struct packet_stat *packet_io_stat(struct packet_io *packet_io);
+struct io_stat *packet_io_get_stat(struct packet_io *packet_io);
 
 int packet_io_init(struct packet_io *packet_io, uint16_t thr_idx);
 int packet_io_ingress(struct packet_io *packet_io, uint16_t thr_idx, struct packet *pkts, int nr_pkts);

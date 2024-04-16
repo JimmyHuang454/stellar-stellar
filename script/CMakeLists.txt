@@ -1,0 +1,1 @@
+install(FILES stellar_stat.sh DESTINATION ./ COMPONENT Program)

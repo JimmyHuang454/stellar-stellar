@@ -36,6 +36,7 @@ env | sort
 yum install -y mrzcpd-corei7
 yum install -y numactl-libs # required by mrzcpd
 yum install -y libibverbs   # required by mrzcpd
+yum install -y libfieldstat4-devel
 
 if [ $ASAN_OPTION ] && [ -f "/opt/rh/devtoolset-7/enable" ]; then
   source /opt/rh/devtoolset-7/enable

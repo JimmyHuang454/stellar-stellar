@@ -58,15 +58,15 @@ void packet_io_free(struct packet_io *packet_io)
     }
 }
 
-struct packet_stat *packet_io_stat(struct packet_io *packet_io)
+struct io_stat *packet_io_get_stat(struct packet_io *packet_io)
 {
     if (packet_io->mode == PACKET_IO_MARSIO)
     {
-        return marsio_io_stat(packet_io->marsio);
+        return marsio_io_get_stat(packet_io->marsio);
     }
     else
     {
-        return dumpfile_io_stat(packet_io->dumpfile);
+        return dumpfile_io_get_stat(packet_io->dumpfile);
     }
 }
 
