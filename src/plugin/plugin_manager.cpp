@@ -16,10 +16,10 @@ void *plugin_manager_new_ctx(struct session *sess)
 void plugin_manager_free_ctx(void *ctx)
 {
     // TODO
-    struct session *sess = (struct session *)ctx;
-    char buff[4096] = {0};
-    session_to_json(sess, buff, sizeof(buff));
-    PLUGIN_MANAGER_LOG_DEBUG("=> SESSION : %s", buff);
+    // struct session *sess = (struct session *)ctx;
+    // char buff[4096] = {0};
+    // session_to_json(sess, buff, sizeof(buff));
+    // PLUGIN_MANAGER_LOG_DEBUG("=> SESSION : %s", buff);
 }
 
 struct plugin_manager *plugin_manager_new(void)

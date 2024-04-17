@@ -1,4 +1,4 @@
 [log]
 output = file      # stderr, file
 file   = "log/stellar.log"
-level  = DEBUG       # TRACE, DEBUG, INFO, WARN, ERROR, FATAL
+level  = FATAL       # TRACE, DEBUG, INFO, WARN, ERROR, FATAL
