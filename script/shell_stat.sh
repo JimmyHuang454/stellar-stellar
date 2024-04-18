@@ -60,7 +60,7 @@ calculate() {
     local fields=($(echo "$curr_data" | jq -r '.[].fields | to_entries | .[] | .key' | grep -v timestamp_ms))
     local curr_ts=$(echo "$curr_data" | jq -r '.[].timestamp_ms')
     local prev_ts=$(echo "$prev_data" | jq -r '.[].timestamp_ms')
-    local diff_ts=$((($curr_ts - $prev_ts) / 1000))
+    local diff_ts=$(($curr_ts - $prev_ts))
     local seconds=$((curr_ts / 1000))
     local buffer=()
 
@@ -78,7 +78,7 @@ calculate() {
         if [ $diff_ts -eq 0 ]; then
             speed=0
         else
-            speed=$((diff_val / diff_ts))
+            speed=$((diff_val * 1000 / diff_ts))
         fi
         buffer+=("$(printf "%-30s" $field)$(printf "%-20s" $curr_val)$(printf "%-20s" $speed)\n")
     done
