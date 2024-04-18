@@ -27,8 +27,8 @@ struct stellar_config
     struct session_manager_options sess_mgr_opts;
 };
 
-int stellar_config_load(const char *file, struct stellar_config *config);
-void stellar_config_print(struct stellar_config *config);
+int stellar_load_config(const char *file, struct stellar_config *config);
+void stellar_print_config(struct stellar_config *config);
 
 #ifdef __cpluscplus
 }

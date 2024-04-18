@@ -78,8 +78,7 @@ TEST(UDP_OVERLOAD, EVICT_OLD_SESS)
         EXPECT_TRUE(session_manager_new_session(mgr, &pkt, 1));
     }
     printf("=> Session Manager: after add %lu new sessions\n", opts.max_udp_session_num);
-    session_manager_print_stat(mgr);
-    stat = session_manager_get_stat(mgr);
+    stat = session_manager_stat(mgr);
     EXPECT_TRUE(stat);
     EXPECT_TRUE(stat->nr_udp_sess_used == opts.max_udp_session_num);
     EXPECT_TRUE(stat->nr_udp_sess_opening == RX_BURST_MAX);
@@ -111,8 +110,7 @@ TEST(UDP_OVERLOAD, EVICT_OLD_SESS)
         EXPECT_TRUE(session_manager_new_session(mgr, &pkt, 1) == NULL); // hit evicted session, can't renew session
     }
     printf("=> Session Manager: after readd %d evicted sessions\n", RX_BURST_MAX);
-    session_manager_print_stat(mgr);
-    stat = session_manager_get_stat(mgr);
+    stat = session_manager_stat(mgr);
     EXPECT_TRUE(stat);
     EXPECT_TRUE(stat->nr_udp_sess_used == RX_BURST_MAX);
     EXPECT_TRUE(stat->nr_udp_sess_opening == RX_BURST_MAX);
@@ -128,8 +126,7 @@ TEST(UDP_OVERLOAD, EVICT_OLD_SESS)
     EXPECT_TRUE(session_manager_lookup_session(mgr, &pkt) == NULL);
     EXPECT_TRUE(session_manager_new_session(mgr, &pkt, 1 + opts.evicted_session_filter_timeout));
     printf("=> Session Manager: after evicted session timeout\n");
-    session_manager_print_stat(mgr);
-    stat = session_manager_get_stat(mgr);
+    stat = session_manager_stat(mgr);
     EXPECT_TRUE(stat);
     EXPECT_TRUE(stat->nr_udp_sess_used == RX_BURST_MAX + 1);
     EXPECT_TRUE(stat->nr_udp_sess_opening == RX_BURST_MAX);
@@ -169,8 +166,7 @@ TEST(UDP_OVERLOAD, EVICT_NEW_SESS)
         EXPECT_TRUE(session_manager_new_session(mgr, &pkt, 1));
     }
     printf("=> Session Manager: after add %lu new sessions\n", opts.max_udp_session_num);
-    session_manager_print_stat(mgr);
-    stat = session_manager_get_stat(mgr);
+    stat = session_manager_stat(mgr);
     EXPECT_TRUE(stat);
     EXPECT_TRUE(stat->nr_udp_sess_used == opts.max_udp_session_num);
     EXPECT_TRUE(stat->nr_udp_sess_opening == opts.max_udp_session_num);
@@ -192,8 +188,7 @@ TEST(UDP_OVERLOAD, EVICT_NEW_SESS)
         EXPECT_TRUE(session_manager_new_session(mgr, &pkt, 1) == NULL);
     }
     printf("=> Session Manager: after readd %d evicted session\n", RX_BURST_MAX);
-    session_manager_print_stat(mgr);
-    stat = session_manager_get_stat(mgr);
+    stat = session_manager_stat(mgr);
     EXPECT_TRUE(stat);
     EXPECT_TRUE(stat->nr_udp_sess_used == opts.max_udp_session_num);
     EXPECT_TRUE(stat->nr_udp_sess_opening == opts.max_udp_session_num);

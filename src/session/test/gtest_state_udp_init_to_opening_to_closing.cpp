@@ -94,8 +94,7 @@ TEST(UDP_INIT_TO_OPENING_TO_CLOSING, BY_C2S)
     session_print(sess);
 
     // check stat
-    session_manager_print_stat(mgr);
-    stat = session_manager_get_stat(mgr);
+    stat = session_manager_stat(mgr);
     EXPECT_TRUE(stat);
     EXPECT_TRUE(stat->nr_udp_sess_used == 1);
     EXPECT_TRUE(stat->nr_udp_sess_opening == 1);
@@ -113,8 +112,7 @@ TEST(UDP_INIT_TO_OPENING_TO_CLOSING, BY_C2S)
     session_manager_free_session(mgr, sess);
 
     // check stat
-    session_manager_print_stat(mgr);
-    stat = session_manager_get_stat(mgr);
+    stat = session_manager_stat(mgr);
     EXPECT_TRUE(stat);
     EXPECT_TRUE(stat->nr_udp_sess_used == 0);
     EXPECT_TRUE(stat->nr_udp_sess_opening == 0);
@@ -174,8 +172,7 @@ TEST(UDP_INIT_TO_OPENING_TO_CLOSING, BY_S2C)
     session_print(sess);
 
     // check stat
-    session_manager_print_stat(mgr);
-    stat = session_manager_get_stat(mgr);
+    stat = session_manager_stat(mgr);
     EXPECT_TRUE(stat);
     EXPECT_TRUE(stat->nr_udp_sess_used == 1);
     EXPECT_TRUE(stat->nr_udp_sess_opening == 1);
@@ -195,8 +192,7 @@ TEST(UDP_INIT_TO_OPENING_TO_CLOSING, BY_S2C)
     session_manager_free_session(mgr, sess);
 
     // check stat
-    session_manager_print_stat(mgr);
-    stat = session_manager_get_stat(mgr);
+    stat = session_manager_stat(mgr);
     EXPECT_TRUE(stat);
     EXPECT_TRUE(stat->nr_udp_sess_used == 0);
     EXPECT_TRUE(stat->nr_udp_sess_opening == 0);

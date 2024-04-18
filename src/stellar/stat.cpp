@@ -80,6 +80,7 @@ struct stellar_stat
     // thread stat
     uint16_t nr_thread;
     int flag[MAX_THREAD_NUM]; // IS_FREE or IS_BUSY
+    struct io_stat thr_io_stat[MAX_THREAD_NUM];
     struct ip_reassembly_stat thr_ip_stat[MAX_THREAD_NUM];
     struct session_manager_stat thr_sess_stat[MAX_THREAD_NUM];
 
@@ -196,6 +197,28 @@ void stellar_stat_output(struct stellar_stat *stat)
     {
         if (ATOMIC_READ(&(stat->flag[i])) == IS_BUSY)
         {
+            // packet io stat
+            stat->io_stat.dev_rx_pkts += stat->thr_io_stat[i].dev_rx_pkts;
+            stat->io_stat.dev_rx_bytes += stat->thr_io_stat[i].dev_rx_bytes;
+
+            stat->io_stat.dev_tx_pkts += stat->thr_io_stat[i].dev_tx_pkts;
+            stat->io_stat.dev_tx_bytes += stat->thr_io_stat[i].dev_tx_bytes;
+
+            stat->io_stat.keep_alive_pkts += stat->thr_io_stat[i].keep_alive_pkts;
+            stat->io_stat.keep_alive_bytes += stat->thr_io_stat[i].keep_alive_bytes;
+
+            stat->io_stat.raw_rx_pkts += stat->thr_io_stat[i].raw_rx_pkts;
+            stat->io_stat.raw_rx_bytes += stat->thr_io_stat[i].raw_rx_bytes;
+
+            stat->io_stat.raw_tx_pkts += stat->thr_io_stat[i].raw_tx_pkts;
+            stat->io_stat.raw_tx_bytes += stat->thr_io_stat[i].raw_tx_bytes;
+
+            stat->io_stat.ctrl_rx_pkts += stat->thr_io_stat[i].ctrl_rx_pkts;
+            stat->io_stat.ctrl_rx_bytes += stat->thr_io_stat[i].ctrl_rx_bytes;
+
+            stat->io_stat.ctrl_tx_pkts += stat->thr_io_stat[i].ctrl_tx_pkts;
+            stat->io_stat.ctrl_tx_bytes += stat->thr_io_stat[i].ctrl_tx_bytes;
+
             // ip reassembly stat
             stat->ip_stat.ip4_flow_find += stat->thr_ip_stat[i].ip4_flow_find;
             stat->ip_stat.ip4_flow_add += stat->thr_ip_stat[i].ip4_flow_add;
@@ -339,34 +362,11 @@ void stellar_stat_output(struct stellar_stat *stat)
     memset(&stat->sess_stat, 0, sizeof(struct session_manager_stat));
 }
 
-void stellar_peek_io_stat(struct stellar_stat *stat, const struct io_stat *pkt_io)
-{
-    stat->io_stat.dev_rx_pkts += pkt_io->dev_rx_pkts;
-    stat->io_stat.dev_rx_bytes += pkt_io->dev_rx_bytes;
-
-    stat->io_stat.dev_tx_pkts += pkt_io->dev_tx_pkts;
-    stat->io_stat.dev_tx_bytes += pkt_io->dev_tx_bytes;
-
-    stat->io_stat.keep_alive_pkts += pkt_io->keep_alive_pkts;
-    stat->io_stat.keep_alive_bytes += pkt_io->keep_alive_bytes;
-
-    stat->io_stat.raw_rx_pkts += pkt_io->raw_rx_pkts;
-    stat->io_stat.raw_rx_bytes += pkt_io->raw_rx_bytes;
-
-    stat->io_stat.raw_tx_pkts += pkt_io->raw_tx_pkts;
-    stat->io_stat.raw_tx_bytes += pkt_io->raw_tx_bytes;
-
-    stat->io_stat.ctrl_rx_pkts += pkt_io->ctrl_rx_pkts;
-    stat->io_stat.ctrl_rx_bytes += pkt_io->ctrl_rx_bytes;
-
-    stat->io_stat.ctrl_tx_pkts += pkt_io->ctrl_tx_pkts;
-    stat->io_stat.ctrl_tx_bytes += pkt_io->ctrl_tx_bytes;
-}
-
-void stellar_peek_thr_stat(struct stellar_stat *stat, const struct thread_stat *thr_stat, uint16_t thr_idx)
+void stellar_stat_merge(struct stellar_stat *stat, const struct thread_stat *thr_stat, uint16_t thr_idx)
 {
     if (ATOMIC_READ(&(stat->flag[thr_idx])) == IS_FREE)
     {
+        memcpy(&stat->thr_io_stat[thr_idx], thr_stat->io, sizeof(struct io_stat));
         memcpy(&stat->thr_ip_stat[thr_idx], thr_stat->ip_rea, sizeof(struct ip_reassembly_stat));
         memcpy(&stat->thr_sess_stat[thr_idx], thr_stat->sess_mgr, sizeof(struct session_manager_stat));
 

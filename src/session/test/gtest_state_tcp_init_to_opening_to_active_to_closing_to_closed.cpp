@@ -399,8 +399,7 @@ TEST(TCP_INIT_TO_OPENING_TO_ACTIVE_TO_CLOSING_TO_CLOSED, TEST)
     EXPECT_TRUE(session_get_1st_packet(sess, SESSION_DIRECTION_S2C) != NULL);
 
     // check stat
-    session_manager_print_stat(mgr);
-    stat = session_manager_get_stat(mgr);
+    stat = session_manager_stat(mgr);
     EXPECT_TRUE(stat);
     EXPECT_TRUE(stat->nr_tcp_sess_used == 1);
     EXPECT_TRUE(stat->nr_tcp_sess_opening == 0);
@@ -417,8 +416,7 @@ TEST(TCP_INIT_TO_OPENING_TO_ACTIVE_TO_CLOSING_TO_CLOSED, TEST)
     session_manager_free_session(mgr, sess);
 
     // check stat
-    session_manager_print_stat(mgr);
-    stat = session_manager_get_stat(mgr);
+    stat = session_manager_stat(mgr);
     EXPECT_TRUE(stat);
     EXPECT_TRUE(stat->nr_tcp_sess_used == 0);
     EXPECT_TRUE(stat->nr_tcp_sess_opening == 0);

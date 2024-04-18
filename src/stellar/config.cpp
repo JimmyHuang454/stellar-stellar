@@ -403,7 +403,7 @@ static int parse_session_manager_section(toml_table_t *root, struct session_mana
 
 // return  0: success
 // retuun -1: failed
-int stellar_config_load(const char *file, struct stellar_config *config)
+int stellar_load_config(const char *file, struct stellar_config *config)
 {
     int ret = -1;
     char errbuf[200];
@@ -461,7 +461,7 @@ error_out:
     return ret;
 }
 
-void stellar_config_print(struct stellar_config *config)
+void stellar_print_config(struct stellar_config *config)
 {
     if (config == NULL)
     {

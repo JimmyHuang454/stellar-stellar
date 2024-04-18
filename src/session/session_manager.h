@@ -111,8 +111,7 @@ struct session *session_manager_get_evicted_session(struct session_manager *mgr)
 // return >0: next expire interval
 uint64_t session_manager_get_expire_interval(struct session_manager *mgr);
 
-void session_manager_print_stat(struct session_manager *mgr);
-struct session_manager_stat *session_manager_get_stat(struct session_manager *mgr);
+struct session_manager_stat *session_manager_stat(struct session_manager *mgr);
 
 #ifdef __cpluscplus
 }

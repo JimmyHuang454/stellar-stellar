@@ -208,7 +208,7 @@ TEST(IPV4_REASSEMBLE, PADDING_ORDER)
     assy = ip_reassembly_new(&opts);
     EXPECT_TRUE(assy != NULL);
 
-    check_stat(ip_reassembly_get_stat(assy),
+    check_stat(ip_reassembly_stat(assy),
                0, 0, 0, 0,        // ip4: find, add, del, timeout
                0, 0, 0, 0, 0, 0,  // ip4: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
                0, 0, 0, 0,        // ip6: find, add, del, timeout
@@ -219,7 +219,7 @@ TEST(IPV4_REASSEMBLE, PADDING_ORDER)
     new_pkt = ip_reassembly_packet(assy, &pkt, 1);
     EXPECT_TRUE(new_pkt == NULL);
 
-    check_stat(ip_reassembly_get_stat(assy),
+    check_stat(ip_reassembly_stat(assy),
                1, 1, 0, 0,        // ip4: find, add, del, timeout
                0, 0, 0, 0, 0, 0,  // ip4: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
                0, 0, 0, 0,        // ip6: find, add, del, timeout
@@ -230,7 +230,7 @@ TEST(IPV4_REASSEMBLE, PADDING_ORDER)
     new_pkt = ip_reassembly_packet(assy, &pkt, 1);
     EXPECT_TRUE(new_pkt);
 
-    check_stat(ip_reassembly_get_stat(assy),
+    check_stat(ip_reassembly_stat(assy),
                2, 1, 1, 0,        // ip4: find, add, del, timeout
                0, 0, 0, 0, 0, 0,  // ip4: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
                0, 0, 0, 0,        // ip6: find, add, del, timeout
@@ -301,7 +301,7 @@ TEST(IPV4_REASSEMBLE, PADDING_UNORDER)
     assy = ip_reassembly_new(&opts);
     EXPECT_TRUE(assy != NULL);
 
-    check_stat(ip_reassembly_get_stat(assy),
+    check_stat(ip_reassembly_stat(assy),
                0, 0, 0, 0,        // ip4: find, add, del, timeout
                0, 0, 0, 0, 0, 0,  // ip4: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
                0, 0, 0, 0,        // ip6: find, add, del, timeout
@@ -312,7 +312,7 @@ TEST(IPV4_REASSEMBLE, PADDING_UNORDER)
     new_pkt = ip_reassembly_packet(assy, &pkt, 1);
     EXPECT_TRUE(new_pkt == NULL);
 
-    check_stat(ip_reassembly_get_stat(assy),
+    check_stat(ip_reassembly_stat(assy),
                1, 1, 0, 0,        // ip4: find, add, del, timeout
                0, 0, 0, 0, 0, 0,  // ip4: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
                0, 0, 0, 0,        // ip6: find, add, del, timeout
@@ -323,7 +323,7 @@ TEST(IPV4_REASSEMBLE, PADDING_UNORDER)
     new_pkt = ip_reassembly_packet(assy, &pkt, 1);
     EXPECT_TRUE(new_pkt);
 
-    check_stat(ip_reassembly_get_stat(assy),
+    check_stat(ip_reassembly_stat(assy),
                2, 1, 1, 0,        // ip4: find, add, del, timeout
                0, 0, 0, 0, 0, 0,  // ip4: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
                0, 0, 0, 0,        // ip6: find, add, del, timeout
@@ -393,7 +393,7 @@ TEST(IPV4_REASSEMBLE, EXPIRE)
     assy = ip_reassembly_new(&opts);
     EXPECT_TRUE(assy != NULL);
 
-    check_stat(ip_reassembly_get_stat(assy),
+    check_stat(ip_reassembly_stat(assy),
                0, 0, 0, 0,        // ip4: find, add, del, timeout
                0, 0, 0, 0, 0, 0,  // ip4: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
                0, 0, 0, 0,        // ip6: find, add, del, timeout
@@ -404,7 +404,7 @@ TEST(IPV4_REASSEMBLE, EXPIRE)
     new_pkt = ip_reassembly_packet(assy, &pkt, 1);
     EXPECT_TRUE(new_pkt == NULL);
 
-    check_stat(ip_reassembly_get_stat(assy),
+    check_stat(ip_reassembly_stat(assy),
                1, 1, 0, 0,        // ip4: find, add, del, timeout
                0, 0, 0, 0, 0, 0,  // ip4: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
                0, 0, 0, 0,        // ip6: find, add, del, timeout
@@ -415,7 +415,7 @@ TEST(IPV4_REASSEMBLE, EXPIRE)
     new_pkt = ip_reassembly_packet(assy, &pkt, 2);
     EXPECT_TRUE(new_pkt == NULL);
 
-    check_stat(ip_reassembly_get_stat(assy),
+    check_stat(ip_reassembly_stat(assy),
                2, 2, 1, 1,        // ip4: find, add, del, timeout
                0, 0, 0, 0, 0, 0,  // ip4: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
                0, 0, 0, 0,        // ip6: find, add, del, timeout
@@ -445,7 +445,7 @@ TEST(IPV4_REASSEMBLE, DUP_FIRST_FRAG)
     assy = ip_reassembly_new(&opts);
     EXPECT_TRUE(assy != NULL);
 
-    check_stat(ip_reassembly_get_stat(assy),
+    check_stat(ip_reassembly_stat(assy),
                0, 0, 0, 0,        // ip4: find, add, del, timeout
                0, 0, 0, 0, 0, 0,  // ip4: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
                0, 0, 0, 0,        // ip6: find, add, del, timeout
@@ -456,7 +456,7 @@ TEST(IPV4_REASSEMBLE, DUP_FIRST_FRAG)
     new_pkt = ip_reassembly_packet(assy, &pkt, 1);
     EXPECT_TRUE(new_pkt == NULL);
 
-    check_stat(ip_reassembly_get_stat(assy),
+    check_stat(ip_reassembly_stat(assy),
                1, 1, 0, 0,        // ip4: find, add, del, timeout
                0, 0, 0, 0, 0, 0,  // ip4: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
                0, 0, 0, 0,        // ip6: find, add, del, timeout
@@ -467,7 +467,7 @@ TEST(IPV4_REASSEMBLE, DUP_FIRST_FRAG)
     new_pkt = ip_reassembly_packet(assy, &pkt, 1);
     EXPECT_TRUE(new_pkt == NULL);
 
-    check_stat(ip_reassembly_get_stat(assy),
+    check_stat(ip_reassembly_stat(assy),
                2, 1, 0, 0,        // ip4: find, add, del, timeout
                0, 0, 0, 0, 1, 0,  // ip4: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
                0, 0, 0, 0,        // ip6: find, add, del, timeout
@@ -478,7 +478,7 @@ TEST(IPV4_REASSEMBLE, DUP_FIRST_FRAG)
     new_pkt = ip_reassembly_packet(assy, &pkt, 1);
     EXPECT_TRUE(new_pkt);
 
-    check_stat(ip_reassembly_get_stat(assy),
+    check_stat(ip_reassembly_stat(assy),
                3, 1, 1, 0,        // ip4: find, add, del, timeout
                0, 0, 0, 0, 1, 0,  // ip4: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
                0, 0, 0, 0,        // ip6: find, add, del, timeout
@@ -549,7 +549,7 @@ TEST(IPV4_REASSEMBLE, DUP_LAST_FRAG)
     assy = ip_reassembly_new(&opts);
     EXPECT_TRUE(assy != NULL);
 
-    check_stat(ip_reassembly_get_stat(assy),
+    check_stat(ip_reassembly_stat(assy),
                0, 0, 0, 0,        // ip4: find, add, del, timeout
                0, 0, 0, 0, 0, 0,  // ip4: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
                0, 0, 0, 0,        // ip6: find, add, del, timeout
@@ -560,7 +560,7 @@ TEST(IPV4_REASSEMBLE, DUP_LAST_FRAG)
     new_pkt = ip_reassembly_packet(assy, &pkt, 1);
     EXPECT_TRUE(new_pkt == NULL);
 
-    check_stat(ip_reassembly_get_stat(assy),
+    check_stat(ip_reassembly_stat(assy),
                1, 1, 0, 0,        // ip4: find, add, del, timeout
                0, 0, 0, 0, 0, 0,  // ip4: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
                0, 0, 0, 0,        // ip6: find, add, del, timeout
@@ -571,7 +571,7 @@ TEST(IPV4_REASSEMBLE, DUP_LAST_FRAG)
     new_pkt = ip_reassembly_packet(assy, &pkt, 1);
     EXPECT_TRUE(new_pkt == NULL);
 
-    check_stat(ip_reassembly_get_stat(assy),
+    check_stat(ip_reassembly_stat(assy),
                2, 1, 0, 0,        // ip4: find, add, del, timeout
                0, 0, 0, 0, 0, 1,  // ip4: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
                0, 0, 0, 0,        // ip6: find, add, del, timeout
@@ -582,7 +582,7 @@ TEST(IPV4_REASSEMBLE, DUP_LAST_FRAG)
     new_pkt = ip_reassembly_packet(assy, &pkt, 1);
     EXPECT_TRUE(new_pkt);
 
-    check_stat(ip_reassembly_get_stat(assy),
+    check_stat(ip_reassembly_stat(assy),
                3, 1, 1, 0,        // ip4: find, add, del, timeout
                0, 0, 0, 0, 0, 1,  // ip4: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
                0, 0, 0, 0,        // ip6: find, add, del, timeout
@@ -652,7 +652,7 @@ TEST(IPV4_REASSEMBLE, FULL)
     assy = ip_reassembly_new(&opts);
     EXPECT_TRUE(assy != NULL);
 
-    check_stat(ip_reassembly_get_stat(assy),
+    check_stat(ip_reassembly_stat(assy),
                0, 0, 0, 0,        // ip4: find, add, del, timeout
                0, 0, 0, 0, 0, 0,  // ip4: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
                0, 0, 0, 0,        // ip6: find, add, del, timeout
@@ -667,7 +667,7 @@ TEST(IPV4_REASSEMBLE, FULL)
     new_pkt = ip_reassembly_packet(assy, &pkt, 1);
     EXPECT_TRUE(new_pkt == NULL);
 
-    check_stat(ip_reassembly_get_stat(assy),
+    check_stat(ip_reassembly_stat(assy),
                1, 1, 0, 0,        // ip4: find, add, del, timeout
                0, 0, 0, 0, 0, 0,  // ip4: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
                0, 0, 0, 0,        // ip6: find, add, del, timeout
@@ -678,7 +678,7 @@ TEST(IPV4_REASSEMBLE, FULL)
     new_pkt = ip_reassembly_packet(assy, &pkt, 1);
     EXPECT_TRUE(new_pkt == NULL);
 
-    check_stat(ip_reassembly_get_stat(assy),
+    check_stat(ip_reassembly_stat(assy),
                2, 2, 0, 0,        // ip4: find, add, del, timeout
                0, 0, 0, 0, 0, 0,  // ip4: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
                0, 0, 0, 0,        // ip6: find, add, del, timeout
@@ -689,7 +689,7 @@ TEST(IPV4_REASSEMBLE, FULL)
     new_pkt = ip_reassembly_packet(assy, &pkt, 1);
     EXPECT_TRUE(new_pkt == NULL);
 
-    check_stat(ip_reassembly_get_stat(assy),
+    check_stat(ip_reassembly_stat(assy),
                3, 2, 0, 0,        // ip4: find, add, del, timeout
                1, 0, 0, 0, 0, 0,  // ip4: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
                0, 0, 0, 0,        // ip6: find, add, del, timeout

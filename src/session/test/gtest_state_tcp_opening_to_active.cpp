@@ -104,8 +104,7 @@ TEST(TCP_OPENING_TO_ACTIVE, BY_SYN_C2S_DATA)
     session_print(sess);
 
     // check stat
-    session_manager_print_stat(mgr);
-    stat = session_manager_get_stat(mgr);
+    stat = session_manager_stat(mgr);
     EXPECT_TRUE(stat);
     EXPECT_TRUE(stat->nr_tcp_sess_used == 1);
     EXPECT_TRUE(stat->nr_tcp_sess_opening == 0);
@@ -123,8 +122,7 @@ TEST(TCP_OPENING_TO_ACTIVE, BY_SYN_C2S_DATA)
     session_manager_free_session(mgr, sess);
 
     // check stat
-    session_manager_print_stat(mgr);
-    stat = session_manager_get_stat(mgr);
+    stat = session_manager_stat(mgr);
     EXPECT_TRUE(stat);
     EXPECT_TRUE(stat->nr_tcp_sess_used == 0);
     EXPECT_TRUE(stat->nr_tcp_sess_opening == 0);
@@ -194,8 +192,7 @@ TEST(TCP_OPENING_TO_ACTIVE, BY_SYNACK_S2C_DATA)
     session_print(sess);
 
     // check stat
-    session_manager_print_stat(mgr);
-    stat = session_manager_get_stat(mgr);
+    stat = session_manager_stat(mgr);
     EXPECT_TRUE(stat);
     EXPECT_TRUE(stat->nr_tcp_sess_used == 1);
     EXPECT_TRUE(stat->nr_tcp_sess_opening == 0);
@@ -213,8 +210,7 @@ TEST(TCP_OPENING_TO_ACTIVE, BY_SYNACK_S2C_DATA)
     session_manager_free_session(mgr, sess);
 
     // check stat
-    session_manager_print_stat(mgr);
-    stat = session_manager_get_stat(mgr);
+    stat = session_manager_stat(mgr);
     EXPECT_TRUE(stat);
     EXPECT_TRUE(stat->nr_tcp_sess_used == 0);
     EXPECT_TRUE(stat->nr_tcp_sess_opening == 0);

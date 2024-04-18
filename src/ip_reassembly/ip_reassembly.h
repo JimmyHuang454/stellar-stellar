@@ -52,7 +52,7 @@ struct ip_reassembly_stat
 struct ip_reassembly *ip_reassembly_new(const struct ip_reassembly_options *opts);
 void ip_reassembly_free(struct ip_reassembly *assy);
 void ip_reassembly_expire(struct ip_reassembly *assy, uint64_t now);
-struct ip_reassembly_stat *ip_reassembly_get_stat(struct ip_reassembly *assy);
+struct ip_reassembly_stat *ip_reassembly_stat(struct ip_reassembly *assy);
 
 /*
  * Returns the reassembled packet, or NULL if the packet is not reassembled

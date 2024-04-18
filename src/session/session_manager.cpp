@@ -1056,22 +1056,7 @@ uint64_t session_manager_get_expire_interval(struct session_manager *mgr)
      return session_timer_next_expire_interval(mgr->sess_timer);
 }
 
-void session_manager_print_stat(struct session_manager *mgr)
-{
-     if (mgr)
-     {
-          SESSION_LOG_DEBUG("session_manager_stat->tcp_sess: used: %u, opening: %u, active: %u, closing: %u, closed: %u",
-                            mgr->stat.nr_tcp_sess_used, mgr->stat.nr_tcp_sess_opening, mgr->stat.nr_tcp_sess_active,
-                            mgr->stat.nr_tcp_sess_closing, mgr->stat.nr_tcp_sess_closed);
-          SESSION_LOG_DEBUG("session_manager_stat->udp_sess: used: %u, opening: %u, active: %u, closing: %u, closed: %u",
-                            mgr->stat.nr_udp_sess_used, mgr->stat.nr_udp_sess_opening, mgr->stat.nr_udp_sess_active,
-                            mgr->stat.nr_udp_sess_closing, mgr->stat.nr_udp_sess_closed);
-          SESSION_LOG_DEBUG("session_manager_stat->evicted_sess: tcp: %u, udp: %u",
-                            mgr->stat.nr_tcp_sess_evicted, mgr->stat.nr_udp_sess_evicted);
-     }
-}
-
-struct session_manager_stat *session_manager_get_stat(struct session_manager *mgr)
+struct session_manager_stat *session_manager_stat(struct session_manager *mgr)
 {
      return &mgr->stat;
 }

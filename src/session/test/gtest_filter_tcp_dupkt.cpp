@@ -75,7 +75,7 @@ TEST(TCP_DUPKT_FILTER_ENABLE, SYN_DUP)
     sess = session_manager_new_session(mgr, &pkt, 1);
     EXPECT_TRUE(sess);
     EXPECT_TRUE(session_has_dup_traffic(sess) == 0);
-    stat = session_manager_get_stat(mgr);
+    stat = session_manager_stat(mgr);
     EXPECT_TRUE(stat);
     EXPECT_TRUE(stat->nr_tcp_pkts_duped_bypass == 0);
 
@@ -90,7 +90,7 @@ TEST(TCP_DUPKT_FILTER_ENABLE, SYN_DUP)
     // update session
     EXPECT_TRUE(session_manager_update_session(mgr, sess, &pkt, 2) == -1);
     EXPECT_TRUE(session_has_dup_traffic(sess) == 1);
-    stat = session_manager_get_stat(mgr);
+    stat = session_manager_stat(mgr);
     EXPECT_TRUE(stat);
     EXPECT_TRUE(stat->nr_tcp_pkts_duped_bypass == 1);
 
@@ -108,7 +108,7 @@ TEST(TCP_DUPKT_FILTER_ENABLE, SYN_DUP)
     // update session
     EXPECT_TRUE(session_manager_update_session(mgr, sess, &pkt, 3) == 0);
     EXPECT_TRUE(session_has_dup_traffic(sess) == 1);
-    stat = session_manager_get_stat(mgr);
+    stat = session_manager_stat(mgr);
     EXPECT_TRUE(stat);
     EXPECT_TRUE(stat->nr_tcp_pkts_duped_bypass == 1);
 
@@ -138,7 +138,7 @@ TEST(TCP_DUPKT_FILTER_ENABLE, SYNACK_DUP)
     sess = session_manager_new_session(mgr, &pkt, 1);
     EXPECT_TRUE(sess);
     EXPECT_TRUE(session_has_dup_traffic(sess) == 0);
-    stat = session_manager_get_stat(mgr);
+    stat = session_manager_stat(mgr);
     EXPECT_TRUE(stat);
     EXPECT_TRUE(stat->nr_tcp_pkts_duped_bypass == 0);
 
@@ -153,7 +153,7 @@ TEST(TCP_DUPKT_FILTER_ENABLE, SYNACK_DUP)
     // update session
     EXPECT_TRUE(session_manager_update_session(mgr, sess, &pkt, 2) == -1);
     EXPECT_TRUE(session_has_dup_traffic(sess) == 1);
-    stat = session_manager_get_stat(mgr);
+    stat = session_manager_stat(mgr);
     EXPECT_TRUE(stat);
     EXPECT_TRUE(stat->nr_tcp_pkts_duped_bypass == 1);
 
@@ -171,7 +171,7 @@ TEST(TCP_DUPKT_FILTER_ENABLE, SYNACK_DUP)
     // update session
     EXPECT_TRUE(session_manager_update_session(mgr, sess, &pkt, 3) == 0);
     EXPECT_TRUE(session_has_dup_traffic(sess) == 1);
-    stat = session_manager_get_stat(mgr);
+    stat = session_manager_stat(mgr);
     EXPECT_TRUE(stat);
     EXPECT_TRUE(stat->nr_tcp_pkts_duped_bypass == 1);
 
@@ -202,7 +202,7 @@ TEST(TCP_DUPKT_FILTER_ENABLE, SKIP)
     sess = session_manager_new_session(mgr, &pkt, 1);
     EXPECT_TRUE(sess);
     EXPECT_TRUE(session_has_dup_traffic(sess) == 0);
-    stat = session_manager_get_stat(mgr);
+    stat = session_manager_stat(mgr);
     EXPECT_TRUE(stat);
     EXPECT_TRUE(stat->nr_tcp_pkts_duped_bypass == 0);
 
@@ -219,7 +219,7 @@ TEST(TCP_DUPKT_FILTER_ENABLE, SKIP)
     // update session
     EXPECT_TRUE(session_manager_update_session(mgr, sess, &pkt, 2) == 0);
     EXPECT_TRUE(session_has_dup_traffic(sess) == 0);
-    stat = session_manager_get_stat(mgr);
+    stat = session_manager_stat(mgr);
     EXPECT_TRUE(stat);
     EXPECT_TRUE(stat->nr_tcp_pkts_duped_bypass == 0);
 
@@ -236,7 +236,7 @@ TEST(TCP_DUPKT_FILTER_ENABLE, SKIP)
     // update session
     EXPECT_TRUE(session_manager_update_session(mgr, sess, &pkt, 3) == 0);
     EXPECT_TRUE(session_has_dup_traffic(sess) == 0);
-    stat = session_manager_get_stat(mgr);
+    stat = session_manager_stat(mgr);
     EXPECT_TRUE(stat);
     EXPECT_TRUE(stat->nr_tcp_pkts_duped_bypass == 0);
 
@@ -251,7 +251,7 @@ TEST(TCP_DUPKT_FILTER_ENABLE, SKIP)
     // update session
     EXPECT_TRUE(session_manager_update_session(mgr, sess, &pkt, 3) == 0);
     EXPECT_TRUE(session_has_dup_traffic(sess) == 0);
-    stat = session_manager_get_stat(mgr);
+    stat = session_manager_stat(mgr);
     EXPECT_TRUE(stat);
     EXPECT_TRUE(stat->nr_tcp_pkts_duped_bypass == 0);
 
@@ -284,7 +284,7 @@ TEST(TCP_DUPKT_FILTER_DISABLE, SYN_DUP)
     sess = session_manager_new_session(mgr, &pkt, 1);
     EXPECT_TRUE(sess);
     EXPECT_TRUE(session_has_dup_traffic(sess) == 0);
-    stat = session_manager_get_stat(mgr);
+    stat = session_manager_stat(mgr);
     EXPECT_TRUE(stat);
     EXPECT_TRUE(stat->nr_tcp_pkts_duped_bypass == 0);
 
@@ -299,7 +299,7 @@ TEST(TCP_DUPKT_FILTER_DISABLE, SYN_DUP)
     // update session
     EXPECT_TRUE(session_manager_update_session(mgr, sess, &pkt, 2) == 0);
     EXPECT_TRUE(session_has_dup_traffic(sess) == 0);
-    stat = session_manager_get_stat(mgr);
+    stat = session_manager_stat(mgr);
     EXPECT_TRUE(stat);
     EXPECT_TRUE(stat->nr_tcp_pkts_duped_bypass == 0);
 
@@ -332,7 +332,7 @@ TEST(TCP_DUPKT_FILTER_DISABLE, SYNACK_DUP)
     sess = session_manager_new_session(mgr, &pkt, 1);
     EXPECT_TRUE(sess);
     EXPECT_TRUE(session_has_dup_traffic(sess) == 0);
-    stat = session_manager_get_stat(mgr);
+    stat = session_manager_stat(mgr);
     EXPECT_TRUE(stat);
     EXPECT_TRUE(stat->nr_tcp_pkts_duped_bypass == 0);
 
@@ -347,7 +347,7 @@ TEST(TCP_DUPKT_FILTER_DISABLE, SYNACK_DUP)
     // update session
     EXPECT_TRUE(session_manager_update_session(mgr, sess, &pkt, 2) == 0);
     EXPECT_TRUE(session_has_dup_traffic(sess) == 0);
-    stat = session_manager_get_stat(mgr);
+    stat = session_manager_stat(mgr);
     EXPECT_TRUE(stat);
     EXPECT_TRUE(stat->nr_tcp_pkts_duped_bypass == 0);
 

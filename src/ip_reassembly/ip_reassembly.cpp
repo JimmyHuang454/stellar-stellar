@@ -832,7 +832,7 @@ void ip_reassembly_expire(struct ip_reassembly *assy, uint64_t now)
     }
 }
 
-struct ip_reassembly_stat *ip_reassembly_get_stat(struct ip_reassembly *assy)
+struct ip_reassembly_stat *ip_reassembly_stat(struct ip_reassembly *assy)
 {
     if (assy)
     {
