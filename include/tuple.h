@@ -1,7 +1,7 @@
 #ifndef _TUPLE_H
 #define _TUPLE_H
 
-#ifdef __cpluscplus
+#ifdef __cplusplus
 extern "C"
 {
 #endif
@@ -84,7 +84,7 @@ void tuple5_to_str(const struct tuple5 *tuple, char *buf, uint32_t size);
 // output max len: 46 + 1 + 5 + 4 + 46 + 1 + 5 + 9 + 1 + 10 + 20 = 107
 void tuple6_to_str(const struct tuple6 *tuple, char *buf, uint32_t size);
 
-#ifdef __cpluscplus
+#ifdef __cplusplus
 }
 #endif
 

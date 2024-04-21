@@ -1,7 +1,7 @@
 #ifndef _FILE_SCAN_H
 #define _FILE_SCAN_H
 
-#ifdef __cpluscplus
+#ifdef __cplusplus
 extern "C"
 {
 #endif
@@ -14,7 +14,7 @@ extern "C"
 typedef int file_handle(const char *file, void *arg);
 int file_scan(const char *dir, file_handle *cb, void *arg);
 
-#ifdef __cpluscplus
+#ifdef __cplusplus
 }
 #endif
 

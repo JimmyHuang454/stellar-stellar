@@ -1,7 +1,7 @@
 #ifndef _TCP_UTILS_H
 #define _TCP_UTILS_H
 
-#ifdef __cpluscplus
+#ifdef __cplusplus
 extern "C"
 {
 #endif
@@ -261,7 +261,7 @@ static inline void tcp_hdr_set_opt_data(struct tcphdr *hdr, const char *ptr)
     memcpy((char *)hdr + sizeof(struct tcphdr), ptr, tcp_hdr_get_opt_len(hdr));
 }
 
-#ifdef __cpluscplus
+#ifdef __cplusplus
 }
 #endif
 

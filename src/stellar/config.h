@@ -1,7 +1,7 @@
 #ifndef _CONFIG_H
 #define _CONFIG_H
 
-#ifdef __cpluscplus
+#ifdef __cplusplus
 extern "C"
 {
 #endif
@@ -30,7 +30,7 @@ struct stellar_config
 int stellar_load_config(const char *file, struct stellar_config *config);
 void stellar_print_config(struct stellar_config *config);
 
-#ifdef __cpluscplus
+#ifdef __cplusplus
 }
 #endif
 

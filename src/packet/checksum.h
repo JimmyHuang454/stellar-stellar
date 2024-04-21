@@ -1,7 +1,7 @@
 #ifndef _CHECKSUM_H
 #define _CHECKSUM_H
 
-#ifdef __cpluscplus
+#ifdef __cplusplus
 extern "C"
 {
 #endif
@@ -34,7 +34,7 @@ static inline uint16_t checksum(char *data, int len)
     return (uint16_t)(~sum);
 }
 
-#ifdef __cpluscplus
+#ifdef __cplusplus
 }
 #endif
 

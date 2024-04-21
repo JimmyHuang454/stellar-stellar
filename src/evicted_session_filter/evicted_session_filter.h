@@ -1,7 +1,7 @@
 #ifndef _EVICTED_SESSION_FILTER_H_
 #define _EVICTED_SESSION_FILTER_H_
 
-#ifdef __cpluscplus
+#ifdef __cplusplus
 extern "C"
 {
 #endif
@@ -19,7 +19,7 @@ void evicted_session_filter_free(struct evicted_session_filter *filter);
 int evicted_session_filter_lookup(struct evicted_session_filter *filter, const struct tuple6 *key, uint64_t now);
 void evicted_session_filter_add(struct evicted_session_filter *filter, const struct tuple6 *key, uint64_t now);
 
-#ifdef __cpluscplus
+#ifdef __cplusplus
 }
 #endif
 

@@ -1,7 +1,7 @@
 #ifndef _IPV4_UTILS_H
 #define _IPV4_UTILS_H
 
-#ifdef __cpluscplus
+#ifdef __cplusplus
 extern "C"
 {
 #endif
@@ -255,7 +255,7 @@ static inline void ipv4_hdr_set_opt_data(struct ip *hdr, const char *opt_data)
     memcpy((char *)hdr + sizeof(struct ip), opt_data, ipv4_hdr_get_opt_len(hdr));
 }
 
-#ifdef __cpluscplus
+#ifdef __cplusplus
 }
 #endif
 

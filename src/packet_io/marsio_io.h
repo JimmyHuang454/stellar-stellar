@@ -1,7 +1,7 @@
 #ifndef _MARSIO_IO_H
 #define _MARSIO_IO_H
 
-#ifdef __cpluscplus
+#ifdef __cplusplus
 extern "C"
 {
 #endif
@@ -19,7 +19,7 @@ void marsio_io_drop(struct marsio_io *handle, uint16_t thr_idx, struct packet *p
 void marsio_io_yield(struct marsio_io *handle, uint16_t thr_idx, uint64_t timeout_ms);
 struct io_stat *marsio_io_stat(struct marsio_io *handle, uint16_t thr_idx);
 
-#ifdef __cpluscplus
+#ifdef __cplusplus
 }
 #endif
 

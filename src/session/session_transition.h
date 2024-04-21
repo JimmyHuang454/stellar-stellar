@@ -1,7 +1,7 @@
 #ifndef _SESSION_TRANSITION_H
 #define _SESSION_TRANSITION_H
 
-#ifdef __cpluscplus
+#ifdef __cplusplus
 extern "C"
 {
 #endif
@@ -37,7 +37,7 @@ void session_transition_init();
 enum session_state session_transition_run(enum session_state curr_state, int inputs);
 void session_transition_log(struct session *sess, enum session_state curr_state, enum session_state next_state, int inputs);
 
-#ifdef __cpluscplus
+#ifdef __cplusplus
 }
 #endif
 

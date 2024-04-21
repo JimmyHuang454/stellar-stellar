@@ -1,7 +1,7 @@
 #ifndef _LOG_H
 #define _LOG_H
 
-#ifdef __cpluscplus
+#ifdef __cplusplus
 extern "C"
 {
 #endif
@@ -47,7 +47,7 @@ void log_free();
 void log_reload_level(const char *config_file);
 void log_print(enum log_level level, const char *module, const char *fmt, ...);
 
-#ifdef __cpluscplus
+#ifdef __cplusplus
 }
 #endif
 

@@ -1,7 +1,7 @@
 #ifndef _PACKET_IO_H
 #define _PACKET_IO_H
 
-#ifdef __cpluscplus
+#ifdef __cplusplus
 extern "C"
 {
 #endif
@@ -74,7 +74,7 @@ void packet_io_drop(struct packet_io *packet_io, uint16_t thr_idx, struct packet
 void packet_io_yield(struct packet_io *packet_io, uint16_t thr_idx, uint64_t timeout_ms);
 struct io_stat *packet_io_stat(struct packet_io *packet_io, uint16_t thr_idx);
 
-#ifdef __cpluscplus
+#ifdef __cplusplus
 }
 #endif
 

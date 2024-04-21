@@ -1,7 +1,7 @@
 #ifndef _IPV6_UTILS_H
 #define _IPV6_UTILS_H
 
-#ifdef __cpluscplus
+#ifdef __cplusplus
 extern "C"
 {
 #endif
@@ -195,7 +195,7 @@ static inline void ipv6_frag_set_more(struct ip6_frag *frag, bool more)
     }
 }
 
-#ifdef __cpluscplus
+#ifdef __cplusplus
 }
 #endif
 

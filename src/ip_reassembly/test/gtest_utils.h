@@ -1,7 +1,7 @@
 #ifndef _GTEST_UTILS_H
 #define _GTEST_UTILS_H
 
-#ifdef __cpluscplus
+#ifdef __cplusplus
 extern "C"
 {
 #endif
@@ -78,7 +78,7 @@ static inline void check_stat(struct ip_reassembly_stat *stat,
     EXPECT_TRUE(stat->ip6_flow_bypass_dup_last_frag == ip6_flow_bypass_dup_last_frag);
 }
 
-#ifdef __cpluscplus
+#ifdef __cplusplus
 }
 #endif
 

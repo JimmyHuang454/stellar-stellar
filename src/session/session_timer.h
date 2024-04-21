@@ -1,7 +1,7 @@
 #ifndef _SESSION_TIMER_H
 #define _SESSION_TIMER_H
 
-#ifdef __cpluscplus
+#ifdef __cplusplus
 extern "C"
 {
 #endif
@@ -23,7 +23,7 @@ struct session *session_timer_expire(struct session_timer *timer, uint64_t abs_c
 // return >0: next expire interval
 uint64_t session_timer_next_expire_interval(struct session_timer *timer);
 
-#ifdef __cpluscplus
+#ifdef __cplusplus
 }
 #endif
 

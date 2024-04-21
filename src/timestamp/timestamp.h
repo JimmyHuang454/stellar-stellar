@@ -1,7 +1,7 @@
 #ifndef _TIMESTAMP_H
 #define _TIMESTAMP_H
 
-#ifdef __cpluscplus
+#ifdef __cplusplus
 extern "C"
 {
 #endif
@@ -12,7 +12,7 @@ void timestamp_update();
 uint64_t timestamp_get_sec();
 uint64_t timestamp_get_msec();
 
-#ifdef __cpluscplus
+#ifdef __cplusplus
 }
 #endif
 

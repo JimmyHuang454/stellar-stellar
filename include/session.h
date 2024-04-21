@@ -1,7 +1,7 @@
 #ifndef _SESSION_H
 #define _SESSION_H
 
-#ifdef __cpluscplus
+#ifdef __cplusplus
 extern "C"
 {
 #endif
@@ -124,7 +124,7 @@ const char *session_state_to_str(enum session_state state);
 const char *session_direction_to_str(enum session_direction dir);
 const char *closing_reason_to_str(enum closing_reason reason);
 
-#ifdef __cpluscplus
+#ifdef __cplusplus
 }
 #endif
 

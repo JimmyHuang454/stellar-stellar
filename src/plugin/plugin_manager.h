@@ -1,7 +1,7 @@
 #ifndef _PLUGIN_MANAGER_H
 #define _PLUGIN_MANAGER_H
 
-#ifdef __cpluscplus
+#ifdef __cplusplus
 extern "C"
 {
 #endif
@@ -22,7 +22,7 @@ void plugin_manager_free(struct plugin_manager *mgr);
 void plugin_manager_dispatch_session(struct plugin_manager *mgr, struct session *sess, struct packet *pkt);
 void plugin_manager_dispatch_packet(struct plugin_manager *mgr, struct packet *pkt);
 
-#ifdef __cpluscplus
+#ifdef __cplusplus
 }
 #endif
 

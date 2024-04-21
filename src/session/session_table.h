@@ -1,7 +1,7 @@
 #ifndef _SESSION_TABLE_H
 #define _SESSION_TABLE_H
 
-#ifdef __cpluscplus
+#ifdef __cplusplus
 extern "C"
 {
 #endif
@@ -22,7 +22,7 @@ void session_table_del(struct session_table *table, const struct tuple6 *tuple);
 struct session *session_table_find_tuple(struct session_table *table, const struct tuple6 *tuple);
 struct session *session_table_find_lru(struct session_table *table);
 
-#ifdef __cpluscplus
+#ifdef __cplusplus
 }
 #endif
 

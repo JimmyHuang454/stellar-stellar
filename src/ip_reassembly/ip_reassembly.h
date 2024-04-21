@@ -1,7 +1,7 @@
 #ifndef _IP_REASSEMBLE_H
 #define _IP_REASSEMBLE_H
 
-#ifdef __cpluscplus
+#ifdef __cplusplus
 extern "C"
 {
 #endif
@@ -62,7 +62,7 @@ struct packet *ip_reassembly_packet(struct ip_reassembly *assy, const struct pac
 struct packet *ipv4_reassembly_packet(struct ip_reassembly *assy, const struct packet *pkt, uint64_t now);
 struct packet *ipv6_reassembly_packet(struct ip_reassembly *assy, const struct packet *pkt, uint64_t now);
 
-#ifdef __cpluscplus
+#ifdef __cplusplus
 }
 #endif
 

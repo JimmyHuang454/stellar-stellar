@@ -1,7 +1,7 @@
 #ifndef _STELLAR_H
 #define _STELLAR_H
 
-#ifdef __cpluscplus
+#ifdef __cplusplus
 extern "C"
 {
 #endif
@@ -33,7 +33,7 @@ static inline uint8_t stellar_get_current_thread_index()
     return 0;
 }
 
-#ifdef __cpluscplus
+#ifdef __cplusplus
 }
 #endif
 

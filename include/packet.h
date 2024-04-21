@@ -1,7 +1,7 @@
 #ifndef _PACKET_H
 #define _PACKET_H
 
-#ifdef __cpluscplus
+#ifdef __cplusplus
 extern "C"
 {
 #endif
@@ -146,7 +146,7 @@ void packet_append_sid_list(struct packet *pkt, uint16_t *sid, int num);
  *    }
  */
 
-#ifdef __cpluscplus
+#ifdef __cplusplus
 }
 #endif
 

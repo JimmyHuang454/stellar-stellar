@@ -1,7 +1,7 @@
 #ifndef _STAT_H
 #define _STAT_H
 
-#ifdef __cpluscplus
+#ifdef __cplusplus
 extern "C"
 {
 #endif
@@ -25,7 +25,7 @@ void stellar_stat_free(struct stellar_stat *stat);
 void stellar_stat_output(struct stellar_stat *stat);
 void stellar_stat_merge(struct stellar_stat *stat, const struct thread_stat *thr_stat, uint16_t thr_idx);
 
-#ifdef __cpluscplus
+#ifdef __cplusplus
 }
 #endif
 

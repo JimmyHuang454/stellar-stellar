@@ -1,7 +1,7 @@
 #ifndef _DUPLICATED_PACKET_H_
 #define _DUPLICATED_PACKET_H_
 
-#ifdef __cpluscplus
+#ifdef __cplusplus
 extern "C"
 {
 #endif
@@ -22,7 +22,7 @@ void duplicated_packet_filter_free(struct duplicated_packet_filter *filter);
 int duplicated_packet_filter_lookup(struct duplicated_packet_filter *filter, const struct packet *pkt, uint64_t now);
 void duplicated_packet_filter_add(struct duplicated_packet_filter *filter, const struct packet *pkt, uint64_t now);
 
-#ifdef __cpluscplus
+#ifdef __cplusplus
 }
 #endif
 

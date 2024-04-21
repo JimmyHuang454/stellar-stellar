@@ -1,7 +1,7 @@
 #ifndef _UDP_UTILS_H
 #define _UDP_UTILS_H
 
-#ifdef __cpluscplus
+#ifdef __cplusplus
 extern "C"
 {
 #endif
@@ -72,7 +72,7 @@ static inline void udp_hdr_set_checksum(struct udphdr *hdr, uint16_t sum)
     hdr->uh_sum = htons(sum);
 }
 
-#ifdef __cpluscplus
+#ifdef __cplusplus
 }
 #endif
 

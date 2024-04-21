@@ -1,7 +1,7 @@
 #ifndef _ID_GENERATOR_H
 #define _ID_GENERATOR_H
 
-#ifdef __cpluscplus
+#ifdef __cplusplus
 extern "C"
 {
 #endif
@@ -24,7 +24,7 @@ extern "C"
 int id_generator_init(uint8_t device_base, uint8_t device_offset);
 uint64_t id_generator_alloc();
 
-#ifdef __cpluscplus
+#ifdef __cplusplus
 }
 #endif
 

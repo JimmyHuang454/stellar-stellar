@@ -1,7 +1,7 @@
 #ifndef _SESSION_PRIVATE_H
 #define _SESSION_PRIVATE_H
 
-#ifdef __cpluscplus
+#ifdef __cplusplus
 extern "C"
 {
 #endif
@@ -125,7 +125,7 @@ void session_free_all_ex_data(struct session *sess);
 void session_print(struct session *sess);
 int session_to_json(struct session *sess, char *buff, int size);
 
-#ifdef __cpluscplus
+#ifdef __cplusplus
 }
 #endif
 
