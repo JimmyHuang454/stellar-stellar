@@ -6,7 +6,7 @@ extern "C"
 {
 #endif
 
-#include "session.h"
+#include "session_priv.h"
 
 #define PLUGIN_MANAGER_LOG_ERROR(format, ...) LOG_ERROR("plugin manager", format, ##__VA_ARGS__)
 #define PLUGIN_MANAGER_LOG_DEBUG(format, ...) LOG_DEBUG("plugin manager", format, ##__VA_ARGS__)

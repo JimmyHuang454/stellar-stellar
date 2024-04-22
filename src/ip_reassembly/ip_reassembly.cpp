@@ -3,7 +3,7 @@
 #include <sys/queue.h>
 #include <assert.h>
 
-#include "packet_private.h"
+#include "packet_priv.h"
 #include "crc32_hash.h"
 #include "checksum.h"
 #include "ipv4_utils.h"

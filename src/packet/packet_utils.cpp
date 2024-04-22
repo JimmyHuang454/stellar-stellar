@@ -2,7 +2,7 @@
 #include <assert.h>
 #include <string.h>
 
-#include "packet_private.h"
+#include "packet_priv.h"
 #include "marsio.h"
 
 /******************************************************************************

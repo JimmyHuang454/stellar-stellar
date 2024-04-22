@@ -1,5 +1,5 @@
-#ifndef _PACKET_PRIVATE_H
-#define _PACKET_PRIVATE_H
+#ifndef _PACKET_PRIV_H
+#define _PACKET_PRIV_H
 
 #ifdef __cplusplus
 extern "C"
@@ -10,8 +10,8 @@ extern "C"
 #include <stdio.h>
 
 #include "log.h"
-#include "tuple.h"
-#include "packet.h"
+#include "stellar/tuple.h"
+#include "stellar/packet.h"
 
 #define PACKET_MAX_LAYERS 32
 #define PACKET_LOG_ERROR(format, ...) LOG_ERROR("packet", format, ##__VA_ARGS__)

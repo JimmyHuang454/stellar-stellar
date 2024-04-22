@@ -2,7 +2,7 @@
 #include <stdlib.h>
 #include <assert.h>
 
-#include "stellar.h"
+#include "macro.h"
 #include "tcp_utils.h"
 #include "udp_utils.h"
 #include "id_generator.h"

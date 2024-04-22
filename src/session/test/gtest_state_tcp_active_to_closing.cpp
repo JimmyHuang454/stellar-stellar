@@ -1,7 +1,7 @@
 // TCP state machine test: active -> closing
 #include <gtest/gtest.h>
 
-#include "session_private.h"
+#include "session_priv.h"
 #include "session_manager.h"
 
 #include "tcp_utils.h"

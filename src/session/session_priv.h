@@ -1,5 +1,5 @@
-#ifndef _SESSION_PRIVATE_H
-#define _SESSION_PRIVATE_H
+#ifndef _SESSION_PRIV_H
+#define _SESSION_PRIV_H
 
 #ifdef __cplusplus
 extern "C"
@@ -7,11 +7,11 @@ extern "C"
 #endif
 
 #include "list.h"
-#include "tuple.h"
-#include "packet_private.h"
+#include "packet_priv.h"
 #include "timeout.h"
 #include "uthash.h"
-#include "session.h"
+#include "stellar/tuple.h"
+#include "stellar/session.h"
 #include "tcp_reassembly.h"
 #include "session_manager.h"
 

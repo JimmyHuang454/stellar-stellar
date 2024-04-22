@@ -6,7 +6,7 @@ extern "C"
 {
 #endif
 
-#include "session_private.h"
+#include "session_priv.h"
 #include "log.h"
 
 #define SESSION_LOG_ERROR(format, ...) LOG_ERROR("session", format, ##__VA_ARGS__)

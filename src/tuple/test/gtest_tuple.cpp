@@ -1,6 +1,6 @@
 #include <gtest/gtest.h>
 
-#include "tuple.h"
+#include "stellar/tuple.h"
 
 TEST(TUPLE, TUPLE2)
 {

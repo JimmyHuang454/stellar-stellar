@@ -1,5 +1,6 @@
 #include <time.h>
 
+#include "macro.h"
 #include "timestamp.h"
 
 // 1  s = 1000 ms
@@ -22,9 +23,6 @@ struct timestamp
     uint64_t ts_in_msec;
     uint64_t ts_in_sec;
 } g_timestamp;
-
-#define ATOMIC_SET(x, y) __atomic_store_n(x, y, __ATOMIC_RELAXED)
-#define ATOMIC_READ(x) __atomic_load_n(x, __ATOMIC_RELAXED)
 
 void timestamp_update()
 {

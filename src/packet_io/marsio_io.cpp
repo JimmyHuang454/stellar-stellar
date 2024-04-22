@@ -4,9 +4,9 @@
 #include <string.h>
 #include <netinet/ether.h>
 
-#include "stellar.h"
+#include "macro.h"
 #include "marsio.h"
-#include "packet_private.h"
+#include "packet_priv.h"
 #include "marsio_io.h"
 
 struct marsio_io

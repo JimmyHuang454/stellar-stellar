@@ -7,7 +7,7 @@ extern "C"
 #endif
 
 #include "log.h"
-#include "tuple.h"
+#include "stellar/tuple.h"
 
 #define EVICTED_SESSION_FILTER_LOG_ERROR(format, ...) LOG_ERROR("evicted session filter", format, ##__VA_ARGS__)
 

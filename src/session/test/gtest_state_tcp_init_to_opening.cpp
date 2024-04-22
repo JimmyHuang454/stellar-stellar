@@ -1,7 +1,7 @@
 // TCP state machine test: init -> opening
 #include <gtest/gtest.h>
 
-#include "session_private.h"
+#include "session_priv.h"
 #include "session_manager.h"
 
 #include "ipv4_utils.h"

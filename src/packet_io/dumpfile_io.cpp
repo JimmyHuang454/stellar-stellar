@@ -5,9 +5,9 @@
 #include <stdlib.h>
 #include <assert.h>
 
-#include "stellar.h"
+#include "macro.h"
+#include "packet_priv.h"
 #include "file_scan.h"
-#include "packet_private.h"
 #include "lock_free_queue.h"
 #include "dumpfile_io.h"
 

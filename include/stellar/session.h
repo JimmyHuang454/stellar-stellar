@@ -1,5 +1,5 @@
-#ifndef _SESSION_H
-#define _SESSION_H
+#ifndef _SESSION_PUB_H
+#define _SESSION_PUB_H
 
 #ifdef __cplusplus
 extern "C"
@@ -8,7 +8,7 @@ extern "C"
 
 #include <stdint.h>
 
-#include "packet.h"
+#include "stellar/packet.h"
 
 enum session_state
 {

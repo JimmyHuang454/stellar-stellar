@@ -11,7 +11,7 @@
 #include <linux/ppp_defs.h>
 
 #include "uthash.h"
-#include "packet_private.h"
+#include "packet_priv.h"
 #include "udp_utils.h"
 #include "tcp_utils.h"
 #include "ipv4_utils.h"

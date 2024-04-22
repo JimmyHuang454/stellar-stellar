@@ -1,7 +1,7 @@
 #include <gtest/gtest.h>
 #include <arpa/inet.h>
 
-#include "packet_private.h"
+#include "packet_priv.h"
 
 /******************************************************************************
  * Pcap file: 1-ETH_VLAN_VLAN_IP4_IP4_UDP.pcap

@@ -1,7 +1,7 @@
 #include <string.h>
 #include <stdio.h>
 
-#include "tuple.h"
+#include "stellar/tuple.h"
 #include "crc32_hash.h"
 
 uint32_t tuple2_hash(const struct tuple2 *tuple)

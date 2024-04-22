@@ -1,12 +1,12 @@
-#ifndef _PACKET_H
-#define _PACKET_H
+#ifndef _PACKET_PUB_H
+#define _PACKET_PUB_H
 
 #ifdef __cplusplus
 extern "C"
 {
 #endif
 
-#include "tuple.h"
+#include "stellar/tuple.h"
 
 enum layer_type
 {

@@ -1,8 +1,9 @@
 #include <time.h>
 #include <string.h>
 
+#include "macro.h"
+#include "thread_idx.h"
 #include "id_generator.h"
-#include "stellar.h"
 
 struct id_generator
 {

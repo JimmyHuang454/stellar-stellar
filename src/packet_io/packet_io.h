@@ -7,8 +7,8 @@ extern "C"
 #endif
 
 #include "log.h"
-#include "packet.h"
-#include "stellar.h"
+#include "macro.h"
+#include "packet_priv.h"
 
 #define PACKET_IO_LOG_STATE(format, ...) LOG_STATE("packet_io", format, ##__VA_ARGS__)
 #define PACKET_IO_LOG_ERROR(format, ...) LOG_ERROR("packet_io", format, ##__VA_ARGS__)

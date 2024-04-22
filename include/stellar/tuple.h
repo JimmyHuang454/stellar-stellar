@@ -1,5 +1,5 @@
-#ifndef _TUPLE_H
-#define _TUPLE_H
+#ifndef _TUPLE_PUB_H
+#define _TUPLE_PUB_H
 
 #ifdef __cplusplus
 extern "C"

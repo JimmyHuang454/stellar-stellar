@@ -1,15 +1,13 @@
-#ifndef _STELLAR_H
-#define _STELLAR_H
+#ifndef _MACRO_H
+#define _MACRO_H
 
 #ifdef __cplusplus
 extern "C"
 {
 #endif
 
-#include <stdint.h>
-
-#define MAX_THREAD_NUM 256
 #define RX_BURST_MAX 32
+#define MAX_THREAD_NUM 256 // limit by id_generator
 
 #define ATOMIC_INC(x) __atomic_fetch_add(x, 1, __ATOMIC_RELAXED)
 #define ATOMIC_DEC(x) __atomic_fetch_sub(x, 1, __ATOMIC_RELAXED)
@@ -23,15 +21,10 @@ extern "C"
 #define unlikely(expr) __builtin_expect((expr), 0)
 
 #ifdef STELLAR_GIT_VERSION
-static __attribute__((__used__)) const char *__stellar_version = STELLAR_GIT_VERSION;
+    static __attribute__((__used__)) const char *__stellar_version = STELLAR_GIT_VERSION;
 #else
-static __attribute__((__used__)) const char *__stellar_version = "Unknown";
+    static __attribute__((__used__)) const char *__stellar_version = "Unknown";
 #endif
-
-static inline uint8_t stellar_get_current_thread_index()
-{
-    return 0;
-}
 
 #ifdef __cplusplus
 }
