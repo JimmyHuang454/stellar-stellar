@@ -39,7 +39,7 @@ static inline int duplicated_packet_key_get(const struct packet *packet, struct 
     {
         return -1;
     }
-    const struct packet_layer *l4_layer = packet_get_innermost_layer(packet, LAYER_TYPE_L4);
+    const struct packet_layer *l4_layer = packet_get_innermost_layer(packet, (enum layer_type)(LAYER_TYPE_TCP | LAYER_TYPE_UDP));
     if (l4_layer == NULL)
     {
         return -1;
