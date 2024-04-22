@@ -26,6 +26,11 @@
 #ifndef TIMEOUT_H
 #define TIMEOUT_H
 
+#ifdef __cplusplus
+extern "C"
+{
+#endif
+
 #include <stdbool.h> /* bool */
 #include <stdio.h>	 /* FILE */
 
@@ -258,5 +263,9 @@ TIMEOUT_PUBLIC struct timeout *timeouts_next(struct timeouts *, struct timeouts_
 
 #define timeouts_addf(T, to, timeout) \
 	timeouts_add((T), (to), timeouts_f2i((T), (timeout)))
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif /* TIMEOUT_H */

@@ -1,12 +1,12 @@
 #ifndef _GTEST_UTILS_H
 #define _GTEST_UTILS_H
 
+#include <gtest/gtest.h>
+
 #ifdef __cplusplus
 extern "C"
 {
 #endif
-
-#include <gtest/gtest.h>
 
 #include "udp_utils.h"
 #include "tcp_utils.h"
