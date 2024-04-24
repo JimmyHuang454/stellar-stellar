@@ -19,7 +19,9 @@ void session_table_set_freecb(struct session_table *table, session_free_cb free_
 // return -1: failed
 int session_table_add(struct session_table *table, const struct tuple6 *tuple, struct session *sess);
 void session_table_del(struct session_table *table, const struct tuple6 *tuple);
-struct session *session_table_find_tuple(struct session_table *table, const struct tuple6 *tuple);
+struct session *session_table_find_sessid(struct session_table *table, uint64_t id);
+struct session *session_table_find_tuple6(struct session_table *table, const struct tuple6 *tuple);
+struct session *session_table_find_tuple4(struct session_table *table, const struct tuple4 *tuple);
 struct session *session_table_find_lru(struct session_table *table);
 
 #ifdef __cplusplus
