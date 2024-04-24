@@ -95,9 +95,9 @@ const struct raw_layer *packet_get_raw_layer(const struct packet *pkt, int idx);
 const struct raw_layer *packet_get_innermost_raw_layer(const struct packet *pkt, enum layer_proto type);
 const struct raw_layer *packet_get_outermost_raw_layer(const struct packet *pkt, enum layer_proto type);
 
-// direction 1: E2I
-// direction 0: I2E
-uint64_t packet_get_hash(const struct packet *pkt, enum ldbc_method method, int direction);
+// direction: PACKET_DIRECTION_OUTGOING = 0 (Internal -> External)
+// direction: PACKET_DIRECTION_INCOMING = 1 (External -> Internal)
+uint64_t packet_get_hash(const struct packet *pkt, enum ldbc_method method, enum packet_direction direction);
 
 #ifdef __cplusplus
 }
