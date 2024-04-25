@@ -8,7 +8,7 @@ extern "C"
 
 #include <stdint.h>
 
-uint8_t stellar_get_current_thread_index();
+uint16_t stellar_get_current_thread_index();
 
 #ifdef __cplusplus
 }

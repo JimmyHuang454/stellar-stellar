@@ -2,7 +2,7 @@
 #include <string.h>
 
 #include "macro.h"
-#include "thread_idx.h"
+#include "stellar_priv.h"
 #include "id_generator.h"
 
 struct id_generator

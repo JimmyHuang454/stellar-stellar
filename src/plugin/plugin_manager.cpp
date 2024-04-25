@@ -1,7 +1,7 @@
 #include <assert.h>
 #include "plugin_manager.h"
 #include "session_priv.h"
-#include "thread_idx.h"
+#include "stellar_priv.h"
 
 struct plugin_manager
 {

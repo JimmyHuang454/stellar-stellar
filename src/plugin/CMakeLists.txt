@@ -1,3 +1,3 @@
 add_library(plugin_manager plugin_manager.cpp)
 target_include_directories(plugin_manager PUBLIC ${CMAKE_CURRENT_LIST_DIR})
-target_link_libraries(plugin_manager session_manager thread_idx)
+target_link_libraries(plugin_manager session_manager core)

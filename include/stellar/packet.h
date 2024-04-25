@@ -90,7 +90,6 @@ uint16_t packet_get_payload_len(const struct packet *pkt);
 int packet_need_drop(const struct packet *pkt);
 void packet_set_drop(struct packet *pkt);
 
-void packet_set_ctrl(struct packet *pkt);
 int packet_is_ctrl(const struct packet *pkt);
 
 void packet_set_direction(struct packet *pkt, int dir);

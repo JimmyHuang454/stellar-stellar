@@ -60,6 +60,10 @@ enum session_stat
     STAT_DUP_PKTS_BYPASS,
     STAT_DUP_BYTES_BYPASS,
 
+    STAT_INJ_PKTS_FAIL,  // TODO
+    STAT_INJ_PKTS_SUSS,  // TODO
+    STAT_INJ_BYTES_SUSS, // TODO
+
     // control packet
     STAT_CTRL_PKTS_RX,  // TODO
     STAT_CTRL_BYTES_RX, // TODO

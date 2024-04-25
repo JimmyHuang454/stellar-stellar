@@ -15,7 +15,7 @@
 
 struct dumpfile_io
 {
-    uint8_t nr_threads;
+    uint16_t nr_threads;
     char directory[256];
 
     pcap_t *pcap;
@@ -124,7 +124,7 @@ static void *dumpfile_thread(void *arg)
  * Public API
  ******************************************************************************/
 
-struct dumpfile_io *dumpfile_io_new(const char *directory, uint8_t nr_threads)
+struct dumpfile_io *dumpfile_io_new(const char *directory, uint16_t nr_threads)
 {
     pthread_t tid;
     struct dumpfile_io *handle = (struct dumpfile_io *)calloc(1, sizeof(struct dumpfile_io));
