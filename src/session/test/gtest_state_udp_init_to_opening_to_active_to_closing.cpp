@@ -121,10 +121,10 @@ TEST(UDP_INIT_TO_OPENING_TO_ACTIVE_TO_CLOSING, TEST)
     // check stat
     stat = session_manager_stat(mgr);
     EXPECT_TRUE(stat);
-    EXPECT_TRUE(stat->nr_udp_sess_used == 1);
-    EXPECT_TRUE(stat->nr_udp_sess_opening == 0);
-    EXPECT_TRUE(stat->nr_udp_sess_active == 1);
-    EXPECT_TRUE(stat->nr_udp_sess_closing == 0);
+    EXPECT_TRUE(stat->curr_nr_udp_sess_used == 1);
+    EXPECT_TRUE(stat->curr_nr_udp_sess_opening == 0);
+    EXPECT_TRUE(stat->curr_nr_udp_sess_active == 1);
+    EXPECT_TRUE(stat->curr_nr_udp_sess_closing == 0);
 
     // expire session
     EXPECT_TRUE(session_manager_get_expired_session(mgr, 2 + opts.udp_data_timeout) == NULL);           // active -> closing
@@ -139,10 +139,10 @@ TEST(UDP_INIT_TO_OPENING_TO_ACTIVE_TO_CLOSING, TEST)
     // check stat
     stat = session_manager_stat(mgr);
     EXPECT_TRUE(stat);
-    EXPECT_TRUE(stat->nr_udp_sess_used == 0);
-    EXPECT_TRUE(stat->nr_udp_sess_opening == 0);
-    EXPECT_TRUE(stat->nr_udp_sess_active == 0);
-    EXPECT_TRUE(stat->nr_udp_sess_closing == 0);
+    EXPECT_TRUE(stat->curr_nr_udp_sess_used == 0);
+    EXPECT_TRUE(stat->curr_nr_udp_sess_opening == 0);
+    EXPECT_TRUE(stat->curr_nr_udp_sess_active == 0);
+    EXPECT_TRUE(stat->curr_nr_udp_sess_closing == 0);
 
     session_manager_free(mgr);
 }
