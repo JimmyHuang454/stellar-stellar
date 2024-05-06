@@ -137,7 +137,8 @@ TEST(TCP_REASSEMBLY, REPEAT)
 
     seg = tcp_segment_new(100, "ABCDEFGHIJ", 10);
     EXPECT_TRUE(seg != NULL);
-    EXPECT_TRUE(tcp_reassembly_push(queue, seg, 0) == 1);
+    EXPECT_TRUE(tcp_reassembly_push(queue, seg, 0) == -2); // repeat
+    tcp_segment_free(seg);
 
     seg = tcp_reassembly_pop(queue);
     EXPECT_TRUE(seg != NULL);
@@ -299,46 +300,49 @@ TEST(TCP_REASSEMBLY, MAX_TIMEOUT)
     tcp_reassembly_set_recv_next(queue, 90);
 
     /*
-     * +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-     * |0|1|2|3|4|5|6|7|8|9|a|b|c|d|e|f|g|h|i|j|
-     * +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
-     *  |                  |A|B|C|D|E|F|G|H|I|J|
-     *  |                  +-+-+-+-+-+-+-+-+-+-+
-     *  |                   |                 |
-     *  +---> 90            +---> 100         +---> 109
+     * +-+-+-+-+-+-+-+-+-+-+
+     * |0|1|2|3|4|5|6|7|8|9|
+     * +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+     *  |        |A|B|C|D|E|F|G|H|I|J|
+     *  |        +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
+     *  |         |        |a|b|c|d|e|f|g|h|i|j|
+     *  |         |        +-+-+-+-+-+-+-+-+-+-+
+     *  |         |         |
+     *  +---> 90  +-->95    +---> 100
      */
-
-    seg = tcp_segment_new(100, "abcdefghij", 10);
-    EXPECT_TRUE(seg != NULL);
-    EXPECT_TRUE(tcp_reassembly_push(queue, seg, 1) == 0);
-
-    seg = tcp_segment_new(100, "ABCDEFGHIJ", 10);
-    EXPECT_TRUE(seg != NULL);
-    EXPECT_TRUE(tcp_reassembly_push(queue, seg, 2) == 1);
 
     seg = tcp_segment_new(90, "0123456789", 10);
     EXPECT_TRUE(seg != NULL);
-    EXPECT_TRUE(tcp_reassembly_push(queue, seg, 3) == 0);
+    EXPECT_TRUE(tcp_reassembly_push(queue, seg, 1) == 0);
 
-    seg = tcp_reassembly_expire(queue, 11);
+    seg = tcp_segment_new(95, "ABCDEFGHIJ", 10);
     EXPECT_TRUE(seg != NULL);
-    EXPECT_TRUE(seg->len == 10);
-    EXPECT_TRUE(memcmp(seg->data, "abcdefghij", seg->len) == 0);
-    tcp_segment_free(seg);
+    EXPECT_TRUE(tcp_reassembly_push(queue, seg, 2) == 1);
+
+    seg = tcp_segment_new(100, "abcdefghij", 10);
+    EXPECT_TRUE(seg != NULL);
+    EXPECT_TRUE(tcp_reassembly_push(queue, seg, 3) == 1);
 
     seg = tcp_reassembly_expire(queue, 11);
-    EXPECT_TRUE(seg == NULL);
-
-    seg = tcp_reassembly_pop(queue);
     EXPECT_TRUE(seg != NULL);
     EXPECT_TRUE(seg->len == 10);
     EXPECT_TRUE(memcmp(seg->data, "0123456789", seg->len) == 0);
     tcp_segment_free(seg);
 
+    seg = tcp_reassembly_expire(queue, 11);
+    EXPECT_TRUE(seg == NULL);
+
+    tcp_reassembly_inc_recv_next(queue, 10);
     seg = tcp_reassembly_pop(queue);
     EXPECT_TRUE(seg != NULL);
-    EXPECT_TRUE(seg->len == 10);
-    EXPECT_TRUE(memcmp(seg->data, "ABCDEFGHIJ", seg->len) == 0);
+    EXPECT_TRUE(seg->len == 5);
+    EXPECT_TRUE(memcmp(seg->data, "FGHIJ", seg->len) == 0);
+    tcp_segment_free(seg);
+
+    seg = tcp_reassembly_pop(queue);
+    EXPECT_TRUE(seg != NULL);
+    EXPECT_TRUE(seg->len == 5);
+    EXPECT_TRUE(memcmp(seg->data, "fghij", seg->len) == 0);
     tcp_segment_free(seg);
 
     EXPECT_TRUE(tcp_reassembly_pop(queue) == NULL);

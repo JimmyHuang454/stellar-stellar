@@ -225,16 +225,6 @@ static int check_options(const struct session_manager_options *opts)
  * TCP
  ******************************************************************************/
 
-/*
- * The next routines deal with comparing 32 bit unsigned ints
- * and worry about wraparound (automatic with unsigned arithmetic).
- */
-
-static inline bool before(uint32_t seq1, uint32_t seq2)
-{
-     return (int32_t)(seq1 - seq2) < 0;
-}
-
 static void tcp_clean(struct session_manager *mgr, struct session *sess)
 {
      struct tcp_reassembly *c2s_ssembler = sess->tcp_halfs[SESSION_DIRECTION_C2S].assembler;
@@ -278,6 +268,11 @@ static int tcp_init(struct session_manager *mgr, struct session *sess)
           tcp_clean(mgr, sess);
           return -1;
      }
+
+     SESSION_LOG_DEBUG("session %lu %s new c2s tcp assembler %p, s2c tcp assembler %p",
+                       session_get_id(sess), session_get_tuple_str(sess),
+                       sess->tcp_halfs[SESSION_DIRECTION_C2S].assembler,
+                       sess->tcp_halfs[SESSION_DIRECTION_S2C].assembler);
 
      return 0;
 }
@@ -340,6 +335,7 @@ static void tcp_update(struct session_manager *mgr, struct session *sess, enum s
           mgr->stat.nr_tcp_seg_received++;
 
           uint32_t rcv_nxt = tcp_reassembly_get_recv_next(half->assembler);
+          // in order
           if (half->seq == rcv_nxt)
           {
                session_inc_stat(sess, dir, STAT_TCP_SEGS_INORDER, 1);
@@ -350,16 +346,22 @@ static void tcp_update(struct session_manager *mgr, struct session *sess, enum s
                half->in_order.len = len;
                tcp_reassembly_inc_recv_next(half->assembler, len);
           }
-          else if (before(half->seq, rcv_nxt))
+          // retransmission
+          else if (uint32_before(uint32_add(half->seq, len), rcv_nxt))
           {
-               session_inc_stat(sess, dir, STAT_TCP_SEGS_OVERLAP, 1);
-               session_inc_stat(sess, dir, STAT_TCP_PLDS_OVERLAP, len);
-               mgr->stat.nr_tcp_seg_overlap++;
+               session_inc_stat(sess, dir, STAT_TCP_SEGS_RETRANSMIT, 1);
+               session_inc_stat(sess, dir, STAT_TCP_PLDS_RETRANSMIT, len);
+               mgr->stat.nr_tcp_seg_retransmit++;
           }
           else if ((seg = tcp_segment_new(half->seq, tcp_layer->pld_ptr, len)))
           {
                switch (tcp_reassembly_push(half->assembler, seg, now))
                {
+               case -2:
+                    session_inc_stat(sess, dir, STAT_TCP_SEGS_RETRANSMIT, 1);
+                    session_inc_stat(sess, dir, STAT_TCP_PLDS_RETRANSMIT, len);
+                    mgr->stat.nr_tcp_seg_retransmit++;
+                    tcp_segment_free(seg);
                case -1:
                     session_inc_stat(sess, dir, STAT_TCP_SEGS_NOSPACE, 1);
                     session_inc_stat(sess, dir, STAT_TCP_PLDS_NOSPACE, len);
