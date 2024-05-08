@@ -16,7 +16,7 @@ extern "C"
 #define PACKET_MAX_LAYERS 32
 #define PACKET_LOG_ERROR(format, ...) LOG_ERROR("packet", format, ##__VA_ARGS__)
 #define PACKET_LOG_DEBUG(format, ...) void(0)
-//#define PACKET_LOG_DEBUG(format, ...) LOG_DEBUG("packet", format, ##__VA_ARGS__)
+// #define PACKET_LOG_DEBUG(format, ...) LOG_DEBUG("packet", format, ##__VA_ARGS__)
 
 enum ldbc_method
 {
@@ -29,9 +29,10 @@ enum ldbc_method
 
 enum packet_origin
 {
-    PACKET_ORIGIN_MARSIO = 0x1,
-    PACKET_ORIGIN_DUMPFILE = 0x2,
-    PACKET_ORIGIN_USER = 0x3,
+    PACKET_ORIGIN_MARSIO = 0x1,    // packet data in mbuff      (eg: packet I/O mrzcpd mode)
+    PACKET_ORIGIN_DUMPFILE = 0x2,  // packet data in pcap       (eg: packet I/O dumpfile mode)
+    PACKET_ORIGIN_USERSTACK = 0x3, // packet data in user stack (eg: inject packet)
+    PACKET_ORIGIN_USERHEAP = 0x4,  // packet data in user heap  (eg: ip reassembly)
 };
 
 struct packet
@@ -45,7 +46,7 @@ struct packet
     uint16_t data_len;
 
     int need_drop;
-    void *io_ctx;
+    void *origin_ctx; // mbuff or pcap pointer
     enum packet_origin origin;
 };
 
@@ -64,8 +65,8 @@ uint64_t packet_get_hash(const struct packet *pkt, enum ldbc_method method, int 
 void packet_set_origin(struct packet *pkt, enum packet_origin origin);
 enum packet_origin packet_get_origin(const struct packet *pkt);
 
-void packet_set_io_ctx(struct packet *pkt, void *ctx);
-void *packet_get_io_ctx(const struct packet *pkt);
+void packet_set_origin_ctx(struct packet *pkt, void *ctx);
+void *packet_get_origin_ctx(const struct packet *pkt);
 
 int packet_is_fragment(const struct packet *pkt);
 
@@ -78,8 +79,14 @@ struct packet *packet_dup(const struct packet *pkt);
 void packet_set_domain(struct packet *pkt, uint64_t domain);
 uint64_t packet_get_domain(const struct packet *pkt);
 
-void packet_set_route_ctx(struct packet *pkt, const char *route, int len);
-int packet_get_route_ctx(const struct packet *pkt, char *buff, int size); // return len of route ctx
+#define MAX_ROUTE_CTX 64
+struct route_ctx
+{
+    char data[MAX_ROUTE_CTX];
+    int used;
+};
+void packet_set_route_ctx(struct packet *pkt, const struct route_ctx *ctx);
+void packet_get_route_ctx(const struct packet *pkt, struct route_ctx *ctx);
 
 #ifdef __cplusplus
 }

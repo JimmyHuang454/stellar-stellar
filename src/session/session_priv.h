@@ -33,7 +33,7 @@ struct tcp_half
 };
 
 /*
- * sizeof(struct session) = 1024 bytes
+ * sizeof(struct session) > 1024 bytes
  * max thread number = 128
  * per thread max tcp session number = 50000
  * per thread max udp session number = 50000
@@ -42,31 +42,33 @@ struct tcp_half
  */
 struct session
 {
-    uint64_t id;                                   //   8 bytes
-    uint64_t stats[MAX_DIRECTION][MAX_STAT];       // 480 bytes
-    uint64_t timestamps[MAX_TIMESTAMP];            //  16 bytes
-    struct tcp_half tcp_halfs[MAX_DIRECTION];      //  80 bytes
-    struct timeout timeout;                        //  72 bytes -- used for timer
-    struct list_head lru;                          //  16 bytes -- used for lru queue
-    struct list_head free;                         //  16 bytes -- used for free queue
-    struct list_head evicte;                       //  16 bytes -- used for evicte queue
-    UT_hash_handle hh1;                            //  56 bytes -- used for hash table (tuple6)
-    UT_hash_handle hh2;                            //  56 bytes -- used for hash table (tuple4)
-    UT_hash_handle hh3;                            //  56 bytes -- used for hash table (session id)
-    struct tuple6 tuple;                           //  56 bytes
-    char tuple_str[TUPLE6_STR_SIZE];               // 108 bytes
-    const struct packet *first_pkt[MAX_DIRECTION]; //  16 bytes
-    const struct packet *curr_pkt;                 //   8 bytes
-    void *ex_data[EX_DATA_MAX_COUNT];              //  32 bytes
-    void *user_data;                               //   8 bytes
-    int is_symmetric;                              //   4 bytes
-    int dup;                                       //   4 bytes
-    enum session_direction tuple_dir;              //   4 bytes
-    enum session_direction cur_dir;                //   4 bytes
-    enum session_type type;                        //   4 bytes
-    enum session_state state;                      //   4 bytes
-    enum closing_reason reason;                    //   4 bytes
-    struct session_manager_stat *mgr_stat;         //   8 bytes
+    uint64_t id;
+    uint64_t stats[MAX_DIRECTION][MAX_STAT];
+    uint64_t timestamps[MAX_TIMESTAMP];
+    struct tcp_half tcp_halfs[MAX_DIRECTION];
+    struct timeout timeout;
+    struct list_head lru;
+    struct list_head free;
+    struct list_head evicte;
+    UT_hash_handle hh1;
+    UT_hash_handle hh2;
+    UT_hash_handle hh3;
+    struct tuple6 tuple;
+    char tuple_str[TUPLE6_STR_SIZE];
+    struct sid_list sids[MAX_DIRECTION];
+    struct route_ctx route_ctx[MAX_DIRECTION];
+    const struct packet *first_pkt[MAX_DIRECTION];
+    const struct packet *curr_pkt;
+    void *ex_data[EX_DATA_MAX_COUNT];
+    void *user_data;
+    int is_symmetric;
+    int dup;
+    enum session_direction tuple_dir;
+    enum session_direction cur_dir;
+    enum session_type type;
+    enum session_state state;
+    enum closing_reason reason;
+    struct session_manager_stat *mgr_stat;
 };
 
 void session_init(struct session *sess);
@@ -82,6 +84,12 @@ void session_set_dup_traffic(struct session *sess);
 void session_set_closing_reason(struct session *sess, enum closing_reason reason);
 void session_inc_stat(struct session *sess, enum session_direction dir, enum session_stat stat, uint64_t val);
 void session_set_timestamp(struct session *sess, enum session_timestamp type, uint64_t value);
+void session_clear_sid_list(struct session *sess, enum session_direction dir);
+void session_set_sid_list(struct session *sess, enum session_direction dir, const struct sid_list *list);
+void session_get_sid_list(const struct session *sess, enum session_direction dir, struct sid_list *list);
+void session_clear_route_ctx(struct session *sess, enum session_direction dir);
+void session_set_route_ctx(struct session *sess, enum session_direction dir, const struct route_ctx *ctx);
+void session_get_route_ctx(const struct session *sess, enum session_direction dir, struct route_ctx *ctx);
 void session_set_1st_packet(struct session *sess, enum session_direction dir, const struct packet *pkt);
 void session_set_current_packet(struct session *sess, const struct packet *pkt);
 const struct packet *session_get_current_packet(const struct session *sess);

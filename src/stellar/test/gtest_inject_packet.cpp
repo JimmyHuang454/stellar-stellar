@@ -1,0 +1,197 @@
+#include <gtest/gtest.h>
+#include <stdio.h>
+#include <errno.h>
+#include <unistd.h>
+#include <string.h>
+#include <signal.h>
+#include <stdlib.h>
+
+#include "config.h"
+#include "timestamp.h"
+#include "id_generator.h"
+#include "stellar_priv.h"
+#include "session_priv.h"
+
+#define GMOCK_PLUGIN_MANAGER_LOG_ERROR(format, ...) LOG_ERROR("gmock plugin manager", format, ##__VA_ARGS__)
+#define GMOCK_PLUGIN_MANAGER_LOG_DEBUG(format, ...) LOG_DEBUG("gomck plugin manager", format, ##__VA_ARGS__)
+
+static void inject_tcp_rst_condtion(struct session *sess, uint16_t thr_idx)
+{
+    uint64_t session_num = sess->mgr_stat->total_nr_tcp_sess_used;
+
+    switch (session_num)
+    {
+    case 1:
+        // recv SYN packet
+        if (session_get_stat(sess, SESSION_DIRECTION_C2S, STAT_RAW_PKTS_RX) == 1 && session_get_stat(sess, SESSION_DIRECTION_S2C, STAT_RAW_PKTS_RX) == 0)
+        {
+            EXPECT_TRUE(stellar_inject_tcp_rst(sess, SESSION_DIRECTION_C2S, thr_idx) == 0);
+            EXPECT_TRUE(stellar_inject_tcp_rst(sess, SESSION_DIRECTION_S2C, thr_idx) == -1);
+            GMOCK_PLUGIN_MANAGER_LOG_DEBUG("=> inject TCP RST for session %u %s on recv SYN packet", session_get_id(sess), session_get_tuple_str(sess));
+        }
+        break;
+    case 2:
+        // recv SYN-ACK packet
+        if (session_get_stat(sess, SESSION_DIRECTION_C2S, STAT_RAW_PKTS_RX) == 1 && session_get_stat(sess, SESSION_DIRECTION_S2C, STAT_RAW_PKTS_RX) == 1)
+        {
+            EXPECT_TRUE(stellar_inject_tcp_rst(sess, SESSION_DIRECTION_C2S, thr_idx) == 0);
+            EXPECT_TRUE(stellar_inject_tcp_rst(sess, SESSION_DIRECTION_S2C, thr_idx) == 0);
+            GMOCK_PLUGIN_MANAGER_LOG_DEBUG("=> inject TCP RST for session %u %s on recv SYN-ACK packet", session_get_id(sess), session_get_tuple_str(sess));
+        }
+        break;
+    case 3:
+        // recv sub-ACK packet
+        if (session_get_stat(sess, SESSION_DIRECTION_C2S, STAT_RAW_PKTS_RX) == 2 && session_get_stat(sess, SESSION_DIRECTION_S2C, STAT_RAW_PKTS_RX) == 1)
+        {
+            EXPECT_TRUE(stellar_inject_tcp_rst(sess, SESSION_DIRECTION_C2S, thr_idx) == 0);
+            EXPECT_TRUE(stellar_inject_tcp_rst(sess, SESSION_DIRECTION_S2C, thr_idx) == 0);
+            GMOCK_PLUGIN_MANAGER_LOG_DEBUG("=> inject TCP RST for session %u %s on recv sub-ACK packet", session_get_id(sess), session_get_tuple_str(sess));
+        }
+        break;
+    case 4:
+        // recv C2S Payload
+        if (session_get_stat(sess, SESSION_DIRECTION_C2S, STAT_INJ_PKTS_SUSS) == 0 && session_get_stat(sess, SESSION_DIRECTION_C2S, STAT_TCP_SEGS_RX) == 1)
+        {
+            EXPECT_TRUE(stellar_inject_tcp_rst(sess, SESSION_DIRECTION_C2S, thr_idx) == 0);
+            EXPECT_TRUE(stellar_inject_tcp_rst(sess, SESSION_DIRECTION_S2C, thr_idx) == 0);
+            GMOCK_PLUGIN_MANAGER_LOG_DEBUG("=> inject TCP RST for session %u %s on recv C2S first payload packet", session_get_id(sess), session_get_tuple_str(sess));
+        }
+        break;
+    case 5:
+        // recv S2C Payload
+        if (session_get_stat(sess, SESSION_DIRECTION_S2C, STAT_INJ_PKTS_SUSS) == 0 && session_get_stat(sess, SESSION_DIRECTION_S2C, STAT_TCP_SEGS_RX) == 1)
+        {
+            EXPECT_TRUE(stellar_inject_tcp_rst(sess, SESSION_DIRECTION_C2S, thr_idx) == 0);
+            EXPECT_TRUE(stellar_inject_tcp_rst(sess, SESSION_DIRECTION_S2C, thr_idx) == 0);
+            GMOCK_PLUGIN_MANAGER_LOG_DEBUG("=> inject TCP RST for session %u %s on recv S2C first payload packet", session_get_id(sess), session_get_tuple_str(sess));
+        }
+        break;
+    default:
+        break;
+    }
+}
+
+/******************************************************************************
+ * gmock plugin manager
+ ******************************************************************************/
+
+struct plugin_manager
+{
+};
+
+void *plugin_manager_new_ctx(struct session *sess)
+{
+    return sess;
+}
+
+void plugin_manager_free_ctx(void *ctx)
+{
+    struct session *sess = (struct session *)ctx;
+
+    char buff[4096] = {0};
+    session_to_json(sess, buff, sizeof(buff));
+    GMOCK_PLUGIN_MANAGER_LOG_DEBUG("=> session: %s", buff);
+}
+
+struct plugin_manager *plugin_manager_new(void)
+{
+    static struct plugin_manager mgr;
+    return &mgr;
+}
+
+void plugin_manager_free(struct plugin_manager *mgr)
+{
+}
+
+void plugin_manager_dispatch_session(struct plugin_manager *mgr, struct session *sess, struct packet *pkt)
+{
+    struct tcp_segment *seg;
+    enum session_type type = session_get_type(sess);
+    uint16_t thr_idx = stellar_get_current_thread_index();
+    GMOCK_PLUGIN_MANAGER_LOG_DEBUG("=> thread [%d] plugin dispatch session: %lu %s, type: %s, state: %s", thr_idx,
+                                   session_get_id(sess), session_get_tuple_str(sess), session_type_to_str(type), session_state_to_str(session_get_state(sess)));
+
+    if (packet_is_ctrl(pkt))
+    {
+    }
+    else
+    {
+        switch (type)
+        {
+        case SESSION_TYPE_TCP:
+            while ((seg = session_get_tcp_segment(sess)) != NULL)
+            {
+                session_free_tcp_segment(sess, seg);
+            }
+            inject_tcp_rst_condtion(sess, thr_idx);
+            break;
+        case SESSION_TYPE_UDP:
+            break;
+        default:
+            assert(0);
+            break;
+        }
+    }
+}
+
+void plugin_manager_dispatch_packet(struct plugin_manager *mgr, struct packet *pkt)
+{
+}
+
+/******************************************************************************
+ * gmock main
+ ******************************************************************************/
+
+static const char *log_config_file = "./conf/log.toml";
+static const char *stellar_config_file = "./conf/stellar.toml";
+
+int gmock_main(int argc, char **argv)
+{
+    int run_time_ms = atoi(argv[0]);
+    timestamp_update();
+    EXPECT_TRUE(log_init(log_config_file) == 0);
+    EXPECT_TRUE(stellar_load_config(stellar_config_file, config) == 0);
+    EXPECT_TRUE(id_generator_init(config->dev_opts.base, config->dev_opts.offset) == 0);
+    runtime->stat = stellar_stat_new(config->io_opts.nr_threads);
+    EXPECT_TRUE(runtime->stat);
+    runtime->plug_mgr = plugin_manager_new();
+    EXPECT_TRUE(runtime->plug_mgr);
+    runtime->packet_io = packet_io_new(&config->io_opts);
+    EXPECT_TRUE(runtime->packet_io);
+    EXPECT_TRUE(stellar_thread_init(runtime, config) == 0);
+    EXPECT_TRUE(stellar_thread_run(runtime, config) == 0);
+    runtime->stat_last_output_ts = timestamp_get_msec();
+    for (int i = 0; i < run_time_ms; i++)
+    {
+        timestamp_update();
+        if (timestamp_get_msec() - runtime->stat_last_output_ts > 2000)
+        {
+            runtime->stat_last_output_ts = timestamp_get_msec();
+            stellar_stat_output(runtime->stat);
+        }
+        usleep(1000); // 1ms
+    }
+    ATOMIC_SET(&runtime->need_exit, 1);
+    stellar_thread_join(runtime, config);
+    stellar_thread_clean(runtime, config);
+    packet_io_free(runtime->packet_io);
+    plugin_manager_free(runtime->plug_mgr);
+    stellar_stat_free(runtime->stat);
+    log_free();
+
+    return 0;
+}
+
+#if 1
+TEST(INJECT, TCP_RST)
+{
+    char *argv[] = {"30000"}; // 30 seconds
+    EXPECT_TRUE(gmock_main(1, argv) == 0);
+}
+#endif
+
+int main(int argc, char **argv)
+{
+    ::testing::InitGoogleTest(&argc, argv);
+    return RUN_ALL_TESTS();
+}
