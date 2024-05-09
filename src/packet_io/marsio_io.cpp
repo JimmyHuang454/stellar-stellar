@@ -172,6 +172,7 @@ int marsio_io_ingress(struct marsio_io *handle, uint16_t thr_idx, struct packet 
         packet_parse(pkt, data, len);
         packet_set_origin_ctx(pkt, mbuff);
         packet_set_origin(pkt, PACKET_ORIGIN_MARSIO);
+        packet_set_action(pkt, PACKET_ACTION_FORWARD);
         nr_parsed++;
 
         if (marsio_buff_is_ctrlbuf(mbuff))

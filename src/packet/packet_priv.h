@@ -45,8 +45,8 @@ struct packet
     const char *data_ptr;
     uint16_t data_len;
 
-    int need_drop;
     void *origin_ctx; // mbuff or pcap pointer
+    enum packet_action action;
     enum packet_origin origin;
 };
 
@@ -62,23 +62,6 @@ uint64_t packet_get_hash(const struct packet *pkt, enum ldbc_method method, int 
  * Utils
  ******************************************************************************/
 
-void packet_set_origin(struct packet *pkt, enum packet_origin origin);
-enum packet_origin packet_get_origin(const struct packet *pkt);
-
-void packet_set_origin_ctx(struct packet *pkt, void *ctx);
-void *packet_get_origin_ctx(const struct packet *pkt);
-
-int packet_is_fragment(const struct packet *pkt);
-
-void packet_set_ctrl(struct packet *pkt);
-
-struct packet *packet_new(uint16_t pkt_len);
-void packet_free(struct packet *pkt);
-struct packet *packet_dup(const struct packet *pkt);
-
-void packet_set_domain(struct packet *pkt, uint64_t domain);
-uint64_t packet_get_domain(const struct packet *pkt);
-
 #define MAX_ROUTE_CTX 64
 struct route_ctx
 {
@@ -87,6 +70,31 @@ struct route_ctx
 };
 void packet_set_route_ctx(struct packet *pkt, const struct route_ctx *ctx);
 void packet_get_route_ctx(const struct packet *pkt, struct route_ctx *ctx);
+
+void packet_set_origin(struct packet *pkt, enum packet_origin origin);
+enum packet_origin packet_get_origin(const struct packet *pkt);
+
+void packet_set_origin_ctx(struct packet *pkt, void *ctx);
+void *packet_get_origin_ctx(const struct packet *pkt);
+
+void packet_set_domain(struct packet *pkt, uint64_t domain);
+uint64_t packet_get_domain(const struct packet *pkt);
+
+void packet_set_ctrl(struct packet *pkt);
+int packet_is_ctrl(const struct packet *pkt);
+
+void packet_set_sid_list(struct packet *pkt, const struct sid_list *list);
+void packet_get_sid_list(const struct packet *pkt, struct sid_list *list);
+void packet_append_sid_list(struct packet *pkt, const struct sid_list *list);
+
+struct packet *packet_new(uint16_t pkt_len);
+void packet_free(struct packet *pkt);
+struct packet *packet_dup(const struct packet *pkt);
+
+void packet_set_session_id(struct packet *pkt, uint64_t sess_id);
+void packet_set_direction(struct packet *pkt, enum packet_direction dir);
+
+int packet_is_fragment(const struct packet *pkt);
 
 #ifdef __cplusplus
 }
