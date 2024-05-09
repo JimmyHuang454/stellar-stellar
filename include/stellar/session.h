@@ -63,6 +63,7 @@ enum session_stat
     STAT_RAW_PACKETS_DROPPED,
     STAT_RAW_BYTES_DROPPED,
 
+    // duplicate packets
     STAT_DUPLICATE_PACKETS_BYPASS,
     STAT_DUPLICATE_BYTES_BYPASS,
 
