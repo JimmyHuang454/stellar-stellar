@@ -85,7 +85,7 @@ void session_set_direction(struct session *sess, enum session_direction dir);
 void session_set_flow_direction(struct session *sess, enum flow_direction dir);
 void session_set_state(struct session *sess, enum session_state state);
 void session_set_type(struct session *sess, enum session_type type);
-void session_set_dup_traffic(struct session *sess);
+void session_set_duplicate_traffic(struct session *sess);
 void session_set_closing_reason(struct session *sess, enum closing_reason reason);
 void session_inc_stat(struct session *sess, enum flow_direction dir, enum session_stat stat, uint64_t val);
 void session_set_timestamp(struct session *sess, enum session_timestamp type, uint64_t value);

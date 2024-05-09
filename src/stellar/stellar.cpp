@@ -18,27 +18,23 @@ static void update_session_stat(struct session *sess, struct packet *pkt)
 {
     if (sess)
     {
-        enum session_stat stat_pkt;
-        enum session_stat stat_byte;
         enum flow_direction dir = session_get_flow_direction(sess);
         int is_ctrl = packet_is_ctrl(pkt);
         switch (packet_get_action(pkt))
         {
         case PACKET_ACTION_DROP:
-            stat_pkt = is_ctrl ? STAT_CTRL_PKTS_DROP : STAT_RAW_PKTS_DROP;
-            stat_byte = is_ctrl ? STAT_CTRL_BYTES_DROP : STAT_RAW_BYTES_DROP;
+            session_inc_stat(sess, dir, (is_ctrl ? STAT_CONTROL_PACKETS_DROPPED : STAT_RAW_PACKETS_DROPPED), 1);
+            session_inc_stat(sess, dir, (is_ctrl ? STAT_CONTROL_BYTES_DROPPED : STAT_RAW_BYTES_DROPPED), packet_get_len(pkt));
             break;
         case PACKET_ACTION_FORWARD:
+            session_inc_stat(sess, dir, (is_ctrl ? STAT_CONTROL_PACKETS_TRANSMITTED : STAT_RAW_PACKETS_TRANSMITTED), 1);
+            session_inc_stat(sess, dir, (is_ctrl ? STAT_CONTROL_BYTES_TRANSMITTED : STAT_RAW_BYTES_TRANSMITTED), packet_get_len(pkt));
             break;
-            stat_pkt = is_ctrl ? STAT_CTRL_PKTS_TX : STAT_RAW_PKTS_TX;
-            stat_byte = is_ctrl ? STAT_CTRL_BYTES_TX : STAT_RAW_BYTES_TX;
         default:
             assert(0);
             break;
         }
 
-        session_inc_stat(sess, dir, stat_pkt, 1);
-        session_inc_stat(sess, dir, stat_byte, packet_get_len(pkt));
         session_set_current_packet(sess, NULL);
         session_set_flow_direction(sess, FLOW_DIRECTION_NONE);
     }

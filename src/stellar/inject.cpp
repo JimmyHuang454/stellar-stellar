@@ -308,7 +308,7 @@ int stellar_inject_tcp_flags(const struct session *sess, enum flow_direction inj
 
     if (session_get_type(sess) != SESSION_TYPE_TCP)
     {
-        session_inc_stat((struct session *)sess, inject_dir, STAT_INJ_PKTS_FAIL, 1);
+        session_inc_stat((struct session *)sess, inject_dir, STAT_INJECTED_PACKETS_FAILED, 1);
         INJECT_PACKET_LOG_ERROR("session %ld is not a TCP session, cannot inject TCP RST", session_get_id(sess));
         return -1;
     }
@@ -316,7 +316,7 @@ int stellar_inject_tcp_flags(const struct session *sess, enum flow_direction inj
     const struct packet *pkt = session_get_first_packet(sess, inject_dir);
     if (pkt == NULL)
     {
-        session_inc_stat((struct session *)sess, inject_dir, STAT_INJ_PKTS_FAIL, 1);
+        session_inc_stat((struct session *)sess, inject_dir, STAT_INJECTED_PACKETS_FAILED, 1);
         INJECT_PACKET_LOG_ERROR("session %ld has no %s first packet, cannot inject TCP RST", session_get_id(sess), flow_direction_to_str(inject_dir));
         return -1;
     }
@@ -332,7 +332,7 @@ int stellar_inject_tcp_flags(const struct session *sess, enum flow_direction inj
     if (len <= 0)
     {
         INJECT_PACKET_LOG_ERROR("session %ld build TCP %s RST packet failed, %s", session_get_id(sess), flow_direction_to_str(inject_dir), strerror(len));
-        session_inc_stat((struct session *)sess, inject_dir, STAT_INJ_PKTS_FAIL, 1);
+        session_inc_stat((struct session *)sess, inject_dir, STAT_INJECTED_PACKETS_FAILED, 1);
         return -1;
     }
 
@@ -347,14 +347,14 @@ int stellar_inject_tcp_flags(const struct session *sess, enum flow_direction inj
     packet_set_origin_ctx(&inj_pkt, &meta);
     if (packet_io_inject(runtime->packet_io, thr_idx, &inj_pkt, 1) == 1)
     {
-        session_inc_stat((struct session *)sess, inject_dir, STAT_INJ_PKTS_SUSS, 1);
-        session_inc_stat((struct session *)sess, inject_dir, STAT_INJ_BYTES_SUSS, len);
+        session_inc_stat((struct session *)sess, inject_dir, STAT_INJECTED_PACKETS_SUCCESS, 1);
+        session_inc_stat((struct session *)sess, inject_dir, STAT_INJECTED_BYTES_SUCCESS, len);
         return 0;
     }
     else
     {
         INJECT_PACKET_LOG_ERROR("session %ld inject TCP %s RST packet failed, packet I/O nospace", session_get_id(sess), flow_direction_to_str(inject_dir));
-        session_inc_stat((struct session *)sess, inject_dir, STAT_INJ_PKTS_FAIL, 1);
+        session_inc_stat((struct session *)sess, inject_dir, STAT_INJECTED_PACKETS_FAILED, 1);
         return -1;
     }
 }
