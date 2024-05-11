@@ -30,6 +30,7 @@ struct tcp_half
     uint32_t ack;
     uint16_t len;
     uint8_t flags;
+    uint8_t history;
 };
 
 /*
