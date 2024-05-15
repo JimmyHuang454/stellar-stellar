@@ -175,9 +175,7 @@ void packet_injector_test_frame_run(struct packet_injector_case *test)
     EXPECT_TRUE(replace_file_string(config_file_abs_path, "dumpfile_dir = \"/tmp/dumpfile/\"", temp) == 0);
 
     // run packet injector
-    chdir(test->work_dir);
-    system_cmd(test->packet_injector_cmd);
-    chdir("../");
+    system_cmd("cd %s && %s && cd ..", test->work_dir, test->packet_injector_cmd);
 
     // compare pcap
     if (test->c2s_output_pcap && test->c2s_expect_pcap)
