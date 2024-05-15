@@ -38,3 +38,4 @@ curl -v http://http.badssl.selftest.gdnt-cloud.website --resolve "http.badssl.se
 | tcp-rst     | c2s-packet  | 1           | After recv SYN               | Failed      |
 | tcp-rst     | s2c-packet  | 1           | After recv SYN-ACK           | Success     |
 | tcp-rst     | c2s-packet  | 2           | After recv Sub-ACK           | Success     |
+| tcp-rst     | c2s-packet  | 3           | Atter recv C2S First-Payload | Success     |
