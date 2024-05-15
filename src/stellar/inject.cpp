@@ -187,7 +187,7 @@ static inline void calc_tcp_seq_ack(const struct session *sess, enum flow_direct
      *      ack = current_packet_ack + current_packet_payload_len + 1
      */
 
-    enum flow_direction curr_dir = session_get_flow_direction(sess);
+    enum flow_direction curr_dir = session_get_current_flow_direction(sess);
     const struct tcp_half *tcp_curr_half = &sess->tcp_halfs[curr_dir];
     if (inject_dir == curr_dir)
     {

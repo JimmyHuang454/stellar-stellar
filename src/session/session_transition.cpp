@@ -159,6 +159,6 @@ void session_transition_log(struct session *sess, enum session_state curr_state,
     session_inputs_to_str(inputs, reason, sizeof(reason));
     SESSION_TRANSITION_LOG_INFO("%s session %lu %s (%s) %s -> %s",
                                 session_type_to_str(session_get_type(sess)),
-                                session_get_id(sess), session_get_tuple_str(sess), reason,
+                                session_get_id(sess), session_get_tuple6_str(sess), reason,
                                 session_state_to_str(curr_state), session_state_to_str(next_state));
 }

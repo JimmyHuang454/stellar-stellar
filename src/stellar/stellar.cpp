@@ -18,7 +18,7 @@ static void update_session_stat(struct session *sess, struct packet *pkt)
 {
     if (sess)
     {
-        enum flow_direction dir = session_get_flow_direction(sess);
+        enum flow_direction dir = session_get_current_flow_direction(sess);
         int is_ctrl = packet_is_ctrl(pkt);
         switch (packet_get_action(pkt))
         {
