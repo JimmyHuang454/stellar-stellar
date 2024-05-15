@@ -571,7 +571,7 @@ static void session_update(struct session *sess, enum session_state next_state, 
           packet_get_route_ctx(pkt, &ctx);
           packet_get_sid_list(pkt, &list);
 
-          session_set_first_packet(sess, dir, pkt);
+          session_set_first_packet(sess, dir, packet_dup(pkt));
           session_set_route_ctx(sess, dir, &ctx);
           session_set_sid_list(sess, dir, &list);
      }

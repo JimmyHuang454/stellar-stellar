@@ -30,3 +30,11 @@ tcpdump -i virtio_dign_s host 192.0.2.110 and port 80 -n -v -w virtio_dign_s.pca
 kubectl -n tsg-os-system exec -it dign-client-9h8rm -c dign-client sh
 curl -v http://http.badssl.selftest.gdnt-cloud.website --resolve "http.badssl.selftest.gdnt-cloud.website:80:192.0.2.110"
 ```
+
+## 结果
+
+| -t          | -c          | -n          | Note                         | result      |
+| ----------- | ----------- | ----------- | ---------------------------- | ----------- |
+| tcp-rst     | c2s-packet  | 1           | After recv SYN               | Failed      |
+| tcp-rst     | s2c-packet  | 1           | After recv SYN-ACK           | Success     |
+| tcp-rst     | c2s-packet  | 2           | After recv Sub-ACK           | Success     |

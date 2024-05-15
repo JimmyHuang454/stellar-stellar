@@ -78,3 +78,9 @@ void lock_free_queue_pop(struct lock_free_queue *queue, void **data)
     *data = (void *)read;
     queue->head = (queue->head + 1) % queue->size;
 }
+
+int lock_free_queue_empty(struct lock_free_queue *queue)
+{
+    uint64_t read = ATOMIC_READ(&queue->queue[queue->head]);
+    return read == 0;
+}

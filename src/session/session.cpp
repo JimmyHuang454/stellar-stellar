@@ -177,7 +177,7 @@ void session_get_route_ctx(const struct session *sess, enum flow_direction dir, 
 
 void session_set_first_packet(struct session *sess, enum flow_direction dir, const struct packet *pkt)
 {
-    sess->first_pkt[dir] = packet_dup(pkt);
+    sess->first_pkt[dir] = pkt;
 }
 
 const struct packet *session_get_first_packet(const struct session *sess, enum flow_direction dir)
