@@ -7,8 +7,8 @@
 #include <stdlib.h>
 
 #include "logo.h"
+#include "times.h"
 #include "config.h"
-#include "timestamp.h"
 #include "id_generator.h"
 #include "stellar_priv.h"
 
@@ -65,7 +65,7 @@ static int all_session_have_freed(void)
 
 int main(int argc, char **argv)
 {
-    timestamp_update();
+    stellar_update_time_cache();
 
     signal(SIGINT, signal_handler);
     signal(SIGQUIT, signal_handler);
@@ -126,13 +126,13 @@ int main(int argc, char **argv)
         goto error_out;
     }
 
-    runtime->stat_last_output_ts = timestamp_get_msec();
+    runtime->stat_last_output_ts = stellar_get_monotonic_time_msec();
     while (!ATOMIC_READ(&runtime->need_exit))
     {
-        timestamp_update();
-        if (timestamp_get_msec() - runtime->stat_last_output_ts > 2000)
+        stellar_update_time_cache();
+        if (stellar_get_monotonic_time_msec() - runtime->stat_last_output_ts > 2000)
         {
-            runtime->stat_last_output_ts = timestamp_get_msec();
+            runtime->stat_last_output_ts = stellar_get_monotonic_time_msec();
             stellar_stat_output(runtime->stat);
         }
         usleep(1000); // 1ms

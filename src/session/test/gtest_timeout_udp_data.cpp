@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
 
+#include "times.h"
 #include "session_priv.h"
 #include "session_manager.h"
 
@@ -51,6 +52,7 @@ TEST(TIMEOUT, UDP_TIMEOUT_DATA1)
     struct session *sess = NULL;
     struct session_manager *mgr = NULL;
 
+    stellar_update_time_cache();
     mgr = session_manager_new(&opts, 1);
     EXPECT_TRUE(mgr != NULL);
 
@@ -86,6 +88,7 @@ TEST(TIMEOUT, UDP_TIMEOUT_DATA2)
     struct session *sess = NULL;
     struct session_manager *mgr = NULL;
 
+    stellar_update_time_cache();
     mgr = session_manager_new(&opts, 1);
     EXPECT_TRUE(mgr != NULL);
 

@@ -1,5 +1,5 @@
 add_subdirectory(log)
-add_subdirectory(timestamp)
+add_subdirectory(times)
 add_subdirectory(tuple)
 add_subdirectory(packet)
 add_subdirectory(packet_io)

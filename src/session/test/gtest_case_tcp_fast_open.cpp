@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
 
+#include "times.h"
 #include "session_priv.h"
 #include "session_manager.h"
 
@@ -302,6 +303,7 @@ TEST(CASE, TCP_FAST_OPEN)
     struct session_manager *mgr = NULL;
     struct session_manager_stat *stat = NULL;
 
+    stellar_update_time_cache();
     mgr = session_manager_new(&opts, 1);
     EXPECT_TRUE(mgr != NULL);
 
