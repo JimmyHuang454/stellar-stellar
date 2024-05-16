@@ -313,7 +313,7 @@ TEST(CASE, TCP_FAST_OPEN)
     printf("<= Packet Parse: done\n\n");
 
     // lookup session
-    EXPECT_TRUE(session_manager_lookup_session(mgr, &pkt) == NULL);
+    EXPECT_TRUE(session_manager_lookup_session(mgr, &pkt, 1) == NULL);
     // new session
     sess = session_manager_new_session(mgr, &pkt, 1);
     EXPECT_TRUE(sess);

@@ -152,7 +152,7 @@ static void *work_thread(void *arg)
                 }
             }
 
-            sess = session_manager_lookup_session(sess_mgr, pkt);
+            sess = session_manager_lookup_session(sess_mgr, pkt, now);
             if (sess == NULL)
             {
                 sess = session_manager_new_session(sess_mgr, pkt, now);
