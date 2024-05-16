@@ -75,7 +75,7 @@ enum session_direction session_get_direction(const struct session *sess)
     return sess->sess_dir;
 }
 
-void session_set_flow_direction(struct session *sess, enum flow_direction dir)
+void session_set_current_flow_direction(struct session *sess, enum flow_direction dir)
 {
     sess->flow_dir = dir;
 }

@@ -81,7 +81,7 @@ void session_set_tuple(struct session *sess, const struct tuple6 *key);
 void session_set_tuple_direction(struct session *sess, enum flow_direction dir);
 
 void session_set_direction(struct session *sess, enum session_direction dir);
-void session_set_flow_direction(struct session *sess, enum flow_direction dir);
+void session_set_current_flow_direction(struct session *sess, enum flow_direction dir);
 void session_set_state(struct session *sess, enum session_state state);
 void session_set_type(struct session *sess, enum session_type type);
 void session_set_duplicate_traffic(struct session *sess);
