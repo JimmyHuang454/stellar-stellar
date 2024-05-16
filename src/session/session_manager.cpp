@@ -918,6 +918,14 @@ void session_manager_free(struct session_manager *mgr)
      }
 }
 
+void session_manager_record_duplicated_packet(struct session_manager *mgr, const struct packet *pkt, uint64_t now)
+{
+     if (mgr->opts.duplicated_packet_filter_enable)
+     {
+          duplicated_packet_filter_add(mgr->dup_pkt_filter, pkt, now);
+     }
+}
+
 struct session *session_manager_new_session(struct session_manager *mgr, const struct packet *pkt, uint64_t now)
 {
      struct tuple6 key;
