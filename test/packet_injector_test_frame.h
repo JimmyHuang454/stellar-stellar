@@ -27,7 +27,7 @@ struct packet_injector_case
     const char *s2c_output_pcap;
 
     // packet injector command
-    const char *packet_injector_cmd;
+    const char *packet_injector_cmd[16];
     const char *diff_skip_pattern;
 };
 

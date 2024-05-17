@@ -1,4 +1,4 @@
-add_executable(gtest_inject_tcp_rst gtest_inject_tcp_rst.cpp packet_injector_test_frame.cpp)
+add_executable(gtest_inject_tcp_rst packet_injector.cpp gtest_inject_tcp_rst.cpp packet_injector_test_frame.cpp )
 target_link_libraries(gtest_inject_tcp_rst core gtest)
 
 include(GoogleTest)
