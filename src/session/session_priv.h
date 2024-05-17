@@ -27,6 +27,9 @@ struct tcp_half
     struct tcp_segment in_order; // current packet in order segment
     uint32_t in_order_ref;       // reference count of current packet in order segment
 
+    uint32_t inject_inc_seq_offset; // inject packet base on current packet increase seq offset
+    uint32_t inject_inc_ack_offset; // inject packet base on current packet increase ack offset
+
     uint32_t seq;  // current packet sequence number
     uint32_t ack;  // current packet ack number
     uint16_t len;  // current packet payload length
