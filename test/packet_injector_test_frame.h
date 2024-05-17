@@ -15,7 +15,6 @@ struct packet_injector_case
 
     // prefix
     const char *input_prefix;
-    const char *output_prefix;
 
     // input pcap
     const char *input_pcap;

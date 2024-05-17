@@ -2,18 +2,24 @@
 
 #include "packet_injector_test_frame.h"
 
+static char current_dir[1024] = {0};
+
 #if 1
 TEST(INJECT_IPV4_BASED_TCP_RST, AFTER_RECV_SYN_ACK)
 {
+    char work_dir[2048] = {0};
+    char input_dir[2048] = {0};
+    snprintf(work_dir, sizeof(work_dir), "%s/%s", current_dir, "inject_ipv4_based_tcp_rst_after_recv_syn_ack");
+    snprintf(input_dir, sizeof(input_dir), "%s/%s", current_dir, "pcap/inject_ipv4_based_tcp_rst_after_recv_syn_ack/test/");
+
     struct packet_injector_case test = {
         // descriptor
-        .finish_clean_work_dir = 1,
+        .finish_clean_work_dir = 0,
         .descriptor = "Inject IPv4 based TCP RST after receiving SYN-ACK packet.",
-        .work_dir = "/tmp/inject_ipv4_based_tcp_rst_after_recv_syn_ack/", // user defined work directory
+        .work_dir = work_dir,
 
         // prefix
-        .input_prefix = "pcap/inject_ipv4_based_tcp_rst_after_recv_syn_ack/test/",
-        .output_prefix = "/tmp/",
+        .input_prefix = input_dir,
 
         // input pcap
         .input_pcap = "input.pcap",
@@ -37,15 +43,19 @@ TEST(INJECT_IPV4_BASED_TCP_RST, AFTER_RECV_SYN_ACK)
 #if 1
 TEST(INJECT_IPV4_BASED_TCP_RST, AFTER_RECV_SUB_ACK)
 {
+    char work_dir[2048] = {0};
+    char input_dir[2048] = {0};
+    snprintf(work_dir, sizeof(work_dir), "%s/%s", current_dir, "inject_ipv4_based_tcp_rst_after_recv_sub_ack");
+    snprintf(input_dir, sizeof(input_dir), "%s/%s", current_dir, "pcap/inject_ipv4_based_tcp_rst_after_recv_sub_ack/test/");
+
     struct packet_injector_case test = {
         // descriptor
-        .finish_clean_work_dir = 1,
+        .finish_clean_work_dir = 0,
         .descriptor = "Inject IPv4 based TCP RST after receiving SUB-ACK packet.",
-        .work_dir = "/tmp/inject_ipv4_based_tcp_rst_after_recv_sub_ack/", // user defined work directory
+        .work_dir = work_dir,
 
         // prefix
-        .input_prefix = "pcap/inject_ipv4_based_tcp_rst_after_recv_sub_ack/test/",
-        .output_prefix = "/tmp/",
+        .input_prefix = input_dir,
 
         // input pcap
         .input_pcap = "input.pcap",
@@ -69,15 +79,19 @@ TEST(INJECT_IPV4_BASED_TCP_RST, AFTER_RECV_SUB_ACK)
 #if 1
 TEST(INJECT_IPV4_BASED_TCP_RST, AFTER_RECV_C2S_FIRST_PAYLOAD)
 {
+    char work_dir[2048] = {0};
+    char input_dir[2048] = {0};
+    snprintf(work_dir, sizeof(work_dir), "%s/%s", current_dir, "inject_ipv4_based_tcp_rst_after_recv_c2s_first_payload");
+    snprintf(input_dir, sizeof(input_dir), "%s/%s", current_dir, "pcap/inject_ipv4_based_tcp_rst_after_recv_c2s_first_payload/test/");
+
     struct packet_injector_case test = {
         // descriptor
-        .finish_clean_work_dir = 1,
+        .finish_clean_work_dir = 0,
         .descriptor = "Inject IPv4 based TCP RST after receiving C2S first payload packet.",
-        .work_dir = "/tmp/inject_ipv4_based_tcp_rst_after_recv_c2s_first_payload/", // user defined work directory
+        .work_dir = work_dir,
 
         // prefix
-        .input_prefix = "pcap/inject_ipv4_based_tcp_rst_after_recv_c2s_first_payload/test/",
-        .output_prefix = "/tmp/",
+        .input_prefix = input_dir,
 
         // input pcap
         .input_pcap = "input.pcap",
@@ -101,15 +115,19 @@ TEST(INJECT_IPV4_BASED_TCP_RST, AFTER_RECV_C2S_FIRST_PAYLOAD)
 #if 1
 TEST(INJECT_IPV4_BASED_TCP_RST, AFTER_RECV_S2C_FIRST_PAYLOAD)
 {
+    char work_dir[2048] = {0};
+    char input_dir[2048] = {0};
+    snprintf(work_dir, sizeof(work_dir), "%s/%s", current_dir, "inject_ipv4_based_tcp_rst_after_recv_s2c_first_payload");
+    snprintf(input_dir, sizeof(input_dir), "%s/%s", current_dir, "pcap/inject_ipv4_based_tcp_rst_after_recv_s2c_first_payload/test/");
+
     struct packet_injector_case test = {
         // descriptor
-        .finish_clean_work_dir = 1,
+        .finish_clean_work_dir = 0,
         .descriptor = "Inject IPv4 based TCP RST after receiving S2C first payload packet.",
-        .work_dir = "/tmp/inject_ipv4_based_tcp_rst_after_recv_s2c_first_payload/", // user defined work directory
+        .work_dir = work_dir,
 
         // prefix
-        .input_prefix = "pcap/inject_ipv4_based_tcp_rst_after_recv_s2c_first_payload/test/",
-        .output_prefix = "/tmp/",
+        .input_prefix = input_dir,
 
         // input pcap
         .input_pcap = "input.pcap",
@@ -132,6 +150,7 @@ TEST(INJECT_IPV4_BASED_TCP_RST, AFTER_RECV_S2C_FIRST_PAYLOAD)
 
 int main(int argc, char **argv)
 {
+    getcwd(current_dir, sizeof(current_dir));
     ::testing::InitGoogleTest(&argc, argv);
     return RUN_ALL_TESTS();
 }
