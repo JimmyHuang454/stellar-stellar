@@ -101,7 +101,7 @@ TEST(TCP_OPENING_TO_CLOSING, BY_FIN_FIN)
     tuple6_to_str(session_get_tuple6(sess), buffer, sizeof(buffer));
     EXPECT_STREQ(buffer, "192.168.38.105:60111 -> 93.184.216.34:80, proto: 6, domain: 0");
     EXPECT_TRUE(session_get_tuple6_direction(sess) == FLOW_DIRECTION_C2S);
-    EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_CLOSING);
+    EXPECT_TRUE(session_get_current_state(sess) == SESSION_STATE_CLOSING);
     EXPECT_TRUE(session_get_type(sess) == SESSION_TYPE_TCP);
     EXPECT_TRUE(session_has_duplicate_traffic(sess) == 0);
     EXPECT_TRUE(session_get_closing_reason(sess) == CLOSING_BY_CLIENT_FIN);
@@ -111,7 +111,7 @@ TEST(TCP_OPENING_TO_CLOSING, BY_FIN_FIN)
     EXPECT_TRUE(session_get_stat(sess, FLOW_DIRECTION_S2C, STAT_RAW_PACKETS_RECEIVED) == 1);
     EXPECT_TRUE(session_get_timestamp(sess, SESSION_TIMESTAMP_START));
     EXPECT_TRUE(session_get_timestamp(sess, SESSION_TIMESTAMP_LAST));
-    EXPECT_TRUE(session_get_current_packet(sess) == &pkt);
+    EXPECT_TRUE(session_get0_current_packet(sess) == &pkt);
     EXPECT_TRUE(session_get_current_flow_direction(sess) == FLOW_DIRECTION_S2C);
     EXPECT_TRUE(session_get_first_packet(sess, FLOW_DIRECTION_C2S) != NULL);
     EXPECT_TRUE(session_get_first_packet(sess, FLOW_DIRECTION_S2C) != NULL);
@@ -128,7 +128,7 @@ TEST(TCP_OPENING_TO_CLOSING, BY_FIN_FIN)
     // expire session
     sess = session_manager_get_expired_session(mgr, 3 + opts.tcp_time_wait_timeout);
     EXPECT_TRUE(sess);
-    EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_CLOSED);
+    EXPECT_TRUE(session_get_current_state(sess) == SESSION_STATE_CLOSED);
     EXPECT_TRUE(session_get_closing_reason(sess) == CLOSING_BY_CLIENT_FIN);
     session_print(sess);
     // free session
@@ -196,7 +196,7 @@ TEST(TCP_OPENING_TO_CLOSING, BY_C2S_RST)
     tuple6_to_str(session_get_tuple6(sess), buffer, sizeof(buffer));
     EXPECT_STREQ(buffer, "192.168.38.105:60111 -> 93.184.216.34:80, proto: 6, domain: 0");
     EXPECT_TRUE(session_get_tuple6_direction(sess) == FLOW_DIRECTION_C2S);
-    EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_CLOSING);
+    EXPECT_TRUE(session_get_current_state(sess) == SESSION_STATE_CLOSING);
     EXPECT_TRUE(session_get_type(sess) == SESSION_TYPE_TCP);
     EXPECT_TRUE(session_has_duplicate_traffic(sess) == 0);
     EXPECT_TRUE(session_get_closing_reason(sess) == CLOSING_BY_CLIENT_RST);
@@ -206,7 +206,7 @@ TEST(TCP_OPENING_TO_CLOSING, BY_C2S_RST)
     EXPECT_TRUE(session_get_stat(sess, FLOW_DIRECTION_S2C, STAT_RAW_PACKETS_RECEIVED) == 0);
     EXPECT_TRUE(session_get_timestamp(sess, SESSION_TIMESTAMP_START));
     EXPECT_TRUE(session_get_timestamp(sess, SESSION_TIMESTAMP_LAST));
-    EXPECT_TRUE(session_get_current_packet(sess) == &pkt);
+    EXPECT_TRUE(session_get0_current_packet(sess) == &pkt);
     EXPECT_TRUE(session_get_current_flow_direction(sess) == FLOW_DIRECTION_C2S);
     EXPECT_TRUE(session_get_first_packet(sess, FLOW_DIRECTION_C2S) != NULL);
     EXPECT_TRUE(session_get_first_packet(sess, FLOW_DIRECTION_S2C) == NULL);
@@ -223,7 +223,7 @@ TEST(TCP_OPENING_TO_CLOSING, BY_C2S_RST)
     // expire session
     sess = session_manager_get_expired_session(mgr, 2 + opts.tcp_unverified_rst_timeout);
     EXPECT_TRUE(sess);
-    EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_CLOSED);
+    EXPECT_TRUE(session_get_current_state(sess) == SESSION_STATE_CLOSED);
     EXPECT_TRUE(session_get_closing_reason(sess) == CLOSING_BY_CLIENT_RST);
     session_print(sess);
     // free session
@@ -291,7 +291,7 @@ TEST(TCP_OPENING_TO_CLOSING, BY_S2C_RST)
     tuple6_to_str(session_get_tuple6(sess), buffer, sizeof(buffer));
     EXPECT_STREQ(buffer, "192.168.38.105:60111 -> 93.184.216.34:80, proto: 6, domain: 0");
     EXPECT_TRUE(session_get_tuple6_direction(sess) == FLOW_DIRECTION_C2S);
-    EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_CLOSING);
+    EXPECT_TRUE(session_get_current_state(sess) == SESSION_STATE_CLOSING);
     EXPECT_TRUE(session_get_type(sess) == SESSION_TYPE_TCP);
     EXPECT_TRUE(session_has_duplicate_traffic(sess) == 0);
     EXPECT_TRUE(session_get_closing_reason(sess) == CLOSING_BY_SERVER_RST);
@@ -301,7 +301,7 @@ TEST(TCP_OPENING_TO_CLOSING, BY_S2C_RST)
     EXPECT_TRUE(session_get_stat(sess, FLOW_DIRECTION_S2C, STAT_RAW_PACKETS_RECEIVED) == 1);
     EXPECT_TRUE(session_get_timestamp(sess, SESSION_TIMESTAMP_START));
     EXPECT_TRUE(session_get_timestamp(sess, SESSION_TIMESTAMP_LAST));
-    EXPECT_TRUE(session_get_current_packet(sess) == &pkt);
+    EXPECT_TRUE(session_get0_current_packet(sess) == &pkt);
     EXPECT_TRUE(session_get_current_flow_direction(sess) == FLOW_DIRECTION_S2C);
     EXPECT_TRUE(session_get_first_packet(sess, FLOW_DIRECTION_C2S) != NULL);
     EXPECT_TRUE(session_get_first_packet(sess, FLOW_DIRECTION_S2C) != NULL);
@@ -318,7 +318,7 @@ TEST(TCP_OPENING_TO_CLOSING, BY_S2C_RST)
     // expire session
     sess = session_manager_get_expired_session(mgr, 2 + opts.tcp_unverified_rst_timeout);
     EXPECT_TRUE(sess);
-    EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_CLOSED);
+    EXPECT_TRUE(session_get_current_state(sess) == SESSION_STATE_CLOSED);
     EXPECT_TRUE(session_get_closing_reason(sess) == CLOSING_BY_SERVER_RST);
     session_print(sess);
     // free session
@@ -375,7 +375,7 @@ TEST(TCP_OPENING_TO_CLOSING, BY_INIT_TIMEOUT)
     EXPECT_TRUE(session_manager_get_expired_session(mgr, 1 + opts.tcp_init_timeout) == NULL);
     sess = session_manager_get_expired_session(mgr, 1 + opts.tcp_init_timeout + opts.tcp_data_timeout);
     EXPECT_TRUE(sess);
-    EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_CLOSED);
+    EXPECT_TRUE(session_get_current_state(sess) == SESSION_STATE_CLOSED);
     EXPECT_TRUE(session_get_closing_reason(sess) == CLOSING_BY_TIMEOUT);
     session_print(sess);
     // free session
@@ -436,7 +436,7 @@ TEST(TCP_OPENING_TO_CLOSING, BY_HANDSHAKE_TIMEOUT)
     tuple6_to_str(session_get_tuple6(sess), buffer, sizeof(buffer));
     EXPECT_STREQ(buffer, "192.168.38.105:60111 -> 93.184.216.34:80, proto: 6, domain: 0");
     EXPECT_TRUE(session_get_tuple6_direction(sess) == FLOW_DIRECTION_C2S);
-    EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_OPENING);
+    EXPECT_TRUE(session_get_current_state(sess) == SESSION_STATE_OPENING);
     EXPECT_TRUE(session_get_type(sess) == SESSION_TYPE_TCP);
     EXPECT_TRUE(session_has_duplicate_traffic(sess) == 0);
     EXPECT_TRUE(session_get_closing_reason(sess) == 0);
@@ -446,7 +446,7 @@ TEST(TCP_OPENING_TO_CLOSING, BY_HANDSHAKE_TIMEOUT)
     EXPECT_TRUE(session_get_stat(sess, FLOW_DIRECTION_S2C, STAT_RAW_PACKETS_RECEIVED) == 1);
     EXPECT_TRUE(session_get_timestamp(sess, SESSION_TIMESTAMP_START));
     EXPECT_TRUE(session_get_timestamp(sess, SESSION_TIMESTAMP_LAST));
-    EXPECT_TRUE(session_get_current_packet(sess) == &pkt);
+    EXPECT_TRUE(session_get0_current_packet(sess) == &pkt);
     EXPECT_TRUE(session_get_current_flow_direction(sess) == FLOW_DIRECTION_S2C);
     EXPECT_TRUE(session_get_first_packet(sess, FLOW_DIRECTION_C2S) != NULL);
     EXPECT_TRUE(session_get_first_packet(sess, FLOW_DIRECTION_S2C) != NULL);
@@ -464,7 +464,7 @@ TEST(TCP_OPENING_TO_CLOSING, BY_HANDSHAKE_TIMEOUT)
     EXPECT_TRUE(session_manager_get_expired_session(mgr, 2 + opts.tcp_handshake_timeout) == NULL);
     sess = session_manager_get_expired_session(mgr, 2 + opts.tcp_handshake_timeout + opts.tcp_data_timeout);
     EXPECT_TRUE(sess);
-    EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_CLOSED);
+    EXPECT_TRUE(session_get_current_state(sess) == SESSION_STATE_CLOSED);
     EXPECT_TRUE(session_get_closing_reason(sess) == CLOSING_BY_TIMEOUT);
     session_print(sess);
     // free session
@@ -536,7 +536,7 @@ TEST(TCP_OPENING_TO_CLOSING, BY_DATA_TIMEOUT)
     tuple6_to_str(session_get_tuple6(sess), buffer, sizeof(buffer));
     EXPECT_STREQ(buffer, "192.168.38.105:60111 -> 93.184.216.34:80, proto: 6, domain: 0");
     EXPECT_TRUE(session_get_tuple6_direction(sess) == FLOW_DIRECTION_C2S);
-    EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_OPENING);
+    EXPECT_TRUE(session_get_current_state(sess) == SESSION_STATE_OPENING);
     EXPECT_TRUE(session_get_type(sess) == SESSION_TYPE_TCP);
     EXPECT_TRUE(session_has_duplicate_traffic(sess) == 0);
     EXPECT_TRUE(session_get_closing_reason(sess) == 0);
@@ -546,7 +546,7 @@ TEST(TCP_OPENING_TO_CLOSING, BY_DATA_TIMEOUT)
     EXPECT_TRUE(session_get_stat(sess, FLOW_DIRECTION_S2C, STAT_RAW_PACKETS_RECEIVED) == 1);
     EXPECT_TRUE(session_get_timestamp(sess, SESSION_TIMESTAMP_START));
     EXPECT_TRUE(session_get_timestamp(sess, SESSION_TIMESTAMP_LAST));
-    EXPECT_TRUE(session_get_current_packet(sess) == &pkt);
+    EXPECT_TRUE(session_get0_current_packet(sess) == &pkt);
     EXPECT_TRUE(session_get_current_flow_direction(sess) == FLOW_DIRECTION_C2S);
     EXPECT_TRUE(session_get_first_packet(sess, FLOW_DIRECTION_C2S) != NULL);
     EXPECT_TRUE(session_get_first_packet(sess, FLOW_DIRECTION_S2C) != NULL);
@@ -564,7 +564,7 @@ TEST(TCP_OPENING_TO_CLOSING, BY_DATA_TIMEOUT)
     EXPECT_TRUE(session_manager_get_expired_session(mgr, 3 + opts.tcp_data_timeout) == NULL);
     sess = session_manager_get_expired_session(mgr, 3 + opts.tcp_data_timeout + opts.tcp_data_timeout);
     EXPECT_TRUE(sess);
-    EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_CLOSED);
+    EXPECT_TRUE(session_get_current_state(sess) == SESSION_STATE_CLOSED);
     EXPECT_TRUE(session_get_closing_reason(sess) == CLOSING_BY_TIMEOUT);
     session_print(sess);
     // free session
@@ -625,7 +625,7 @@ TEST(TCP_OPENING_TO_CLOSING, BY_C2S_HALF_FIN)
     tuple6_to_str(session_get_tuple6(sess), buffer, sizeof(buffer));
     EXPECT_STREQ(buffer, "192.168.38.105:60111 -> 93.184.216.34:80, proto: 6, domain: 0");
     EXPECT_TRUE(session_get_tuple6_direction(sess) == FLOW_DIRECTION_C2S);
-    EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_CLOSING);
+    EXPECT_TRUE(session_get_current_state(sess) == SESSION_STATE_CLOSING);
     EXPECT_TRUE(session_get_type(sess) == SESSION_TYPE_TCP);
     EXPECT_TRUE(session_has_duplicate_traffic(sess) == 0);
     EXPECT_TRUE(session_get_closing_reason(sess) == CLOSING_BY_CLIENT_FIN);
@@ -635,7 +635,7 @@ TEST(TCP_OPENING_TO_CLOSING, BY_C2S_HALF_FIN)
     EXPECT_TRUE(session_get_stat(sess, FLOW_DIRECTION_S2C, STAT_RAW_PACKETS_RECEIVED) == 0);
     EXPECT_TRUE(session_get_timestamp(sess, SESSION_TIMESTAMP_START));
     EXPECT_TRUE(session_get_timestamp(sess, SESSION_TIMESTAMP_LAST));
-    EXPECT_TRUE(session_get_current_packet(sess) == &pkt);
+    EXPECT_TRUE(session_get0_current_packet(sess) == &pkt);
     EXPECT_TRUE(session_get_current_flow_direction(sess) == FLOW_DIRECTION_C2S);
     EXPECT_TRUE(session_get_first_packet(sess, FLOW_DIRECTION_C2S) != NULL);
     EXPECT_TRUE(session_get_first_packet(sess, FLOW_DIRECTION_S2C) == NULL);
@@ -652,7 +652,7 @@ TEST(TCP_OPENING_TO_CLOSING, BY_C2S_HALF_FIN)
     // expire session
     sess = session_manager_get_expired_session(mgr, 2 + opts.tcp_half_closed_timeout);
     EXPECT_TRUE(sess);
-    EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_CLOSED);
+    EXPECT_TRUE(session_get_current_state(sess) == SESSION_STATE_CLOSED);
     EXPECT_TRUE(session_get_closing_reason(sess) == CLOSING_BY_CLIENT_FIN);
     session_print(sess);
     // free session
@@ -713,7 +713,7 @@ TEST(TCP_OPENING_TO_CLOSING, BY_S2C_HALF_FIN)
     tuple6_to_str(session_get_tuple6(sess), buffer, sizeof(buffer));
     EXPECT_STREQ(buffer, "192.168.38.105:60111 -> 93.184.216.34:80, proto: 6, domain: 0");
     EXPECT_TRUE(session_get_tuple6_direction(sess) == FLOW_DIRECTION_C2S);
-    EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_CLOSING);
+    EXPECT_TRUE(session_get_current_state(sess) == SESSION_STATE_CLOSING);
     EXPECT_TRUE(session_get_type(sess) == SESSION_TYPE_TCP);
     EXPECT_TRUE(session_has_duplicate_traffic(sess) == 0);
     EXPECT_TRUE(session_get_closing_reason(sess) == CLOSING_BY_SERVER_FIN);
@@ -723,7 +723,7 @@ TEST(TCP_OPENING_TO_CLOSING, BY_S2C_HALF_FIN)
     EXPECT_TRUE(session_get_stat(sess, FLOW_DIRECTION_S2C, STAT_RAW_PACKETS_RECEIVED) == 1);
     EXPECT_TRUE(session_get_timestamp(sess, SESSION_TIMESTAMP_START));
     EXPECT_TRUE(session_get_timestamp(sess, SESSION_TIMESTAMP_LAST));
-    EXPECT_TRUE(session_get_current_packet(sess) == &pkt);
+    EXPECT_TRUE(session_get0_current_packet(sess) == &pkt);
     EXPECT_TRUE(session_get_current_flow_direction(sess) == FLOW_DIRECTION_S2C);
     EXPECT_TRUE(session_get_first_packet(sess, FLOW_DIRECTION_C2S) != NULL);
     EXPECT_TRUE(session_get_first_packet(sess, FLOW_DIRECTION_S2C) != NULL);
@@ -740,7 +740,7 @@ TEST(TCP_OPENING_TO_CLOSING, BY_S2C_HALF_FIN)
     // expire session
     sess = session_manager_get_expired_session(mgr, 2 + opts.tcp_half_closed_timeout);
     EXPECT_TRUE(sess);
-    EXPECT_TRUE(session_get_state(sess) == SESSION_STATE_CLOSED);
+    EXPECT_TRUE(session_get_current_state(sess) == SESSION_STATE_CLOSED);
     EXPECT_TRUE(session_get_closing_reason(sess) == CLOSING_BY_SERVER_FIN);
     session_print(sess);
     // free session

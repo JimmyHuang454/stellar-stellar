@@ -9,8 +9,6 @@ extern "C"
 #include <stdint.h>
 #include "stellar/session.h"
 
-#include "session.h"
-
 struct session;
 struct stellar;
 

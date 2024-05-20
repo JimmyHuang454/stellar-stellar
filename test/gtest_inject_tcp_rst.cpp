@@ -32,7 +32,7 @@ TEST(INJECT_IPV4_BASED_TCP_RST, AFTER_RECV_SYN_ACK)
         .s2c_output_pcap = "inject-192.0.2.110:80-192.0.2.211:59942-2.pcap",
 
         // packet injector command
-        .packet_injector_cmd = {"./packet_injector", "-t", "tcp-rst", "-c",  "s2c-packet", "-n",  "1"},
+        .packet_injector_cmd = {"./packet_injector", "-t", "tcp-rst", "-c", "s2c-packet", "-n", "1"},
         .diff_skip_pattern = "-I frame.time -I frame.time_epoch -I ip.id -I ip.ttl -I ip.checksum -I tcp.checksum -I tcp.window_size",
     };
 
@@ -68,7 +68,7 @@ TEST(INJECT_IPV4_BASED_TCP_RST, AFTER_RECV_SUB_ACK)
         .s2c_output_pcap = "inject-192.0.2.110:80-192.0.2.211:42242-2.pcap",
 
         // packet injector command
-        .packet_injector_cmd = {"./packet_injector", "-t", "tcp-rst", "-c",  "c2s-packet", "-n",  "2"},
+        .packet_injector_cmd = {"./packet_injector", "-t", "tcp-rst", "-c", "c2s-packet", "-n", "2"},
         .diff_skip_pattern = "-I frame.time -I frame.time_epoch -I ip.id -I ip.ttl -I ip.checksum -I tcp.checksum -I tcp.window_size",
     };
 
@@ -104,7 +104,7 @@ TEST(INJECT_IPV4_BASED_TCP_RST, AFTER_RECV_C2S_FIRST_PAYLOAD)
         .s2c_output_pcap = "inject-192.0.2.110:80-192.0.2.211:35116-2.pcap",
 
         // packet injector command
-        .packet_injector_cmd = {"./packet_injector", "-t", "tcp-rst", "-c",  "c2s-packet", "-n",  "3"},
+        .packet_injector_cmd = {"./packet_injector", "-t", "tcp-rst", "-c", "c2s-packet", "-n", "3"},
         .diff_skip_pattern = "-I frame.time -I frame.time_epoch -I ip.id -I ip.ttl -I ip.checksum -I tcp.checksum -I tcp.window_size",
     };
 
@@ -140,7 +140,7 @@ TEST(INJECT_IPV4_BASED_TCP_RST, AFTER_RECV_S2C_FIRST_PAYLOAD)
         .s2c_output_pcap = "inject-192.0.2.110:80-192.0.2.211:54408-2.pcap",
 
         // packet injector command
-        .packet_injector_cmd = "./packet_injector -t tcp-rst -c s2c-packet -n 3",
+        .packet_injector_cmd = {"./packet_injector", "-t", "tcp-rst", "-c", "s2c-packet", "-n", "3"},
         .diff_skip_pattern = "-I frame.time -I frame.time_epoch -I ip.id -I ip.ttl -I ip.checksum -I tcp.checksum -I tcp.window_size",
     };
 

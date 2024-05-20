@@ -5,4 +5,3 @@ add_executable(stellar main.cpp)
 target_link_libraries(stellar core)
 target_link_libraries(stellar "-rdynamic")
 install(TARGETS stellar RUNTIME DESTINATION bin COMPONENT Program)
-

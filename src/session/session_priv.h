@@ -87,7 +87,7 @@ void session_set_tuple_direction(struct session *sess, enum flow_direction dir);
 
 void session_set_direction(struct session *sess, enum session_direction dir);
 void session_set_current_flow_direction(struct session *sess, enum flow_direction dir);
-void session_set_state(struct session *sess, enum session_state state);
+void session_set_current_state(struct session *sess, enum session_state state);
 void session_set_type(struct session *sess, enum session_type type);
 void session_set_duplicate_traffic(struct session *sess);
 void session_set_closing_reason(struct session *sess, enum closing_reason reason);
@@ -104,7 +104,6 @@ void session_get_route_ctx(const struct session *sess, enum flow_direction dir, 
 
 void session_set_first_packet(struct session *sess, enum flow_direction dir, const struct packet *pkt);
 void session_set_current_packet(struct session *sess, const struct packet *pkt);
-const struct packet *session_get_current_packet(const struct session *sess);
 
 void session_set_user_data(struct session *sess, void *user_data);
 void *session_get_user_data(const struct session *sess);
