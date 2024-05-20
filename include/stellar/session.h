@@ -149,6 +149,8 @@ uint64_t session_get_stat(const struct session *sess, enum flow_direction dir, e
 
 const char *session_get0_readable_addr(const struct session *sess);
 
+void session_set_discard(struct session *sess);
+
 #ifdef __cplusplus
 }
 #endif
