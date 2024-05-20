@@ -80,8 +80,6 @@ void tuple6_reverse(const struct tuple6 *in, struct tuple6 *out);
 void tuple2_to_str(const struct tuple2 *tuple, char *buf, uint32_t size);
 void tuple4_to_str(const struct tuple4 *tuple, char *buf, uint32_t size);
 void tuple5_to_str(const struct tuple5 *tuple, char *buf, uint32_t size);
-// output format: "src_addr:src_port -> dst_addr:dst_port, proto: ip_proto, domain: domain"
-// output max len: 46 + 1 + 5 + 4 + 46 + 1 + 5 + 9 + 1 + 10 + 20 = 107
 void tuple6_to_str(const struct tuple6 *tuple, char *buf, uint32_t size);
 
 #ifdef __cplusplus

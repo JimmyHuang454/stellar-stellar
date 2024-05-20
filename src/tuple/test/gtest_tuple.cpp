@@ -28,20 +28,20 @@ TEST(TUPLE, TUPLE2)
     // to_str
     memset(buf, 0, sizeof(buf));
     tuple2_to_str(&tuple_a, buf, sizeof(buf));
-    EXPECT_STREQ(buf, "192.168.1.2 -> 192.168.1.3");
+    EXPECT_STREQ(buf, "192.168.1.2-192.168.1.3");
     memset(buf, 0, sizeof(buf));
     tuple2_to_str(&tuple_b, buf, sizeof(buf));
-    EXPECT_STREQ(buf, "2001:db8::ff00:42:8329 -> 2001:db8::ff00:42:832a");
+    EXPECT_STREQ(buf, "2001:db8::ff00:42:8329-2001:db8::ff00:42:832a");
 
     // reverse
     tuple2_reverse(&tuple_a, &reversed_tuple_a);
     tuple2_reverse(&tuple_b, &reversed_tuple_b);
     memset(buf, 0, sizeof(buf));
     tuple2_to_str(&reversed_tuple_a, buf, sizeof(buf));
-    EXPECT_STREQ(buf, "192.168.1.3 -> 192.168.1.2");
+    EXPECT_STREQ(buf, "192.168.1.3-192.168.1.2");
     memset(buf, 0, sizeof(buf));
     tuple2_to_str(&reversed_tuple_b, buf, sizeof(buf));
-    EXPECT_STREQ(buf, "2001:db8::ff00:42:832a -> 2001:db8::ff00:42:8329");
+    EXPECT_STREQ(buf, "2001:db8::ff00:42:832a-2001:db8::ff00:42:8329");
 
     // hash
     EXPECT_TRUE(tuple2_hash(&tuple_a) == tuple2_hash(&reversed_tuple_a));
@@ -91,20 +91,20 @@ TEST(TUPLE, TUPLE4)
     // to_str
     memset(buf, 0, sizeof(buf));
     tuple4_to_str(&tuple_a, buf, sizeof(buf));
-    EXPECT_STREQ(buf, "192.168.1.2:1234 -> 192.168.1.3:5678");
+    EXPECT_STREQ(buf, "192.168.1.2:1234-192.168.1.3:5678");
     memset(buf, 0, sizeof(buf));
     tuple4_to_str(&tuple_b, buf, sizeof(buf));
-    EXPECT_STREQ(buf, "2001:db8::ff00:42:8329:1234 -> 2001:db8::ff00:42:832a:5678");
+    EXPECT_STREQ(buf, "2001:db8::ff00:42:8329:1234-2001:db8::ff00:42:832a:5678");
 
     // reverse
     tuple4_reverse(&tuple_a, &reversed_tuple_a);
     tuple4_reverse(&tuple_b, &reversed_tuple_b);
     memset(buf, 0, sizeof(buf));
     tuple4_to_str(&reversed_tuple_a, buf, sizeof(buf));
-    EXPECT_STREQ(buf, "192.168.1.3:5678 -> 192.168.1.2:1234");
+    EXPECT_STREQ(buf, "192.168.1.3:5678-192.168.1.2:1234");
     memset(buf, 0, sizeof(buf));
     tuple4_to_str(&reversed_tuple_b, buf, sizeof(buf));
-    EXPECT_STREQ(buf, "2001:db8::ff00:42:832a:5678 -> 2001:db8::ff00:42:8329:1234");
+    EXPECT_STREQ(buf, "2001:db8::ff00:42:832a:5678-2001:db8::ff00:42:8329:1234");
 
     // hash
     EXPECT_TRUE(tuple4_hash(&tuple_a) == tuple4_hash(&reversed_tuple_a));
@@ -156,20 +156,20 @@ TEST(TUPLE, TUPLE5)
     // to_str
     memset(buf, 0, sizeof(buf));
     tuple5_to_str(&tuple_a, buf, sizeof(buf));
-    EXPECT_STREQ(buf, "192.168.1.2:1234 -> 192.168.1.3:5678, proto: 6");
+    EXPECT_STREQ(buf, "192.168.1.2:1234-192.168.1.3:5678-6");
     memset(buf, 0, sizeof(buf));
     tuple5_to_str(&tuple_b, buf, sizeof(buf));
-    EXPECT_STREQ(buf, "2001:db8::ff00:42:8329:1234 -> 2001:db8::ff00:42:832a:5678, proto: 17");
+    EXPECT_STREQ(buf, "2001:db8::ff00:42:8329:1234-2001:db8::ff00:42:832a:5678-17");
 
     // reverse
     tuple5_reverse(&tuple_a, &reversed_tuple_a);
     tuple5_reverse(&tuple_b, &reversed_tuple_b);
     memset(buf, 0, sizeof(buf));
     tuple5_to_str(&reversed_tuple_a, buf, sizeof(buf));
-    EXPECT_STREQ(buf, "192.168.1.3:5678 -> 192.168.1.2:1234, proto: 6");
+    EXPECT_STREQ(buf, "192.168.1.3:5678-192.168.1.2:1234-6");
     memset(buf, 0, sizeof(buf));
     tuple5_to_str(&reversed_tuple_b, buf, sizeof(buf));
-    EXPECT_STREQ(buf, "2001:db8::ff00:42:832a:5678 -> 2001:db8::ff00:42:8329:1234, proto: 17");
+    EXPECT_STREQ(buf, "2001:db8::ff00:42:832a:5678-2001:db8::ff00:42:8329:1234-17");
 
     // hash
     EXPECT_TRUE(tuple5_hash(&tuple_a) == tuple5_hash(&reversed_tuple_a));
@@ -223,20 +223,20 @@ TEST(TUPLE, TUPLE6)
     // to_str
     memset(buf, 0, sizeof(buf));
     tuple6_to_str(&tuple_a, buf, sizeof(buf));
-    EXPECT_STREQ(buf, "192.168.1.2:1234 -> 192.168.1.3:5678, proto: 6, domain: 0");
+    EXPECT_STREQ(buf, "192.168.1.2:1234-192.168.1.3:5678-6-0");
     memset(buf, 0, sizeof(buf));
     tuple6_to_str(&tuple_b, buf, sizeof(buf));
-    EXPECT_STREQ(buf, "2001:db8::ff00:42:8329:1234 -> 2001:db8::ff00:42:832a:5678, proto: 17, domain: 0");
+    EXPECT_STREQ(buf, "2001:db8::ff00:42:8329:1234-2001:db8::ff00:42:832a:5678-17-0");
 
     // reverse
     tuple6_reverse(&tuple_a, &reversed_tuple_a);
     tuple6_reverse(&tuple_b, &reversed_tuple_b);
     memset(buf, 0, sizeof(buf));
     tuple6_to_str(&reversed_tuple_a, buf, sizeof(buf));
-    EXPECT_STREQ(buf, "192.168.1.3:5678 -> 192.168.1.2:1234, proto: 6, domain: 0");
+    EXPECT_STREQ(buf, "192.168.1.3:5678-192.168.1.2:1234-6-0");
     memset(buf, 0, sizeof(buf));
     tuple6_to_str(&reversed_tuple_b, buf, sizeof(buf));
-    EXPECT_STREQ(buf, "2001:db8::ff00:42:832a:5678 -> 2001:db8::ff00:42:8329:1234, proto: 17, domain: 0");
+    EXPECT_STREQ(buf, "2001:db8::ff00:42:832a:5678-2001:db8::ff00:42:8329:1234-17-0");
 
     // hash
     EXPECT_TRUE(tuple6_hash(&tuple_a) == tuple6_hash(&reversed_tuple_a));

@@ -66,11 +66,6 @@ const char *session_get0_readable_addr(const struct session *sess)
     return sess->tuple_str;
 }
 
-const char *session_get0_readable_addr(struct session *sess)
-{
-    return sess->tuple_str;
-}
-
 void session_set_direction(struct session *sess, enum session_direction dir)
 {
     sess->sess_dir = dir;
