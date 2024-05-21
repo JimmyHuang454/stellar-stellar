@@ -40,3 +40,4 @@ curl -v http://http.badssl.selftest.gdnt-cloud.website --resolve "http.badssl.se
 | tcp-rst     | c2s-packet  | 2           | After recv Sub-ACK           | Success     |
 | tcp-rst     | c2s-packet  | 3           | After recv C2S First-Payload | Success     |
 | tcp-rst     | s2c-packet  | 3           | After recv S2C First-payload | Success     |
+| tcp-payload | c2s-packet  | 3           | After recv C2S First-Payload | Success     |

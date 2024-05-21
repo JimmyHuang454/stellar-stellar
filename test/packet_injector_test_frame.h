@@ -6,6 +6,8 @@ extern "C"
 {
 #endif
 
+#define MAX_COMPARISON 16
+
 struct packet_injector_case
 {
     // descriptor
@@ -20,11 +22,11 @@ struct packet_injector_case
     const char *input_pcap;
 
     // compare
-    const char *c2s_expect_pcap;
-    const char *c2s_output_pcap;
-
-    const char *s2c_expect_pcap;
-    const char *s2c_output_pcap;
+    struct
+    {
+        const char *expect_pcap;
+        const char *inject_pcap;
+    } compares[MAX_COMPARISON];
 
     // packet injector command
     const char *packet_injector_cmd[16];
