@@ -6,7 +6,7 @@ static void packet_handler(u_char *user, const struct pcap_pkthdr *h, const u_ch
 {
     struct packet pkt;
     packet_parse(&pkt, (const char *)bytes, h->caplen);
-    packet_print(&pkt);
+    packet_print_table(&pkt);
 }
 
 static void usage(char *cmd)
