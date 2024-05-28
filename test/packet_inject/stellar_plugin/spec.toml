@@ -1,0 +1,4 @@
+[[plugin]]
+path = "./libpacket_inject_plugin.so"
+init = "packet_inject_plugin_init"
+exit = "packet_inject_plugin_exit"

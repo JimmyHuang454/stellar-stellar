@@ -1,9 +1,20 @@
-#include <gtest/gtest.h>
-
 #include <stdarg.h>
 #include <unistd.h>
 #include <sys/stat.h>
-#include "packet_injector_test_frame.h"
+#include <gtest/gtest.h>
+
+#include "packet_inject_test.h"
+#include "packet_inject_main.h"
+
+static int args_len(const char **args)
+{
+    int i = 0;
+    while (args[i] != NULL)
+    {
+        i++;
+    }
+    return i;
+}
 
 static void system_cmd(const char *cmd, ...)
 {
@@ -115,19 +126,8 @@ static void expect_cmp_inject(const char *expect_pcap_file, const char *inject_p
     stat(diff_json_txt, &s);
     EXPECT_TRUE(s.st_size == 0);
 }
-extern int packet_injector_main(int argc, char **argv);
 
-static int args_len(const char **args)
-{
-    int i = 0;
-    while (args[i] != NULL)
-    {
-        i++;
-    }
-    return i;
-}
-
-void packet_injector_test_frame_run(struct packet_injector_case *test)
+void packet_inject_test(struct packet_inject_case *test)
 {
     printf("\033[32m ============================================= \033[0m\n");
     printf("\033[32mTest: %s\033[0m\n", test->descriptor);
@@ -150,6 +150,8 @@ void packet_injector_test_frame_run(struct packet_injector_case *test)
     }
     system_cmd("cp %s/%s %s", test->input_prefix, test->input_pcap, dumpfile_dir);
     system_cmd("cp -r conf %s/", test->work_dir);
+    system_cmd("cp -r stellar_plugin %s/", test->work_dir);
+    system_cmd("cp -r libpacket_inject_plugin.so %s/", test->work_dir);
 
     // run packet injector
     char cwd[2048] = {0};
@@ -159,7 +161,7 @@ void packet_injector_test_frame_run(struct packet_injector_case *test)
     snprintf(temp, sizeof(temp), "dumpfile_dir = \"%s\"", dumpfile_dir);
     EXPECT_TRUE(replace_file_string("./conf/stellar.toml", "mode = marsio", "mode = dumpfile") == 0);
     EXPECT_TRUE(replace_file_string("./conf/stellar.toml", "dumpfile_dir = \"/tmp/dumpfile/\"", temp) == 0);
-    packet_injector_main(args_len(test->packet_injector_cmd), (char **)test->packet_injector_cmd);
+    packet_inject_main(args_len(test->packet_injector_cmd), (char **)test->packet_injector_cmd);
 
     // compare pcap
     for (int i = 0; i < MAX_COMPARISON; i++)

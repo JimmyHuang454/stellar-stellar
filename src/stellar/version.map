@@ -1,0 +1,84 @@
+LIBSTELLAR_DEVEL {
+global:
+	packet_get_innermost_tuple2;
+	packet_get_outermost_tuple2;
+	packet_get_innermost_tuple4;
+	packet_get_outermost_tuple4;
+	packet_get_innermost_tuple6;
+	packet_get_outermost_tuple6;
+	packet_get_innermost_layer;
+	packet_get_outermost_layer;
+	packet_get_direction;
+	packet_get_session_id;
+	packet_prepend_sid_list;
+	packet_get_layers_number;
+	packet_get_layer;
+	packet_get_data;
+	packet_get_len;
+	packet_get_payload;
+	packet_get_payload_len;
+	packet_set_action;
+	packet_get_action;
+
+	session_exdata_free;
+	stellar_session_exdata_new_index;
+	session_exdata_set;
+	session_exdata_get;
+
+	stellar_session_mq_create_topic;
+	stellar_session_mq_get_topic_id;
+	stellar_session_mq_update_topic;
+	stellar_session_mq_destroy_topic;
+	stellar_session_mq_subscribe;
+	session_mq_publish_message;
+	session_mq_ignore_message;
+	session_mq_unignore_message;
+
+	session_is_symmetric;
+	session_has_duplicate_traffic;
+	session_get_type;
+	session_get_current_state;
+	session_get0_current_packet;
+	session_get0_current_payload;
+	session_get_closing_reason;
+	session_get_direction;
+	session_get_current_flow_direction;
+	session_get_first_packet;
+	session_get_tuple6;
+	session_get_tuple6_direction;
+	session_get_id;
+	session_get_timestamp;
+	session_get_stat;
+	session_get0_readable_addr;
+	session_set_discard;
+
+	stellar_session_plugin_register;
+	stellar_session_plugin_dettach_current_session;
+	stellar_packet_plugin_register;
+	stellar_polling_plugin_register;
+	stellar_get_current_thread_index;
+	stellar_inject_tcp_rst;
+	stellar_inject_tcp_fin;
+	stellar_inject_payload;
+	stellar_inject_ctrl_msg;
+	stellar_main;
+
+	tuple2_hash;
+	tuple4_hash;
+	tuple5_hash;
+	tuple6_hash;
+	tuple2_cmp;
+	tuple4_cmp;
+	tuple5_cmp;
+	tuple6_cmp;
+	tuple2_reverse;
+	tuple4_reverse;
+	tuple5_reverse;
+	tuple6_reverse;
+	tuple2_to_str;
+	tuple4_to_str;
+	tuple5_to_str;
+	tuple6_to_str;
+
+local: *;
+};

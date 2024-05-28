@@ -1,0 +1,7 @@
+LIBPACKET_INJECT_PLUGIN {
+global:
+	packet_inject_plugin_init;
+	packet_inject_plugin_exit;
+
+local: *;
+};

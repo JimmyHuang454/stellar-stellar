@@ -1,6 +1,6 @@
 #include <gtest/gtest.h>
 
-#include "packet_injector_test_frame.h"
+#include "packet_inject_test.h"
 
 TEST(INJECT_IPV4_BASED_TCP_RST, AFTER_RECV_C2S_FIRST_PAYLOAD)
 {
@@ -11,7 +11,7 @@ TEST(INJECT_IPV4_BASED_TCP_RST, AFTER_RECV_C2S_FIRST_PAYLOAD)
     snprintf(work_dir, sizeof(work_dir), "%s/%s", current_dir, "inject_ipv4_based_tcp_rst_after_recv_c2s_first_payload");
     snprintf(input_dir, sizeof(input_dir), "%s/%s", current_dir, "pcap/inject_ipv4_based_tcp_rst_after_recv_c2s_first_payload/test/");
 
-    struct packet_injector_case test = {
+    struct packet_inject_case test = {
         // descriptor
         .finish_clean_work_dir = 0,
         .descriptor = "Inject IPv4 based TCP RST after receiving C2S first payload packet.",
@@ -44,7 +44,7 @@ TEST(INJECT_IPV4_BASED_TCP_RST, AFTER_RECV_C2S_FIRST_PAYLOAD)
         .diff_skip_pattern = "-I frame.time -I frame.time_epoch -I ip.id -I ip.ttl -I ip.checksum -I tcp.checksum -I tcp.window_size",
     };
 
-    packet_injector_test_frame_run(&test);
+    packet_inject_test(&test);
 }
 
 int main(int argc, char **argv)
