@@ -44,7 +44,7 @@ static uint64_t need_exit = 0;
 static thread_local uint16_t __thread_id = 0;
 static const char *log_config_file = "./conf/log.toml";
 static const char *main_config_file = "./conf/stellar.toml";
-static const char *plugin_config_file = "./stellar_plugin/spec.toml";
+static const char *plugin_config_file = "./plugin/spec.toml";
 
 /******************************************************************************
  * Stellar Thread Main Loop

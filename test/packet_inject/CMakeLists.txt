@@ -27,4 +27,4 @@ packet_inject_add_case(gtest_inject_tcp_payload_fin_rst_after_recv_c2s_first_pay
 
 file(COPY ./conf/ DESTINATION ./conf/)
 file(COPY ./pcap/ DESTINATION ./pcap/)
-file(COPY ./stellar_plugin/ DESTINATION ./stellar_plugin/)
+file(COPY ./plugin/ DESTINATION ./plugin/)

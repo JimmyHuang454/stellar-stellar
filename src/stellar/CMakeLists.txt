@@ -13,5 +13,5 @@ target_link_libraries(stellar stellar_core)
 target_link_libraries(stellar "-rdynamic")
 set_target_properties(stellar PROPERTIES LINK_FLAGS "-Wl,--version-script=${CMAKE_CURRENT_LIST_DIR}/version.map")
 
-install(TARGETS stellar RUNTIME DESTINATION bin COMPONENT Program)
+install(TARGETS stellar RUNTIME DESTINATION bin COMPONENT PROGRAM)
 install(TARGETS stellar_devel LIBRARY DESTINATION lib COMPONENT LIBRARIES)
