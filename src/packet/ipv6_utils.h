@@ -6,6 +6,7 @@ extern "C"
 {
 #endif
 
+#include <stdio.h>
 #include <arpa/inet.h>
 #include <netinet/ip6.h>
 
@@ -193,6 +194,22 @@ static inline void ipv6_frag_set_more(struct ip6_frag *frag, bool more)
     {
         frag->ip6f_offlg &= ~IP6F_MORE_FRAG;
     }
+}
+
+static inline int ipv6_hdr_to_str(const struct ip6_hdr *hdr, char *buf, size_t size)
+{
+    memset(buf, 0, size);
+    char src_addr_str[INET6_ADDRSTRLEN] = {0};
+    char dst_addr_str[INET6_ADDRSTRLEN] = {0};
+
+    struct in6_addr src_addr = ipv6_hdr_get_src_in6_addr(hdr);
+    struct in6_addr dst_addr = ipv6_hdr_get_dst_in6_addr(hdr);
+    inet_ntop(AF_INET6, &src_addr, src_addr_str, INET6_ADDRSTRLEN);
+    inet_ntop(AF_INET6, &dst_addr, dst_addr_str, INET6_ADDRSTRLEN);
+
+    return snprintf(buf, size, "IPv6: version=%u traffic_class=%u flow_label=%u payload_len=%u next_header=%u hop_limit=%u src_addr=%s dst_addr=%s",
+                    ipv6_hdr_get_version(hdr), ipv6_hdr_get_traffic_class(hdr), ipv6_hdr_get_flow_label(hdr), ipv6_hdr_get_payload_len(hdr),
+                    ipv6_hdr_get_next_header(hdr), ipv6_hdr_get_hop_limit(hdr), src_addr_str, dst_addr_str);
 }
 
 #ifdef __cplusplus
