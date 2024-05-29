@@ -59,7 +59,8 @@ global:
 	stellar_get_current_thread_index;
 	stellar_inject_tcp_rst;
 	stellar_inject_tcp_fin;
-	stellar_inject_payload;
+	stellar_inject_tcp_payload;
+	stellar_inject_udp_payload;
 	stellar_inject_ctrl_msg;
 	stellar_main;
 

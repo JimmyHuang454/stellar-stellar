@@ -82,25 +82,25 @@ static void on_sess_msg(struct session *sess, int topic_id, const void *msg, voi
         break;
     case INJECT_TYPE_TCP_PAYLOAD:
         snprintf(buffer, sizeof(buffer), "HTTP/1.1 200 OK\r\nContent-Length: %d\r\n\r\n%s", 5 + 5 + 2, "Hello");
-        stellar_inject_payload(ctx->st, sess, FLOW_DIRECTION_S2C, buffer, strlen(buffer)); // inject payload to client
-        stellar_inject_payload(ctx->st, sess, FLOW_DIRECTION_S2C, "World\r\n", 7);         // inject payload to client
-        stellar_inject_tcp_rst(ctx->st, sess, FLOW_DIRECTION_S2C);                         // inject RST to client
-        stellar_inject_tcp_rst(ctx->st, sess, FLOW_DIRECTION_C2S);                         // inject RST to server
+        stellar_inject_tcp_payload(ctx->st, sess, FLOW_DIRECTION_S2C, buffer, strlen(buffer)); // inject payload to client
+        stellar_inject_tcp_payload(ctx->st, sess, FLOW_DIRECTION_S2C, "World\r\n", 7);         // inject payload to client
+        stellar_inject_tcp_rst(ctx->st, sess, FLOW_DIRECTION_S2C);                             // inject RST to client
+        stellar_inject_tcp_rst(ctx->st, sess, FLOW_DIRECTION_C2S);                             // inject RST to server
         session_set_discard(sess);
         break;
     case INJECT_TYPE_TCP_PAYLOAD_FIN_RST:
         snprintf(buffer, sizeof(buffer), "HTTP/1.1 200 OK\r\nContent-Length: %d\r\n\r\n%s", 5 + 5 + 2, "Hello");
-        stellar_inject_payload(ctx->st, sess, FLOW_DIRECTION_S2C, buffer, strlen(buffer)); // inject payload to client
-        stellar_inject_payload(ctx->st, sess, FLOW_DIRECTION_S2C, "World\r\n", 7);         // inject payload to client
-        stellar_inject_tcp_fin(ctx->st, sess, FLOW_DIRECTION_S2C);                         // inject FIN to client
-        stellar_inject_tcp_rst(ctx->st, sess, FLOW_DIRECTION_S2C);                         // inject RST to client
-        stellar_inject_tcp_fin(ctx->st, sess, FLOW_DIRECTION_C2S);                         // inject FIN to server
-        stellar_inject_tcp_rst(ctx->st, sess, FLOW_DIRECTION_C2S);                         // inject RST to server
+        stellar_inject_tcp_payload(ctx->st, sess, FLOW_DIRECTION_S2C, buffer, strlen(buffer)); // inject payload to client
+        stellar_inject_tcp_payload(ctx->st, sess, FLOW_DIRECTION_S2C, "World\r\n", 7);         // inject payload to client
+        stellar_inject_tcp_fin(ctx->st, sess, FLOW_DIRECTION_S2C);                             // inject FIN to client
+        stellar_inject_tcp_rst(ctx->st, sess, FLOW_DIRECTION_S2C);                             // inject RST to client
+        stellar_inject_tcp_fin(ctx->st, sess, FLOW_DIRECTION_C2S);                             // inject FIN to server
+        stellar_inject_tcp_rst(ctx->st, sess, FLOW_DIRECTION_C2S);                             // inject RST to server
         session_set_discard(sess);
         break;
     case INJECT_TYPE_UDP_PAYLOAD:
-        stellar_inject_payload(ctx->st, sess, FLOW_DIRECTION_C2S, "Hello Server", 12);
-        stellar_inject_payload(ctx->st, sess, FLOW_DIRECTION_S2C, "Hello Client", 12);
+        stellar_inject_udp_payload(ctx->st, sess, FLOW_DIRECTION_C2S, "Hello Server", 12);
+        stellar_inject_udp_payload(ctx->st, sess, FLOW_DIRECTION_S2C, "Hello Client", 12);
         session_set_discard(sess);
         break;
     case INJECT_TYPE_CTRL_MSG:
