@@ -7,6 +7,7 @@ extern "C"
 #endif
 
 #include <stdio.h>
+#include <string.h>
 #include <arpa/inet.h>
 #include <netinet/ip6.h>
 

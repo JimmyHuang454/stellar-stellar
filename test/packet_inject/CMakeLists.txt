@@ -1,7 +1,7 @@
 # build packet_injector
 add_executable(packet_injector packet_inject_main.cpp packet_inject_plugin.cpp)
 target_link_libraries(packet_injector "-rdynamic")
-target_link_libraries(packet_injector stellar_devel)
+target_link_libraries(packet_injector stellar_core)
 
 # build libpacket_inject_plugin.so
 add_library(packet_inject_plugin SHARED packet_inject_plugin.cpp)
@@ -12,7 +12,7 @@ set_target_properties(packet_inject_plugin PROPERTIES LINK_FLAGS "-Wl,--version-
 function(packet_inject_add_case EXEC_NAME)
     add_executable(${EXEC_NAME} ${EXEC_NAME}.cpp packet_inject_main.cpp packet_inject_plugin.cpp packet_inject_test.cpp)
     target_link_libraries(${EXEC_NAME} "-rdynamic")
-    target_link_libraries(${EXEC_NAME} stellar_devel gtest)
+    target_link_libraries(${EXEC_NAME} stellar_core gtest)
     gtest_discover_tests(${EXEC_NAME})
 endfunction()
 
