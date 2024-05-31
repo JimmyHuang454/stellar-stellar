@@ -30,6 +30,9 @@ static int ipv6_proto_to_str(const struct packet_layer *ipv6_layer, char *buff, 
     case IPPROTO_DSTOPTS:
         used += snprintf(buff + used, size - used, ":ipv6.dstopts");
         break;
+    case IPPROTO_FRAGMENT:
+        used += snprintf(buff + used, size - used, ":ipv6.fraghdr");
+        break;
     default:
         break;
     }
@@ -62,7 +65,7 @@ static int packet_proto_to_str(const struct packet *pkt, char *buff, int size)
             used += snprintf(buff + used, size - used, "vlan:ethertype");
             break;
         case LAYER_TYPE_PPPOE:
-            used += snprintf(buff + used, size - used, "pppoes:ppp");
+            used += snprintf(buff + used, size - used, "pppoes");
             break;
         case LAYER_TYPE_MPLS:
             used += snprintf(buff + used, size - used, "mpls");
