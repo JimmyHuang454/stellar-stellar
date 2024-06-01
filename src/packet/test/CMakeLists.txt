@@ -13,6 +13,12 @@ target_link_libraries(gtest_ipv4_utils packet gtest)
 add_executable(gtest_ipv6_utils gtest_ipv6_utils.cpp)
 target_link_libraries(gtest_ipv6_utils packet gtest)
 
+add_executable(gtest_mpls_utils gtest_mpls_utils.cpp)
+target_link_libraries(gtest_mpls_utils packet gtest)
+
+add_executable(gtest_eth_utils gtest_eth_utils.cpp)
+target_link_libraries(gtest_eth_utils packet gtest)
+
 add_executable(gtest_packet_frag gtest_packet_frag.cpp)
 target_link_libraries(gtest_packet_frag packet gtest)
 
@@ -22,4 +28,6 @@ gtest_discover_tests(gtest_udp_utils)
 gtest_discover_tests(gtest_tcp_utils)
 gtest_discover_tests(gtest_ipv4_utils)
 gtest_discover_tests(gtest_ipv6_utils)
+gtest_discover_tests(gtest_mpls_utils)
+gtest_discover_tests(gtest_eth_utils)
 gtest_discover_tests(gtest_packet_frag)

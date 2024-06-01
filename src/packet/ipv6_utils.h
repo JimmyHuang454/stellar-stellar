@@ -197,6 +197,10 @@ static inline void ipv6_frag_set_more(struct ip6_frag *frag, bool more)
     }
 }
 
+/******************************************************************************
+ * print
+ ******************************************************************************/
+
 static inline int ipv6_hdr_to_str(const struct ip6_hdr *hdr, char *buf, size_t size)
 {
     memset(buf, 0, size);

@@ -52,6 +52,9 @@ static int packet_proto_to_str(const struct packet *pkt, char *buff, int size)
         case LAYER_TYPE_ETHER:
             used += snprintf(buff + used, size - used, "eth:ethertype");
             break;
+        case LAYER_TYPE_PWETH:
+            used += snprintf(buff + used, size - used, "pweth:ethertype");
+            break;
         case LAYER_TYPE_PPP:
             used += snprintf(buff + used, size - used, "ppp");
             break;

@@ -7,6 +7,7 @@ extern "C"
 #endif
 
 #include <stdio.h>
+#include <string.h>
 #include <arpa/inet.h>
 #define __FAVOR_BSD 1
 #include <netinet/udp.h>
@@ -72,6 +73,10 @@ static inline void udp_hdr_set_checksum(struct udphdr *hdr, uint16_t sum)
 {
     hdr->uh_sum = htons(sum);
 }
+
+/******************************************************************************
+ * print
+ ******************************************************************************/
 
 static inline int udp_hdr_to_str(const struct udphdr *hdr, char *buf, size_t size)
 {

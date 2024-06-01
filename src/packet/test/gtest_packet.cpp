@@ -2628,14 +2628,22 @@ TEST(PACKET, ETH_MPLS_MPLS_PWETHCW_ETH_ARP)
 
 	EXPECT_TRUE(inner_mpls_record != nullptr);
 	EXPECT_TRUE(inner_mpls_record->hdr_offset == 18);
-	EXPECT_TRUE(inner_mpls_record->hdr_len == 4 + 4); // MPLS + PWETH
-	EXPECT_TRUE(inner_mpls_record->pld_len == 64);
+	EXPECT_TRUE(inner_mpls_record->hdr_len == 4);
+	EXPECT_TRUE(inner_mpls_record->pld_len == 68);
 
 	// LAYER_TYPE_L2_TUN
 	const struct packet_layer *inner_l2_tun_record = packet_get_innermost_layer(&handler, LAYER_TYPE_L2_TUN);
 
 	EXPECT_TRUE(inner_l2_tun_record != nullptr);
 	EXPECT_TRUE(inner_l2_tun_record == inner_mpls_record);
+
+	// LAYER_TYPE_PWETHCW
+	const struct packet_layer *inner_pweth_record = packet_get_innermost_layer(&handler, LAYER_TYPE_PWETH);
+
+	EXPECT_TRUE(inner_pweth_record != nullptr);
+	EXPECT_TRUE(inner_pweth_record->hdr_offset == 22);
+	EXPECT_TRUE(inner_pweth_record->hdr_len == 4);
+	EXPECT_TRUE(inner_pweth_record->pld_len == 64);
 
 	// LAYER_TYPE_ETHER
 	const struct packet_layer *inner_eth_record = packet_get_innermost_layer(&handler, LAYER_TYPE_ETHER);
