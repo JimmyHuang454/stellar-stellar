@@ -257,8 +257,113 @@ static inline void ipv4_hdr_set_opt_data(struct ip *hdr, const char *opt_data)
 }
 
 /******************************************************************************
+ * identify
+ ******************************************************************************/
+
+// /usr/include/netinet/in.h
+static inline int is_ip_proto(uint16_t proto)
+{
+    switch (proto)
+    {
+    case IPPROTO_IP:
+    case IPPROTO_ICMP:
+    case IPPROTO_IGMP:
+    case IPPROTO_IPIP:
+    case IPPROTO_TCP:
+    case IPPROTO_EGP:
+    case IPPROTO_PUP:
+    case IPPROTO_UDP:
+    case IPPROTO_IDP:
+    case IPPROTO_TP:
+    case IPPROTO_DCCP:
+    case IPPROTO_IPV6:
+    case IPPROTO_RSVP:
+    case IPPROTO_GRE:
+    case IPPROTO_ESP:
+    case IPPROTO_AH:
+    case IPPROTO_MTP:
+    case IPPROTO_BEETPH:
+    case IPPROTO_ENCAP:
+    case IPPROTO_PIM:
+    case IPPROTO_COMP:
+    case IPPROTO_SCTP:
+    case IPPROTO_UDPLITE:
+    case IPPROTO_MPLS:
+    case IPPROTO_ETHERNET:
+    case IPPROTO_RAW:
+    case IPPROTO_MPTCP:
+        return 1;
+    default:
+        return 0;
+    }
+}
+
+/******************************************************************************
  * print
  ******************************************************************************/
+
+static inline const char *ip_proto_to_str(uint16_t proto)
+{
+    switch (proto)
+    {
+    case IPPROTO_IP:
+        return "IPPROTO_IP";
+    case IPPROTO_ICMP:
+        return "IPPROTO_ICMP";
+    case IPPROTO_IGMP:
+        return "IPPROTO_IGMP";
+    case IPPROTO_IPIP:
+        return "IPPROTO_IPIP";
+    case IPPROTO_TCP:
+        return "IPPROTO_TCP";
+    case IPPROTO_EGP:
+        return "IPPROTO_EGP";
+    case IPPROTO_PUP:
+        return "IPPROTO_PUP";
+    case IPPROTO_UDP:
+        return "IPPROTO_UDP";
+    case IPPROTO_IDP:
+        return "IPPROTO_IDP";
+    case IPPROTO_TP:
+        return "IPPROTO_TP";
+    case IPPROTO_DCCP:
+        return "IPPROTO_DCCP";
+    case IPPROTO_IPV6:
+        return "IPPROTO_IPV6";
+    case IPPROTO_RSVP:
+        return "IPPROTO_RSVP";
+    case IPPROTO_GRE:
+        return "IPPROTO_GRE";
+    case IPPROTO_ESP:
+        return "IPPROTO_ESP";
+    case IPPROTO_AH:
+        return "IPPROTO_AH";
+    case IPPROTO_MTP:
+        return "IPPROTO_MTP";
+    case IPPROTO_BEETPH:
+        return "IPPROTO_BEETPH";
+    case IPPROTO_ENCAP:
+        return "IPPROTO_ENCAP";
+    case IPPROTO_PIM:
+        return "IPPROTO_PIM";
+    case IPPROTO_COMP:
+        return "IPPROTO_COMP";
+    case IPPROTO_SCTP:
+        return "IPPROTO_SCTP";
+    case IPPROTO_UDPLITE:
+        return "IPPROTO_UDPLITE";
+    case IPPROTO_MPLS:
+        return "IPPROTO_MPLS";
+    case IPPROTO_ETHERNET:
+        return "IPPROTO_ETHERNET";
+    case IPPROTO_RAW:
+        return "IPPROTO_RAW";
+    case IPPROTO_MPTCP:
+        return "IPPROTO_MPTCP";
+    default:
+        return "IPPROTO_UNKNOWN";
+    }
+}
 
 static inline int ipv4_hdr_to_str(const struct ip *hdr, char *buf, size_t size)
 {
@@ -266,16 +371,17 @@ static inline int ipv4_hdr_to_str(const struct ip *hdr, char *buf, size_t size)
     char src_addr_str[INET6_ADDRSTRLEN] = {0};
     char dst_addr_str[INET6_ADDRSTRLEN] = {0};
 
+    uint16_t proto = ipv4_hdr_get_proto(hdr);
     struct in_addr src_addr = ipv4_hdr_get_src_in_addr(hdr);
     struct in_addr dst_addr = ipv4_hdr_get_dst_in_addr(hdr);
     inet_ntop(AF_INET, &src_addr, src_addr_str, sizeof(src_addr_str));
     inet_ntop(AF_INET, &dst_addr, dst_addr_str, sizeof(dst_addr_str));
 
-    return snprintf(buf, size, "IPv4: version=%u hdr_len=%u tos=%u total_len=%u ipid=%u flags=%u(rf=%u df=%u mf=%u) frag_offset=%u ttl=%u proto=%u checksum=%u src_addr=%s dst_addr=%s opt_len=%u",
+    return snprintf(buf, size, "IPv4: version=%u hdr_len=%u tos=%u total_len=%u ipid=%u flags=%u(rf=%u df=%u mf=%u) frag_offset=%u ttl=%u proto=%s checksum=0x%x src_addr=%s dst_addr=%s opt_len=%u",
                     ipv4_hdr_get_version(hdr), ipv4_hdr_get_hdr_len(hdr), ipv4_hdr_get_tos(hdr),
                     ipv4_hdr_get_total_len(hdr), ipv4_hdr_get_ipid(hdr), ipv4_hdr_get_flags(hdr),
                     ipv4_hdr_get_rf_flag(hdr), ipv4_hdr_get_df_flag(hdr), ipv4_hdr_get_mf_flag(hdr),
-                    ipv4_hdr_get_frag_offset(hdr), ipv4_hdr_get_ttl(hdr), ipv4_hdr_get_proto(hdr),
+                    ipv4_hdr_get_frag_offset(hdr), ipv4_hdr_get_ttl(hdr), ip_proto_to_str(proto),
                     ipv4_hdr_get_checksum(hdr), src_addr_str, dst_addr_str, ipv4_hdr_get_opt_len(hdr));
 }
 

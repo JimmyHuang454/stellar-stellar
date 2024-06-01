@@ -61,7 +61,7 @@ static inline void eth_hdr_set_proto(struct ethhdr *hdr, uint16_t proto)
  * identify
  ******************************************************************************/
 
-// /usr/include/linux/if_ether.h.html
+// /usr/include/linux/if_ether.h
 static inline int is_eth_proto(uint16_t proto)
 {
     switch (proto)
@@ -133,6 +133,10 @@ static inline int is_eth_proto(uint16_t proto)
         return 0;
     }
 }
+
+/******************************************************************************
+ * print
+ ******************************************************************************/
 
 static inline const char *eth_proto_to_str(uint16_t proto)
 {
@@ -266,10 +270,6 @@ static inline const char *eth_proto_to_str(uint16_t proto)
         return "ETH_P_UNKNOWN";
     }
 }
-
-/******************************************************************************
- * print
- ******************************************************************************/
 
 static inline int eth_hdr_to_str(const struct ethhdr *hdr, char *buf, size_t size)
 {
