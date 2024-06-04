@@ -1104,13 +1104,16 @@ static inline const char *parse_udp(struct packet *pkt, const char *data, uint16
     const struct udphdr *hdr = (struct udphdr *)data;
     SET_LAYER(pkt, layer, LAYER_TYPE_UDP, sizeof(struct udphdr), data, len, 0);
 
-    if (udp_hdr_get_dst_port(hdr) == 4789)
+    uint16_t src_port = udp_hdr_get_src_port(hdr);
+    uint16_t dst_port = udp_hdr_get_dst_port(hdr);
+
+    if (dst_port == 4789)
     {
         // VXLAN_DPORT 4789
         return parse_vxlan(pkt, layer->pld_ptr, layer->pld_len);
     }
 
-    if (udp_hdr_get_dst_port(hdr) == 2152 || udp_hdr_get_src_port(hdr) == 2152)
+    if (dst_port == 2152 || src_port == 2152)
     {
         // TODO
         // check V1 or V2
@@ -1119,13 +1122,13 @@ static inline const char *parse_udp(struct packet *pkt, const char *data, uint16
         return parse_gtpv1_u(pkt, layer->pld_ptr, layer->pld_len);
     }
 
-    if (udp_hdr_get_dst_port(hdr) == 2123 || udp_hdr_get_src_port(hdr) == 2123)
+    if (dst_port == 2123 || src_port == 2123)
     {
         // TODO
         // GTP-C - GTP control 2123
     }
 
-    if (udp_hdr_get_dst_port(hdr) == 1701)
+    if (dst_port == 1701 || src_port == 1701)
     {
         // L2TP_DPORT 1701
         if (unlikely(layer->pld_len < 8))
@@ -1143,6 +1146,21 @@ static inline const char *parse_udp(struct packet *pkt, const char *data, uint16
         default:
             return layer->pld_ptr;
         }
+    }
+
+    if (dst_port == 3544 || src_port == 3544)
+    {
+        // Teredo IPv6 tunneling 3544
+        if (unlikely(layer->pld_len < sizeof(struct ip6_hdr)))
+        {
+            return layer->pld_ptr;
+        }
+        const struct ip6_hdr *hdr = (const struct ip6_hdr *)layer->pld_ptr;
+        if (ipv6_hdr_get_version(hdr) != 6)
+        {
+            return layer->pld_ptr;
+        }
+        return parse_ipv6(pkt, layer->pld_ptr, layer->pld_len);
     }
 
     return layer->pld_ptr;

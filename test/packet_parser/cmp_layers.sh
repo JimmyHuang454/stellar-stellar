@@ -112,6 +112,7 @@ function preprocess_tshark_ouput() {
         ":icmp:ip:tcp" ":icmp"
         ":pwethheuristic:pwethnocw" ""
         ":ospf" ""
+        ":teredo" ""
     )
     for ((i = 0; i < ${#kv_array[@]}; i += 2)); do
         key=${kv_array[i]}
