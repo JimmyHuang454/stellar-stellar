@@ -25,7 +25,7 @@ static int ipv6_proto_to_str(const struct packet_layer *ipv6_layer, char *buff, 
         used += snprintf(buff + used, size - used, ":ipv6.routing");
         break;
     case IPPROTO_AH:
-        used += snprintf(buff + used, size - used, ":ipv6.ah");
+        used += snprintf(buff + used, size - used, ":ah");
         break;
     case IPPROTO_DSTOPTS:
         used += snprintf(buff + used, size - used, ":ipv6.dstopts");
@@ -78,6 +78,9 @@ static int packet_proto_to_str(const struct packet *pkt, char *buff, int size)
             break;
         case LAYER_TYPE_IPV6:
             used += ipv6_proto_to_str(layer, buff + used, size - used);
+            break;
+        case LAYER_TYPE_IPAH:
+            used += snprintf(buff + used, size - used, "ah");
             break;
         case LAYER_TYPE_GRE:
             used += snprintf(buff + used, size - used, "gre");

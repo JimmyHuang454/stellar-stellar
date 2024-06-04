@@ -108,13 +108,10 @@ function preprocess_tshark_ouput() {
         ":data" ""
         ":sctp:m3ua" ""
         ":sctp" ""
-        ":teredo:ipv6:udp" ""
-        ":teredo:ipv6:tcp" ""
-        ":teredo:ipv6:icmpv6" ""
-        ":teredo:ipv6:gre:ip:udp" ""
         ":igmp" ""
         ":icmp:ip:tcp" ":icmp"
         ":pwethheuristic:pwethnocw" ""
+        ":ospf" ""
     )
     for ((i = 0; i < ${#kv_array[@]}; i += 2)); do
         key=${kv_array[i]}
