@@ -129,6 +129,7 @@ static inline int is_eth_proto(uint16_t proto)
     case ETH_P_TRAILER:
     case ETH_P_PHONET:
     case ETH_P_IEEE802154:
+    case 0x880B: // PPP：Point-to-Point Protoco
         return 1;
     default:
         return 0;
@@ -269,6 +270,8 @@ static inline const char *eth_proto_to_str(uint16_t proto)
         return "ETH_P_PHONET";
     case ETH_P_IEEE802154:
         return "ETH_P_IEEE802154";
+    case 0x880B:
+        return "PPP";
     default:
         return "ETH_P_UNKNOWN";
     }

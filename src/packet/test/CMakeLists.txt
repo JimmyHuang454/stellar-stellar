@@ -25,6 +25,9 @@ target_link_libraries(gtest_vlan_utils packet gtest)
 add_executable(gtest_vxlan_utils gtest_vxlan_utils.cpp)
 target_link_libraries(gtest_vxlan_utils packet gtest)
 
+add_executable(gtest_gre_utils gtest_gre_utils.cpp)
+target_link_libraries(gtest_gre_utils packet gtest)
+
 add_executable(gtest_packet_frag gtest_packet_frag.cpp)
 target_link_libraries(gtest_packet_frag packet gtest)
 
@@ -38,4 +41,5 @@ gtest_discover_tests(gtest_mpls_utils)
 gtest_discover_tests(gtest_eth_utils)
 gtest_discover_tests(gtest_vlan_utils)
 gtest_discover_tests(gtest_vxlan_utils)
+gtest_discover_tests(gtest_gre_utils)
 gtest_discover_tests(gtest_packet_frag)
