@@ -9,93 +9,79 @@ extern "C"
 #include <stdio.h>
 #include <string.h>
 #include <arpa/inet.h>
-
-#define MPLS_LABEL_MASK 0xFFFFF000
-#define MPLS_EXP_MASK 0x00000E00
-#define MPLS_STACK_MASK 0x00000100
-#define MPLS_TTL_MASK 0x000000FF
-
-#define MPLS_LABEL_SHIFT 12
-#define MPLS_EXP_SHIFT 9
-#define MPLS_STACK_SHIFT 8
-#define MPLS_TTL_SHIFT 0
+#include <linux/mpls.h>
 
 /* Reference: RFC 5462, RFC 3032
  *
  *  0                   1                   2                   3
  *  0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1 2 3 4 5 6 7 8 9 0 1
  * +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
- * |                Label                  | EXP |S|       TTL     |
+ * |                Label                  | TC  |S|       TTL     |
  * +-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+-+
  *
  *	Label:  Label Value, 20 bits
- *	EXP:    Experimental, 3 bits
+ *	TC:     Traffic Class, 3 bits
  *	S:      Bottom of Stack, 1 bit
  *	TTL:    Time to Live, 8 bits
  */
-
-struct mpls_hdr
-{
-    uint32_t entry;
-};
 
 /******************************************************************************
  * get
  ******************************************************************************/
 
-static inline uint32_t mpls_hdr_get_label(const struct mpls_hdr *hdr)
+static inline uint32_t mpls_label_get_label(const struct mpls_label *hdr)
 {
-    return ((ntohl(hdr->entry) & MPLS_LABEL_MASK) >> MPLS_LABEL_SHIFT);
+    return ((ntohl(hdr->entry) & MPLS_LS_LABEL_MASK) >> MPLS_LS_LABEL_SHIFT);
 }
 
-static inline uint8_t mpls_hdr_get_exp(const struct mpls_hdr *hdr)
+static inline uint8_t mpls_label_get_tc(const struct mpls_label *hdr)
 {
-    return ((ntohl(hdr->entry) & MPLS_EXP_MASK) >> MPLS_EXP_SHIFT);
+    return ((ntohl(hdr->entry) & MPLS_LS_TC_MASK) >> MPLS_LS_TC_SHIFT);
 }
 
-static inline uint8_t mpls_hdr_get_bos(const struct mpls_hdr *hdr)
+static inline uint8_t mpls_label_get_bos(const struct mpls_label *hdr)
 {
-    return ((ntohl(hdr->entry) & MPLS_STACK_MASK) >> MPLS_STACK_SHIFT);
+    return ((ntohl(hdr->entry) & MPLS_LS_S_MASK) >> MPLS_LS_S_SHIFT);
 }
 
-static inline uint8_t mpls_hdr_get_ttl(const struct mpls_hdr *hdr)
+static inline uint8_t mpls_label_get_ttl(const struct mpls_label *hdr)
 {
-    return ((ntohl(hdr->entry) & MPLS_TTL_MASK) >> MPLS_TTL_SHIFT);
+    return ((ntohl(hdr->entry) & MPLS_LS_TTL_MASK) >> MPLS_LS_TTL_SHIFT);
 }
 
 /******************************************************************************
  * set
  ******************************************************************************/
 
-static inline void mpls_hdr_set_label(struct mpls_hdr *hdr, uint32_t label)
+static inline void mpls_label_set_label(struct mpls_label *hdr, uint32_t label)
 {
-    hdr->entry = htonl((ntohl(hdr->entry) & ~MPLS_LABEL_MASK) | (label << MPLS_LABEL_SHIFT));
+    hdr->entry = htonl((ntohl(hdr->entry) & ~MPLS_LS_LABEL_MASK) | (label << MPLS_LS_LABEL_SHIFT));
 }
 
-static inline void mpls_hdr_set_exp(struct mpls_hdr *hdr, uint8_t exp)
+static inline void mpls_label_set_tc(struct mpls_label *hdr, uint8_t tc)
 {
-    hdr->entry = htonl((ntohl(hdr->entry) & ~MPLS_EXP_MASK) | (exp << MPLS_EXP_SHIFT));
+    hdr->entry = htonl((ntohl(hdr->entry) & ~MPLS_LS_TC_MASK) | (tc << MPLS_LS_TC_SHIFT));
 }
 
-static inline void mpls_hdr_set_bos(struct mpls_hdr *hdr, uint8_t bos)
+static inline void mpls_label_set_bos(struct mpls_label *hdr, uint8_t bos)
 {
-    hdr->entry = htonl((ntohl(hdr->entry) & ~MPLS_STACK_MASK) | (bos << MPLS_STACK_SHIFT));
+    hdr->entry = htonl((ntohl(hdr->entry) & ~MPLS_LS_S_MASK) | (bos << MPLS_LS_S_SHIFT));
 }
 
-static inline void mpls_hdr_set_ttl(struct mpls_hdr *hdr, uint8_t ttl)
+static inline void mpls_label_set_ttl(struct mpls_label *hdr, uint8_t ttl)
 {
-    hdr->entry = htonl((ntohl(hdr->entry) & ~MPLS_TTL_MASK) | (ttl << MPLS_TTL_SHIFT));
+    hdr->entry = htonl((ntohl(hdr->entry) & ~MPLS_LS_TTL_MASK) | (ttl << MPLS_LS_TTL_SHIFT));
 }
 
 /******************************************************************************
  * print
  ******************************************************************************/
 
-static inline int mpls_hdr_to_str(const struct mpls_hdr *hdr, char *buf, size_t size)
+static inline int mpls_label_to_str(const struct mpls_label *hdr, char *buf, size_t size)
 {
-    return snprintf(buf, size, "MPLS: label=%u exp=%u bos=%u ttl=%u",
-                    mpls_hdr_get_label(hdr), mpls_hdr_get_exp(hdr),
-                    mpls_hdr_get_bos(hdr), mpls_hdr_get_ttl(hdr));
+    return snprintf(buf, size, "MPLS: label=%u tc=%u bos=%u ttl=%u",
+                    mpls_label_get_label(hdr), mpls_label_get_tc(hdr),
+                    mpls_label_get_bos(hdr), mpls_label_get_ttl(hdr));
 }
 
 #ifdef __cplusplus
