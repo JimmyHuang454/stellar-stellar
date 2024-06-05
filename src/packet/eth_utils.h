@@ -88,6 +88,7 @@ static inline int is_eth_proto(uint16_t proto)
     case ETH_P_ATALK:
     case ETH_P_AARP:
     case ETH_P_8021Q:
+    case ETH_P_8021AD:
     case ETH_P_IPX:
     case ETH_P_IPV6:
     case ETH_P_PAUSE:
@@ -186,6 +187,8 @@ static inline const char *eth_proto_to_str(uint16_t proto)
         return "ETH_P_AARP";
     case ETH_P_8021Q:
         return "ETH_P_8021Q";
+    case ETH_P_8021AD:
+        return "ETH_P_8021AD";
     case ETH_P_IPX:
         return "ETH_P_IPX";
     case ETH_P_IPV6:

@@ -155,6 +155,7 @@ for pcap in "${pcap_files[@]}"; do
         -e frame.protocols \
         -e eth.src \
         -e eth.dst \
+        -e vlan.id \
         -e ip.src \
         -e ip.dst \
         -e ipv6.src \

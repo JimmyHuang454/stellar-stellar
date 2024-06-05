@@ -12,6 +12,7 @@
 #include "ipv6_utils.h"
 #include "mpls_utils.h"
 #include "eth_utils.h"
+#include "vlan_utils.h"
 
 #define likely(expr) __builtin_expect((expr), 1)
 #define unlikely(expr) __builtin_expect((expr), 0)
@@ -772,12 +773,6 @@ static inline const char *parse_l2tpv3_over_ip(struct packet *pkt, const char *d
 
 static inline const char *parse_vlan(struct packet *pkt, const char *data, uint16_t len)
 {
-    struct vlan_hdr
-    {
-        uint16_t vlan_cfi;
-        uint16_t protocol;
-    } __attribute__((__packed__));
-
     if (unlikely(len < sizeof(struct vlan_hdr)))
     {
         PACKET_LOG_DATA_INSUFFICIENCY(pkt, LAYER_TYPE_VLAN);
@@ -789,7 +784,7 @@ static inline const char *parse_vlan(struct packet *pkt, const char *data, uint1
     {
         return data;
     }
-    uint16_t next_proto = ntohs(((struct vlan_hdr *)data)->protocol);
+    uint16_t next_proto = vlan_hdr_get_ethertype((const struct vlan_hdr *)data);
     SET_LAYER(pkt, layer, LAYER_TYPE_VLAN, sizeof(struct vlan_hdr), data, len, 0);
 
     return parse_l3(pkt, next_proto, layer->pld_ptr, layer->pld_len);
@@ -1379,6 +1374,7 @@ void packet_print_str(const struct packet *pkt)
         case LAYER_TYPE_L2TP:
             break;
         case LAYER_TYPE_VLAN:
+            used = vlan_hdr_to_str((const struct vlan_hdr *)layer->hdr_ptr, buffer, sizeof(buffer));
             break;
         case LAYER_TYPE_PPPOE:
             break;
