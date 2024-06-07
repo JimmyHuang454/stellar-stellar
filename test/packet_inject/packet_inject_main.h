@@ -7,6 +7,7 @@ extern "C"
 #endif
 
 #include <arpa/inet.h>
+#include "stellar/packet.h"
 
 #define AFTER_RECV_C2S_N_PACKET 1
 #define AFTER_RECV_S2C_N_PACKET 2
@@ -23,10 +24,8 @@ enum packet_inject_type
 
 struct packet_inject_rule
 {
-    int ip_type;
-    struct in_addr v4;  /* network order */
-    struct in6_addr v6; /* network order */
-    int port;           /* network order */
+    struct address addr; /* network order */
+    uint16_t port;       /* network order */
 
     enum packet_inject_type inject_type;
 

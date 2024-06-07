@@ -10,7 +10,7 @@ extern "C"
 #include "packet_priv.h"
 #include "timeout.h"
 #include "uthash.h"
-#include "stellar/tuple.h"
+#include "tuple.h"
 #include "stellar/session.h"
 #include "tcp_reassembly.h"
 #include "session_manager.h"
@@ -84,7 +84,10 @@ void session_init(struct session *sess);
 void session_set_id(struct session *sess, uint64_t id);
 
 void session_set_tuple(struct session *sess, const struct tuple6 *key);
+const struct tuple6 *session_get_tuple6(const struct session *sess);
+
 void session_set_tuple_direction(struct session *sess, enum flow_direction dir);
+enum flow_direction session_get_tuple6_direction(const struct session *sess);
 
 void session_set_direction(struct session *sess, enum session_direction dir);
 void session_set_current_flow_direction(struct session *sess, enum flow_direction dir);
