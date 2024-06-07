@@ -75,11 +75,7 @@ struct sre
 #define GRE_ROUTING 0x4000
 #define GRE_KEY 0x2000
 #define GRE_SEQUENCE 0x1000
-#define GRE_STRICTSOURCE 0x0800
-#define GRE_RECURSION 0x0700
 #define GRE_ACK 0x0080          /* only in special PPTPized GRE header */
-#define GRE_RESERVED_PPP 0x0078 /* only in special PPTPized GRE header */
-#define GRE_RESERVED 0x00F8
 
 /******************************************************************************
  * get
