@@ -75,8 +75,8 @@ int packet_get_outermost_tuple4(const struct packet *pkt, struct tuple4 *tuple);
 int packet_get_innermost_tuple6(const struct packet *pkt, struct tuple6 *tuple);
 int packet_get_outermost_tuple6(const struct packet *pkt, struct tuple6 *tuple);
 
-const struct packet_layer *packet_get_innermost_layer(const struct packet *pkt, enum layer_type type);
-const struct packet_layer *packet_get_outermost_layer(const struct packet *pkt, enum layer_type type);
+const struct packet_layer *packet_get_innermost_layer(const struct packet *pkt, enum layer_proto type);
+const struct packet_layer *packet_get_outermost_layer(const struct packet *pkt, enum layer_proto type);
 
 /******************************************************************************
  * Utils
@@ -115,7 +115,6 @@ void packet_set_session_id(struct packet *pkt, uint64_t sess_id);
 void packet_set_direction(struct packet *pkt, enum packet_direction dir);
 
 int packet_is_fragment(const struct packet *pkt);
-int packet_get_fingerprint(const struct packet *pkt, char *buff, int size);
 
 #ifdef __cplusplus
 }

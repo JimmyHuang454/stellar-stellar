@@ -88,9 +88,9 @@ TEST(PACKET, ETH_VLAN_VLAN_IP4_IP4_UDP)
 	 * packet_get_outermost/innermost_layer
 	 ******************************************************/
 
-	// LAYER_TYPE_ETHER
-	const struct packet_layer *outer_eth_record = packet_get_outermost_layer(&handler, LAYER_TYPE_ETHER);
-	const struct packet_layer *inner_eth_record = packet_get_innermost_layer(&handler, LAYER_TYPE_ETHER);
+	// LAYER_PROTO_ETHER
+	const struct packet_layer *outer_eth_record = packet_get_outermost_layer(&handler, LAYER_PROTO_ETHER);
+	const struct packet_layer *inner_eth_record = packet_get_innermost_layer(&handler, LAYER_PROTO_ETHER);
 
 	EXPECT_TRUE(outer_eth_record != nullptr);
 	EXPECT_TRUE(inner_eth_record != nullptr);
@@ -99,18 +99,9 @@ TEST(PACKET, ETH_VLAN_VLAN_IP4_IP4_UDP)
 	EXPECT_TRUE(outer_eth_record->hdr_len == 14);
 	EXPECT_TRUE(outer_eth_record->pld_len == 156);
 
-	// LAYER_TYPE_L2
-	const struct packet_layer *outer_l2_record = packet_get_outermost_layer(&handler, LAYER_TYPE_L2);
-	const struct packet_layer *inner_l2_record = packet_get_innermost_layer(&handler, LAYER_TYPE_L2);
-
-	EXPECT_TRUE(outer_l2_record != nullptr);
-	EXPECT_TRUE(inner_l2_record != nullptr);
-	EXPECT_TRUE(outer_l2_record == inner_l2_record);
-	EXPECT_TRUE(outer_l2_record == outer_eth_record);
-
-	// LAYER_TYPE_VLAN
-	const struct packet_layer *outer_vlan_record = packet_get_outermost_layer(&handler, LAYER_TYPE_VLAN);
-	const struct packet_layer *inner_vlan_record = packet_get_innermost_layer(&handler, LAYER_TYPE_VLAN);
+	// LAYER_PROTO_VLAN
+	const struct packet_layer *outer_vlan_record = packet_get_outermost_layer(&handler, LAYER_PROTO_VLAN);
+	const struct packet_layer *inner_vlan_record = packet_get_innermost_layer(&handler, LAYER_PROTO_VLAN);
 
 	EXPECT_TRUE(outer_vlan_record != nullptr);
 	EXPECT_TRUE(inner_vlan_record != nullptr);
@@ -121,18 +112,9 @@ TEST(PACKET, ETH_VLAN_VLAN_IP4_IP4_UDP)
 	EXPECT_TRUE(inner_vlan_record->hdr_len == 4);
 	EXPECT_TRUE(inner_vlan_record->pld_len == 148);
 
-	// LAYER_TYPE_L2_TUN
-	const struct packet_layer *outer_l2_tun_record = packet_get_outermost_layer(&handler, LAYER_TYPE_L2_TUN);
-	const struct packet_layer *inner_l2_tun_record = packet_get_innermost_layer(&handler, LAYER_TYPE_L2_TUN);
-
-	EXPECT_TRUE(outer_l2_tun_record != nullptr);
-	EXPECT_TRUE(inner_l2_tun_record != nullptr);
-	EXPECT_TRUE(outer_l2_tun_record == outer_vlan_record);
-	EXPECT_TRUE(inner_l2_tun_record == inner_vlan_record);
-
-	// LAYER_TYPE_IPV4
-	const struct packet_layer *outer_ipv4_record = packet_get_outermost_layer(&handler, LAYER_TYPE_IPV4);
-	const struct packet_layer *inner_ipv4_record = packet_get_innermost_layer(&handler, LAYER_TYPE_IPV4);
+	// LAYER_PROTO_IPV4
+	const struct packet_layer *outer_ipv4_record = packet_get_outermost_layer(&handler, LAYER_PROTO_IPV4);
+	const struct packet_layer *inner_ipv4_record = packet_get_innermost_layer(&handler, LAYER_PROTO_IPV4);
 
 	EXPECT_TRUE(outer_ipv4_record != nullptr);
 	EXPECT_TRUE(inner_ipv4_record != nullptr);
@@ -143,18 +125,9 @@ TEST(PACKET, ETH_VLAN_VLAN_IP4_IP4_UDP)
 	EXPECT_TRUE(inner_ipv4_record->hdr_len == 20);
 	EXPECT_TRUE(inner_ipv4_record->pld_len == 108);
 
-	// LAYER_TYPE_L3
-	const struct packet_layer *outer_l3_record = packet_get_outermost_layer(&handler, LAYER_TYPE_L3);
-	const struct packet_layer *inner_l3_record = packet_get_innermost_layer(&handler, LAYER_TYPE_L3);
-
-	EXPECT_TRUE(outer_l3_record != nullptr);
-	EXPECT_TRUE(inner_l3_record != nullptr);
-	EXPECT_TRUE(outer_l3_record == outer_ipv4_record);
-	EXPECT_TRUE(inner_l3_record == inner_ipv4_record);
-
-	// LAYER_TYPE_UDP
-	const struct packet_layer *outer_udp_record = packet_get_outermost_layer(&handler, LAYER_TYPE_UDP);
-	const struct packet_layer *inner_udp_record = packet_get_innermost_layer(&handler, LAYER_TYPE_UDP);
+	// LAYER_PROTO_UDP
+	const struct packet_layer *outer_udp_record = packet_get_outermost_layer(&handler, LAYER_PROTO_UDP);
+	const struct packet_layer *inner_udp_record = packet_get_innermost_layer(&handler, LAYER_PROTO_UDP);
 
 	EXPECT_TRUE(outer_udp_record != nullptr);
 	EXPECT_TRUE(inner_udp_record != nullptr);
@@ -162,15 +135,6 @@ TEST(PACKET, ETH_VLAN_VLAN_IP4_IP4_UDP)
 	EXPECT_TRUE(outer_udp_record->hdr_offset == 62);
 	EXPECT_TRUE(outer_udp_record->hdr_len == 8);
 	EXPECT_TRUE(outer_udp_record->pld_len == 100);
-
-	// LAYER_TYPE_L4
-	const struct packet_layer *outer_l4_record = packet_get_outermost_layer(&handler, LAYER_TYPE_L4);
-	const struct packet_layer *inner_l4_record = packet_get_innermost_layer(&handler, LAYER_TYPE_L4);
-
-	EXPECT_TRUE(outer_l4_record != nullptr);
-	EXPECT_TRUE(inner_l4_record != nullptr);
-	EXPECT_TRUE(outer_l4_record == inner_l4_record);
-	EXPECT_TRUE(outer_l4_record == outer_udp_record);
 
 	/******************************************************
 	 * packet_get_outermost/innermost_tuple2
@@ -327,9 +291,9 @@ TEST(PACKET, ETH_IP6_IP4_TCP_SSH)
 	 * packet_get_outermost/innermost_layer
 	 ******************************************************/
 
-	// LAYER_TYPE_ETHER
-	const struct packet_layer *outer_eth_record = packet_get_outermost_layer(&handler, LAYER_TYPE_ETHER);
-	const struct packet_layer *inner_eth_record = packet_get_innermost_layer(&handler, LAYER_TYPE_ETHER);
+	// LAYER_PROTO_ETHER
+	const struct packet_layer *outer_eth_record = packet_get_outermost_layer(&handler, LAYER_PROTO_ETHER);
+	const struct packet_layer *inner_eth_record = packet_get_innermost_layer(&handler, LAYER_PROTO_ETHER);
 
 	EXPECT_TRUE(outer_eth_record != nullptr);
 	EXPECT_TRUE(inner_eth_record != nullptr);
@@ -338,18 +302,9 @@ TEST(PACKET, ETH_IP6_IP4_TCP_SSH)
 	EXPECT_TRUE(outer_eth_record->hdr_len == 14);
 	EXPECT_TRUE(outer_eth_record->pld_len == 712);
 
-	// LAYER_TYPE_L2
-	const struct packet_layer *outer_l2_record = packet_get_outermost_layer(&handler, LAYER_TYPE_L2);
-	const struct packet_layer *inner_l2_record = packet_get_innermost_layer(&handler, LAYER_TYPE_L2);
-
-	EXPECT_TRUE(outer_l2_record != nullptr);
-	EXPECT_TRUE(inner_l2_record != nullptr);
-	EXPECT_TRUE(outer_l2_record == inner_l2_record);
-	EXPECT_TRUE(outer_l2_record == outer_eth_record);
-
-	// LAYER_TYPE_IPV6
-	const struct packet_layer *outer_ipv6_record = packet_get_outermost_layer(&handler, LAYER_TYPE_IPV6);
-	const struct packet_layer *inner_ipv6_record = packet_get_innermost_layer(&handler, LAYER_TYPE_IPV6);
+	// LAYER_PROTO_IPV6
+	const struct packet_layer *outer_ipv6_record = packet_get_outermost_layer(&handler, LAYER_PROTO_IPV6);
+	const struct packet_layer *inner_ipv6_record = packet_get_innermost_layer(&handler, LAYER_PROTO_IPV6);
 
 	EXPECT_TRUE(outer_ipv6_record != nullptr);
 	EXPECT_TRUE(inner_ipv6_record != nullptr);
@@ -358,9 +313,9 @@ TEST(PACKET, ETH_IP6_IP4_TCP_SSH)
 	EXPECT_TRUE(outer_ipv6_record->hdr_len == 40);
 	EXPECT_TRUE(outer_ipv6_record->pld_len == 672);
 
-	// LAYER_TYPE_IPV4
-	const struct packet_layer *outer_ipv4_record = packet_get_outermost_layer(&handler, LAYER_TYPE_IPV4);
-	const struct packet_layer *inner_ipv4_record = packet_get_innermost_layer(&handler, LAYER_TYPE_IPV4);
+	// LAYER_PROTO_IPV4
+	const struct packet_layer *outer_ipv4_record = packet_get_outermost_layer(&handler, LAYER_PROTO_IPV4);
+	const struct packet_layer *inner_ipv4_record = packet_get_innermost_layer(&handler, LAYER_PROTO_IPV4);
 
 	EXPECT_TRUE(outer_ipv4_record != nullptr);
 	EXPECT_TRUE(inner_ipv4_record != nullptr);
@@ -369,18 +324,9 @@ TEST(PACKET, ETH_IP6_IP4_TCP_SSH)
 	EXPECT_TRUE(outer_ipv4_record->hdr_len == 20);
 	EXPECT_TRUE(outer_ipv4_record->pld_len == 652);
 
-	// LAYER_TYPE_L3
-	const struct packet_layer *outer_l3_record = packet_get_outermost_layer(&handler, LAYER_TYPE_L3);
-	const struct packet_layer *inner_l3_record = packet_get_innermost_layer(&handler, LAYER_TYPE_L3);
-
-	EXPECT_TRUE(outer_l3_record != nullptr);
-	EXPECT_TRUE(inner_l3_record != nullptr);
-	EXPECT_TRUE(outer_l3_record == outer_ipv6_record);
-	EXPECT_TRUE(inner_l3_record == outer_ipv4_record);
-
-	// LAYER_TYPE_TCP
-	const struct packet_layer *outer_tcp_record = packet_get_outermost_layer(&handler, LAYER_TYPE_TCP);
-	const struct packet_layer *inner_tcp_record = packet_get_innermost_layer(&handler, LAYER_TYPE_TCP);
+	// LAYER_PROTO_TCP
+	const struct packet_layer *outer_tcp_record = packet_get_outermost_layer(&handler, LAYER_PROTO_TCP);
+	const struct packet_layer *inner_tcp_record = packet_get_innermost_layer(&handler, LAYER_PROTO_TCP);
 
 	EXPECT_TRUE(outer_tcp_record != nullptr);
 	EXPECT_TRUE(inner_tcp_record != nullptr);
@@ -388,15 +334,6 @@ TEST(PACKET, ETH_IP6_IP4_TCP_SSH)
 	EXPECT_TRUE(outer_tcp_record->hdr_offset == 74);
 	EXPECT_TRUE(outer_tcp_record->hdr_len == 20);
 	EXPECT_TRUE(outer_tcp_record->pld_len == 632);
-
-	// LAYER_TYPE_L4
-	const struct packet_layer *outer_l4_record = packet_get_outermost_layer(&handler, LAYER_TYPE_L4);
-	const struct packet_layer *inner_l4_record = packet_get_innermost_layer(&handler, LAYER_TYPE_L4);
-
-	EXPECT_TRUE(outer_l4_record != nullptr);
-	EXPECT_TRUE(inner_l4_record != nullptr);
-	EXPECT_TRUE(outer_l4_record == inner_l4_record);
-	EXPECT_TRUE(outer_l4_record == outer_tcp_record);
 
 	/******************************************************
 	 * packet_get_outermost/innermost_tuple2
@@ -546,9 +483,9 @@ TEST(PACKET, ETH_VLAN_IP6_IP4_GRE_PPP_IP4_UDP_DNS)
 	 * packet_get_outermost/innermost_layer
 	 ******************************************************/
 
-	// LAYER_TYPE_ETHER
-	const struct packet_layer *outer_eth_record = packet_get_outermost_layer(&handler, LAYER_TYPE_ETHER);
-	const struct packet_layer *inner_eth_record = packet_get_innermost_layer(&handler, LAYER_TYPE_ETHER);
+	// LAYER_PROTO_ETHER
+	const struct packet_layer *outer_eth_record = packet_get_outermost_layer(&handler, LAYER_PROTO_ETHER);
+	const struct packet_layer *inner_eth_record = packet_get_innermost_layer(&handler, LAYER_PROTO_ETHER);
 
 	EXPECT_TRUE(outer_eth_record != nullptr);
 	EXPECT_TRUE(inner_eth_record != nullptr);
@@ -557,15 +494,9 @@ TEST(PACKET, ETH_VLAN_IP6_IP4_GRE_PPP_IP4_UDP_DNS)
 	EXPECT_TRUE(outer_eth_record->hdr_len == 14);
 	EXPECT_TRUE(outer_eth_record->pld_len == 258);
 
-	// LAYER_TYPE_L2
-	const struct packet_layer *outer_l2_record = packet_get_outermost_layer(&handler, LAYER_TYPE_L2);
-
-	EXPECT_TRUE(outer_l2_record != nullptr);
-	EXPECT_TRUE(outer_l2_record == outer_eth_record);
-
-	// LAYER_TYPE_VLAN
-	const struct packet_layer *outer_vlan_record = packet_get_outermost_layer(&handler, LAYER_TYPE_VLAN);
-	const struct packet_layer *inner_vlan_record = packet_get_innermost_layer(&handler, LAYER_TYPE_VLAN);
+	// LAYER_PROTO_VLAN
+	const struct packet_layer *outer_vlan_record = packet_get_outermost_layer(&handler, LAYER_PROTO_VLAN);
+	const struct packet_layer *inner_vlan_record = packet_get_innermost_layer(&handler, LAYER_PROTO_VLAN);
 
 	EXPECT_TRUE(outer_vlan_record != nullptr);
 	EXPECT_TRUE(inner_vlan_record != nullptr);
@@ -574,18 +505,9 @@ TEST(PACKET, ETH_VLAN_IP6_IP4_GRE_PPP_IP4_UDP_DNS)
 	EXPECT_TRUE(outer_vlan_record->hdr_len == 4);
 	EXPECT_TRUE(outer_vlan_record->pld_len == 254);
 
-	// LAYER_TYPE_L2_TUN
-	const struct packet_layer *outer_l2_tun_record = packet_get_outermost_layer(&handler, LAYER_TYPE_L2_TUN);
-	const struct packet_layer *inner_l2_tun_record = packet_get_innermost_layer(&handler, LAYER_TYPE_L2_TUN);
-
-	EXPECT_TRUE(outer_l2_tun_record != nullptr);
-	EXPECT_TRUE(inner_l2_tun_record != nullptr);
-	EXPECT_TRUE(outer_l2_tun_record == inner_l2_tun_record);
-	EXPECT_TRUE(outer_l2_tun_record == outer_vlan_record);
-
-	// LAYER_TYPE_IPV6
-	const struct packet_layer *outer_ipv6_record = packet_get_outermost_layer(&handler, LAYER_TYPE_IPV6);
-	const struct packet_layer *inner_ipv6_record = packet_get_innermost_layer(&handler, LAYER_TYPE_IPV6);
+	// LAYER_PROTO_IPV6
+	const struct packet_layer *outer_ipv6_record = packet_get_outermost_layer(&handler, LAYER_PROTO_IPV6);
+	const struct packet_layer *inner_ipv6_record = packet_get_innermost_layer(&handler, LAYER_PROTO_IPV6);
 
 	EXPECT_TRUE(outer_ipv6_record != nullptr);
 	EXPECT_TRUE(inner_ipv6_record != nullptr);
@@ -594,23 +516,17 @@ TEST(PACKET, ETH_VLAN_IP6_IP4_GRE_PPP_IP4_UDP_DNS)
 	EXPECT_TRUE(outer_ipv6_record->hdr_len == 40);
 	EXPECT_TRUE(outer_ipv6_record->pld_len == 214);
 
-	// LAYER_TYPE_L3
-	const struct packet_layer *outer_l3_record = packet_get_outermost_layer(&handler, LAYER_TYPE_L3);
-
-	EXPECT_TRUE(outer_l3_record != nullptr);
-	EXPECT_TRUE(outer_l3_record == outer_ipv6_record);
-
-	// LAYER_TYPE_IPV4
-	const struct packet_layer *outer_ipv4_record = packet_get_outermost_layer(&handler, LAYER_TYPE_IPV4);
+	// LAYER_PROTO_IPV4
+	const struct packet_layer *outer_ipv4_record = packet_get_outermost_layer(&handler, LAYER_PROTO_IPV4);
 
 	EXPECT_TRUE(outer_ipv4_record != nullptr);
 	EXPECT_TRUE(outer_ipv4_record->hdr_offset == 58);
 	EXPECT_TRUE(outer_ipv4_record->hdr_len == 20);
 	EXPECT_TRUE(outer_ipv4_record->pld_len == 194);
 
-	// LAYER_TYPE_GRE
-	const struct packet_layer *outer_gre_record = packet_get_outermost_layer(&handler, LAYER_TYPE_GRE);
-	const struct packet_layer *inner_ger_record = packet_get_innermost_layer(&handler, LAYER_TYPE_GRE);
+	// LAYER_PROTO_GRE
+	const struct packet_layer *outer_gre_record = packet_get_outermost_layer(&handler, LAYER_PROTO_GRE);
+	const struct packet_layer *inner_ger_record = packet_get_innermost_layer(&handler, LAYER_PROTO_GRE);
 
 	EXPECT_TRUE(outer_gre_record != nullptr);
 	EXPECT_TRUE(inner_ger_record != nullptr);
@@ -619,18 +535,9 @@ TEST(PACKET, ETH_VLAN_IP6_IP4_GRE_PPP_IP4_UDP_DNS)
 	EXPECT_TRUE(outer_gre_record->hdr_len == 16);
 	EXPECT_TRUE(outer_gre_record->pld_len == 178);
 
-	// LAYER_TYPE_L3_TUN
-	const struct packet_layer *outer_l3_tun_record = packet_get_outermost_layer(&handler, LAYER_TYPE_L3_TUN);
-	const struct packet_layer *inner_l3_tun_record = packet_get_innermost_layer(&handler, LAYER_TYPE_L3_TUN);
-
-	EXPECT_TRUE(outer_l3_tun_record != nullptr);
-	EXPECT_TRUE(inner_l3_tun_record != nullptr);
-	EXPECT_TRUE(outer_l3_tun_record == inner_l3_tun_record);
-	EXPECT_TRUE(outer_l3_tun_record == outer_gre_record);
-
-	// LAYER_TYPE_PPP
-	const struct packet_layer *outer_ppp_record = packet_get_outermost_layer(&handler, LAYER_TYPE_PPP);
-	const struct packet_layer *inner_ppp_record = packet_get_innermost_layer(&handler, LAYER_TYPE_PPP);
+	// LAYER_PROTO_PPP
+	const struct packet_layer *outer_ppp_record = packet_get_outermost_layer(&handler, LAYER_PROTO_PPP);
+	const struct packet_layer *inner_ppp_record = packet_get_innermost_layer(&handler, LAYER_PROTO_PPP);
 
 	EXPECT_TRUE(outer_ppp_record != nullptr);
 	EXPECT_TRUE(inner_ppp_record != nullptr);
@@ -639,29 +546,17 @@ TEST(PACKET, ETH_VLAN_IP6_IP4_GRE_PPP_IP4_UDP_DNS)
 	EXPECT_TRUE(outer_ppp_record->hdr_len == 4);
 	EXPECT_TRUE(outer_ppp_record->pld_len == 174);
 
-	// LAYER_TYPE_L2
-	const struct packet_layer *inner_l2_record = packet_get_innermost_layer(&handler, LAYER_TYPE_L2);
-
-	EXPECT_TRUE(inner_l2_record != nullptr);
-	EXPECT_TRUE(inner_l2_record == outer_ppp_record);
-
-	// LAYER_TYPE_IPV4
-	const struct packet_layer *inner_ipv4_record = packet_get_innermost_layer(&handler, LAYER_TYPE_IPV4);
+	// LAYER_PROTO_IPV4
+	const struct packet_layer *inner_ipv4_record = packet_get_innermost_layer(&handler, LAYER_PROTO_IPV4);
 
 	EXPECT_TRUE(inner_ipv4_record != nullptr);
 	EXPECT_TRUE(inner_ipv4_record->hdr_offset == 98);
 	EXPECT_TRUE(inner_ipv4_record->hdr_len == 20);
 	EXPECT_TRUE(inner_ipv4_record->pld_len == 154);
 
-	// LAYER_TYPE_L3
-	const struct packet_layer *inner_l3_record = packet_get_innermost_layer(&handler, LAYER_TYPE_L3);
-
-	EXPECT_TRUE(inner_l3_record != nullptr);
-	EXPECT_TRUE(inner_l3_record == inner_ipv4_record);
-
-	// LAYER_TYPE_UDP
-	const struct packet_layer *outer_udp_record = packet_get_outermost_layer(&handler, LAYER_TYPE_UDP);
-	const struct packet_layer *inner_udp_record = packet_get_innermost_layer(&handler, LAYER_TYPE_UDP);
+	// LAYER_PROTO_UDP
+	const struct packet_layer *outer_udp_record = packet_get_outermost_layer(&handler, LAYER_PROTO_UDP);
+	const struct packet_layer *inner_udp_record = packet_get_innermost_layer(&handler, LAYER_PROTO_UDP);
 
 	EXPECT_TRUE(outer_udp_record != nullptr);
 	EXPECT_TRUE(inner_udp_record != nullptr);
@@ -669,15 +564,6 @@ TEST(PACKET, ETH_VLAN_IP6_IP4_GRE_PPP_IP4_UDP_DNS)
 	EXPECT_TRUE(outer_udp_record->hdr_offset == 118);
 	EXPECT_TRUE(outer_udp_record->hdr_len == 8);
 	EXPECT_TRUE(outer_udp_record->pld_len == 146);
-
-	// LAYER_TYPE_L4
-	const struct packet_layer *outer_l4_record = packet_get_outermost_layer(&handler, LAYER_TYPE_L4);
-	const struct packet_layer *inner_l4_record = packet_get_innermost_layer(&handler, LAYER_TYPE_L4);
-
-	EXPECT_TRUE(outer_l4_record != nullptr);
-	EXPECT_TRUE(inner_l4_record != nullptr);
-	EXPECT_TRUE(outer_l4_record == inner_l4_record);
-	EXPECT_TRUE(outer_l4_record == outer_udp_record);
 
 	/******************************************************
 	 * packet_get_outermost/innermost_tuple2
@@ -803,9 +689,9 @@ TEST(PACKET, ETH_IP4_IP6_TCP)
 	 * packet_get_outermost/innermost_layer
 	 ******************************************************/
 
-	// LAYER_TYPE_ETHER
-	const struct packet_layer *outer_eth_record = packet_get_outermost_layer(&handler, LAYER_TYPE_ETHER);
-	const struct packet_layer *inner_eth_record = packet_get_innermost_layer(&handler, LAYER_TYPE_ETHER);
+	// LAYER_PROTO_ETHER
+	const struct packet_layer *outer_eth_record = packet_get_outermost_layer(&handler, LAYER_PROTO_ETHER);
+	const struct packet_layer *inner_eth_record = packet_get_innermost_layer(&handler, LAYER_PROTO_ETHER);
 
 	EXPECT_TRUE(outer_eth_record != nullptr);
 	EXPECT_TRUE(inner_eth_record != nullptr);
@@ -814,18 +700,9 @@ TEST(PACKET, ETH_IP4_IP6_TCP)
 	EXPECT_TRUE(outer_eth_record->hdr_len == 14);
 	EXPECT_TRUE(outer_eth_record->pld_len == 92);
 
-	// LAYER_TYPE_L2
-	const struct packet_layer *outer_l2_record = packet_get_outermost_layer(&handler, LAYER_TYPE_L2);
-	const struct packet_layer *inner_l2_record = packet_get_innermost_layer(&handler, LAYER_TYPE_L2);
-
-	EXPECT_TRUE(outer_l2_record != nullptr);
-	EXPECT_TRUE(inner_l2_record != nullptr);
-	EXPECT_TRUE(outer_l2_record == inner_l2_record);
-	EXPECT_TRUE(outer_l2_record == outer_eth_record);
-
-	// LAYER_TYPE_IPV4
-	const struct packet_layer *outer_ipv4_record = packet_get_outermost_layer(&handler, LAYER_TYPE_IPV4);
-	const struct packet_layer *inner_ipv4_record = packet_get_innermost_layer(&handler, LAYER_TYPE_IPV4);
+	// LAYER_PROTO_IPV4
+	const struct packet_layer *outer_ipv4_record = packet_get_outermost_layer(&handler, LAYER_PROTO_IPV4);
+	const struct packet_layer *inner_ipv4_record = packet_get_innermost_layer(&handler, LAYER_PROTO_IPV4);
 
 	EXPECT_TRUE(outer_ipv4_record != nullptr);
 	EXPECT_TRUE(inner_ipv4_record != nullptr);
@@ -834,15 +711,9 @@ TEST(PACKET, ETH_IP4_IP6_TCP)
 	EXPECT_TRUE(outer_ipv4_record->hdr_len == 20);
 	EXPECT_TRUE(outer_ipv4_record->pld_len == 72);
 
-	// LAYER_TYPE_L3
-	const struct packet_layer *outer_l3_record = packet_get_outermost_layer(&handler, LAYER_TYPE_L3);
-
-	EXPECT_TRUE(outer_l3_record != nullptr);
-	EXPECT_TRUE(outer_l3_record == outer_ipv4_record);
-
-	// LAYER_TYPE_IPV6
-	const struct packet_layer *outer_ipv6_record = packet_get_outermost_layer(&handler, LAYER_TYPE_IPV6);
-	const struct packet_layer *inner_ipv6_record = packet_get_innermost_layer(&handler, LAYER_TYPE_IPV6);
+	// LAYER_PROTO_IPV6
+	const struct packet_layer *outer_ipv6_record = packet_get_outermost_layer(&handler, LAYER_PROTO_IPV6);
+	const struct packet_layer *inner_ipv6_record = packet_get_innermost_layer(&handler, LAYER_PROTO_IPV6);
 
 	EXPECT_TRUE(outer_ipv6_record != nullptr);
 	EXPECT_TRUE(inner_ipv6_record != nullptr);
@@ -851,15 +722,9 @@ TEST(PACKET, ETH_IP4_IP6_TCP)
 	EXPECT_TRUE(outer_ipv6_record->hdr_len == 40);
 	EXPECT_TRUE(outer_ipv6_record->pld_len == 32);
 
-	// LAYER_TYPE_L3
-	const struct packet_layer *inner_l3_record = packet_get_innermost_layer(&handler, LAYER_TYPE_L3);
-
-	EXPECT_TRUE(inner_l3_record != nullptr);
-	EXPECT_TRUE(inner_l3_record == outer_ipv6_record);
-
-	// LAYER_TYPE_TCP
-	const struct packet_layer *outer_tcp_record = packet_get_outermost_layer(&handler, LAYER_TYPE_TCP);
-	const struct packet_layer *inner_tcp_record = packet_get_innermost_layer(&handler, LAYER_TYPE_TCP);
+	// LAYER_PROTO_TCP
+	const struct packet_layer *outer_tcp_record = packet_get_outermost_layer(&handler, LAYER_PROTO_TCP);
+	const struct packet_layer *inner_tcp_record = packet_get_innermost_layer(&handler, LAYER_PROTO_TCP);
 
 	EXPECT_TRUE(outer_tcp_record != nullptr);
 	EXPECT_TRUE(inner_tcp_record != nullptr);
@@ -867,15 +732,6 @@ TEST(PACKET, ETH_IP4_IP6_TCP)
 	EXPECT_TRUE(outer_tcp_record->hdr_offset == 74);
 	EXPECT_TRUE(outer_tcp_record->hdr_len == 32);
 	EXPECT_TRUE(outer_tcp_record->pld_len == 0);
-
-	// LAYER_TYPE_L4
-	const struct packet_layer *outer_l4_record = packet_get_outermost_layer(&handler, LAYER_TYPE_L4);
-	const struct packet_layer *inner_l4_record = packet_get_innermost_layer(&handler, LAYER_TYPE_L4);
-
-	EXPECT_TRUE(outer_l4_record != nullptr);
-	EXPECT_TRUE(inner_l4_record != nullptr);
-	EXPECT_TRUE(outer_l4_record == inner_l4_record);
-	EXPECT_TRUE(outer_l4_record == outer_tcp_record);
 
 	/******************************************************
 	 * packet_get_outermost/innermost_tuple2
@@ -987,9 +843,9 @@ TEST(PACKET, ETH_IP6_IP6_UDP)
 	 * packet_get_outermost/innermost_layer
 	 ******************************************************/
 
-	// LAYER_TYPE_ETHER
-	const struct packet_layer *outer_eth_record = packet_get_outermost_layer(&handler, LAYER_TYPE_ETHER);
-	const struct packet_layer *inner_eth_record = packet_get_innermost_layer(&handler, LAYER_TYPE_ETHER);
+	// LAYER_PROTO_ETHER
+	const struct packet_layer *outer_eth_record = packet_get_outermost_layer(&handler, LAYER_PROTO_ETHER);
+	const struct packet_layer *inner_eth_record = packet_get_innermost_layer(&handler, LAYER_PROTO_ETHER);
 
 	EXPECT_TRUE(outer_eth_record != nullptr);
 	EXPECT_TRUE(inner_eth_record != nullptr);
@@ -998,46 +854,25 @@ TEST(PACKET, ETH_IP6_IP6_UDP)
 	EXPECT_TRUE(outer_eth_record->hdr_len == 14);
 	EXPECT_TRUE(outer_eth_record->pld_len == 92);
 
-	// LAYER_TYPE_L2
-	const struct packet_layer *outer_l2_record = packet_get_outermost_layer(&handler, LAYER_TYPE_L2);
-	const struct packet_layer *inner_l2_record = packet_get_innermost_layer(&handler, LAYER_TYPE_L2);
-
-	EXPECT_TRUE(outer_l2_record != nullptr);
-	EXPECT_TRUE(inner_l2_record != nullptr);
-	EXPECT_TRUE(outer_l2_record == inner_l2_record);
-	EXPECT_TRUE(outer_l2_record == outer_eth_record);
-
-	// LAYER_TYPE_IPV6
-	const struct packet_layer *outer_ipv6_record = packet_get_outermost_layer(&handler, LAYER_TYPE_IPV6);
+	// LAYER_PROTO_IPV6
+	const struct packet_layer *outer_ipv6_record = packet_get_outermost_layer(&handler, LAYER_PROTO_IPV6);
 
 	EXPECT_TRUE(outer_ipv6_record != nullptr);
 	EXPECT_TRUE(outer_ipv6_record->hdr_offset == 14);
 	EXPECT_TRUE(outer_ipv6_record->hdr_len == 40);
 	EXPECT_TRUE(outer_ipv6_record->pld_len == 52);
 
-	// LAYER_TYPE_L3
-	const struct packet_layer *outer_l3_record = packet_get_outermost_layer(&handler, LAYER_TYPE_L3);
-
-	EXPECT_TRUE(outer_l3_record != nullptr);
-	EXPECT_TRUE(outer_l3_record == outer_ipv6_record);
-
-	// LAYER_TYPE_IPV6
-	const struct packet_layer *inner_ipv6_record = packet_get_innermost_layer(&handler, LAYER_TYPE_IPV6);
+	// LAYER_PROTO_IPV6
+	const struct packet_layer *inner_ipv6_record = packet_get_innermost_layer(&handler, LAYER_PROTO_IPV6);
 
 	EXPECT_TRUE(inner_ipv6_record != nullptr);
 	EXPECT_TRUE(inner_ipv6_record->hdr_offset == 54);
 	EXPECT_TRUE(inner_ipv6_record->hdr_len == 40);
 	EXPECT_TRUE(inner_ipv6_record->pld_len == 12);
 
-	// LAYER_TYPE_L3
-	const struct packet_layer *inner_l3_record = packet_get_innermost_layer(&handler, LAYER_TYPE_L3);
-
-	EXPECT_TRUE(inner_l3_record != nullptr);
-	EXPECT_TRUE(inner_l3_record == inner_ipv6_record);
-
-	// LAYER_TYPE_UDP
-	const struct packet_layer *outer_udp_record = packet_get_outermost_layer(&handler, LAYER_TYPE_UDP);
-	const struct packet_layer *inner_udp_record = packet_get_innermost_layer(&handler, LAYER_TYPE_UDP);
+	// LAYER_PROTO_UDP
+	const struct packet_layer *outer_udp_record = packet_get_outermost_layer(&handler, LAYER_PROTO_UDP);
+	const struct packet_layer *inner_udp_record = packet_get_innermost_layer(&handler, LAYER_PROTO_UDP);
 
 	EXPECT_TRUE(outer_udp_record != nullptr);
 	EXPECT_TRUE(inner_udp_record != nullptr);
@@ -1045,15 +880,6 @@ TEST(PACKET, ETH_IP6_IP6_UDP)
 	EXPECT_TRUE(outer_udp_record->hdr_offset == 94);
 	EXPECT_TRUE(outer_udp_record->hdr_len == 8);
 	EXPECT_TRUE(outer_udp_record->pld_len == 4);
-
-	// LAYER_TYPE_L4
-	const struct packet_layer *outer_l4_record = packet_get_outermost_layer(&handler, LAYER_TYPE_L4);
-	const struct packet_layer *inner_l4_record = packet_get_innermost_layer(&handler, LAYER_TYPE_L4);
-
-	EXPECT_TRUE(outer_l4_record != nullptr);
-	EXPECT_TRUE(inner_l4_record != nullptr);
-	EXPECT_TRUE(outer_l4_record == inner_l4_record);
-	EXPECT_TRUE(outer_l4_record == outer_udp_record);
 
 	/******************************************************
 	 * packet_get_outermost/innermost_tuple2
@@ -1172,9 +998,9 @@ TEST(PACKET, ETH_MPLS_IP4_TCP)
 	 * packet_get_outermost/innermost_layer
 	 ******************************************************/
 
-	// LAYER_TYPE_ETHER
-	const struct packet_layer *outer_eth_record = packet_get_outermost_layer(&handler, LAYER_TYPE_ETHER);
-	const struct packet_layer *inner_eth_record = packet_get_innermost_layer(&handler, LAYER_TYPE_ETHER);
+	// LAYER_PROTO_ETHER
+	const struct packet_layer *outer_eth_record = packet_get_outermost_layer(&handler, LAYER_PROTO_ETHER);
+	const struct packet_layer *inner_eth_record = packet_get_innermost_layer(&handler, LAYER_PROTO_ETHER);
 
 	EXPECT_TRUE(outer_eth_record != nullptr);
 	EXPECT_TRUE(inner_eth_record != nullptr);
@@ -1183,18 +1009,9 @@ TEST(PACKET, ETH_MPLS_IP4_TCP)
 	EXPECT_TRUE(outer_eth_record->hdr_len == 14);
 	EXPECT_TRUE(outer_eth_record->pld_len == 56);
 
-	// LAYER_TYPE_L2
-	const struct packet_layer *outer_l2_record = packet_get_outermost_layer(&handler, LAYER_TYPE_L2);
-	const struct packet_layer *inner_l2_record = packet_get_innermost_layer(&handler, LAYER_TYPE_L2);
-
-	EXPECT_TRUE(outer_l2_record != nullptr);
-	EXPECT_TRUE(inner_l2_record != nullptr);
-	EXPECT_TRUE(outer_l2_record == inner_l2_record);
-	EXPECT_TRUE(outer_l2_record == outer_eth_record);
-
-	// LAYER_TYPE_MPLS
-	const struct packet_layer *outer_mpls_record = packet_get_outermost_layer(&handler, LAYER_TYPE_MPLS);
-	const struct packet_layer *inner_mpls_record = packet_get_innermost_layer(&handler, LAYER_TYPE_MPLS);
+	// LAYER_PROTO_MPLS
+	const struct packet_layer *outer_mpls_record = packet_get_outermost_layer(&handler, LAYER_PROTO_MPLS);
+	const struct packet_layer *inner_mpls_record = packet_get_innermost_layer(&handler, LAYER_PROTO_MPLS);
 
 	EXPECT_TRUE(outer_mpls_record != nullptr);
 	EXPECT_TRUE(inner_mpls_record != nullptr);
@@ -1203,18 +1020,9 @@ TEST(PACKET, ETH_MPLS_IP4_TCP)
 	EXPECT_TRUE(outer_mpls_record->hdr_len == 4);
 	EXPECT_TRUE(outer_mpls_record->pld_len == 52);
 
-	// LAYER_TYPE_L2_TUN
-	const struct packet_layer *outer_l2_tun_record = packet_get_outermost_layer(&handler, LAYER_TYPE_L2_TUN);
-	const struct packet_layer *inner_l2_tun_record = packet_get_innermost_layer(&handler, LAYER_TYPE_L2_TUN);
-
-	EXPECT_TRUE(outer_l2_tun_record != nullptr);
-	EXPECT_TRUE(inner_l2_tun_record != nullptr);
-	EXPECT_TRUE(outer_l2_tun_record == inner_l2_tun_record);
-	EXPECT_TRUE(outer_l2_tun_record == outer_mpls_record);
-
-	// LAYER_TYPE_IPV4
-	const struct packet_layer *outer_ipv4_record = packet_get_outermost_layer(&handler, LAYER_TYPE_IPV4);
-	const struct packet_layer *inner_ipv4_record = packet_get_innermost_layer(&handler, LAYER_TYPE_IPV4);
+	// LAYER_PROTO_IPV4
+	const struct packet_layer *outer_ipv4_record = packet_get_outermost_layer(&handler, LAYER_PROTO_IPV4);
+	const struct packet_layer *inner_ipv4_record = packet_get_innermost_layer(&handler, LAYER_PROTO_IPV4);
 
 	EXPECT_TRUE(outer_ipv4_record != nullptr);
 	EXPECT_TRUE(inner_ipv4_record != nullptr);
@@ -1223,18 +1031,9 @@ TEST(PACKET, ETH_MPLS_IP4_TCP)
 	EXPECT_TRUE(outer_ipv4_record->hdr_len == 20);
 	EXPECT_TRUE(outer_ipv4_record->pld_len == 32);
 
-	// LAYER_TYPE_L3
-	const struct packet_layer *outer_l3_record = packet_get_outermost_layer(&handler, LAYER_TYPE_L3);
-	const struct packet_layer *inner_l3_record = packet_get_innermost_layer(&handler, LAYER_TYPE_L3);
-
-	EXPECT_TRUE(outer_l3_record != nullptr);
-	EXPECT_TRUE(inner_l3_record != nullptr);
-	EXPECT_TRUE(outer_l3_record == inner_l3_record);
-	EXPECT_TRUE(outer_l3_record == outer_ipv4_record);
-
-	// LAYER_TYPE_TCP
-	const struct packet_layer *outer_tcp_record = packet_get_outermost_layer(&handler, LAYER_TYPE_TCP);
-	const struct packet_layer *inner_tcp_record = packet_get_innermost_layer(&handler, LAYER_TYPE_TCP);
+	// LAYER_PROTO_TCP
+	const struct packet_layer *outer_tcp_record = packet_get_outermost_layer(&handler, LAYER_PROTO_TCP);
+	const struct packet_layer *inner_tcp_record = packet_get_innermost_layer(&handler, LAYER_PROTO_TCP);
 
 	EXPECT_TRUE(outer_tcp_record != nullptr);
 	EXPECT_TRUE(inner_tcp_record != nullptr);
@@ -1242,15 +1041,6 @@ TEST(PACKET, ETH_MPLS_IP4_TCP)
 	EXPECT_TRUE(outer_tcp_record->hdr_offset == 38);
 	EXPECT_TRUE(outer_tcp_record->hdr_len == 32);
 	EXPECT_TRUE(outer_tcp_record->pld_len == 0);
-
-	// LAYER_TYPE_L4
-	const struct packet_layer *outer_l4_record = packet_get_outermost_layer(&handler, LAYER_TYPE_L4);
-	const struct packet_layer *inner_l4_record = packet_get_innermost_layer(&handler, LAYER_TYPE_L4);
-
-	EXPECT_TRUE(outer_l4_record != nullptr);
-	EXPECT_TRUE(inner_l4_record != nullptr);
-	EXPECT_TRUE(outer_l4_record == inner_l4_record);
-	EXPECT_TRUE(outer_l4_record == outer_tcp_record);
 
 	/******************************************************
 	 * packet_get_outermost/innermost_tuple2
@@ -1374,9 +1164,9 @@ TEST(PACKET, ETH_MPLS_MPLS_IP4_TCP)
 	 * packet_get_outermost/innermost_layer
 	 ******************************************************/
 
-	// LAYER_TYPE_ETHER
-	const struct packet_layer *outer_eth_record = packet_get_outermost_layer(&handler, LAYER_TYPE_ETHER);
-	const struct packet_layer *inner_eth_record = packet_get_innermost_layer(&handler, LAYER_TYPE_ETHER);
+	// LAYER_PROTO_ETHER
+	const struct packet_layer *outer_eth_record = packet_get_outermost_layer(&handler, LAYER_PROTO_ETHER);
+	const struct packet_layer *inner_eth_record = packet_get_innermost_layer(&handler, LAYER_PROTO_ETHER);
 
 	EXPECT_TRUE(outer_eth_record != nullptr);
 	EXPECT_TRUE(inner_eth_record != nullptr);
@@ -1385,46 +1175,25 @@ TEST(PACKET, ETH_MPLS_MPLS_IP4_TCP)
 	EXPECT_TRUE(outer_eth_record->hdr_len == 14);
 	EXPECT_TRUE(outer_eth_record->pld_len == 52);
 
-	// LAYER_TYPE_L2
-	const struct packet_layer *outer_l2_record = packet_get_outermost_layer(&handler, LAYER_TYPE_L2);
-	const struct packet_layer *inner_l2_record = packet_get_innermost_layer(&handler, LAYER_TYPE_L2);
-
-	EXPECT_TRUE(outer_l2_record != nullptr);
-	EXPECT_TRUE(inner_l2_record != nullptr);
-	EXPECT_TRUE(outer_l2_record == inner_l2_record);
-	EXPECT_TRUE(outer_l2_record == outer_eth_record);
-
-	// LAYER_TYPE_MPLS
-	const struct packet_layer *outer_mpls_record = packet_get_outermost_layer(&handler, LAYER_TYPE_MPLS);
+	// LAYER_PROTO_MPLS
+	const struct packet_layer *outer_mpls_record = packet_get_outermost_layer(&handler, LAYER_PROTO_MPLS);
 
 	EXPECT_TRUE(outer_mpls_record != nullptr);
 	EXPECT_TRUE(outer_mpls_record->hdr_offset == 14);
 	EXPECT_TRUE(outer_mpls_record->hdr_len == 4);
 	EXPECT_TRUE(outer_mpls_record->pld_len == 48);
 
-	// LAYER_TYPE_L2_TUN
-	const struct packet_layer *outer_l2_tun_record = packet_get_outermost_layer(&handler, LAYER_TYPE_L2_TUN);
-
-	EXPECT_TRUE(outer_l2_tun_record != nullptr);
-	EXPECT_TRUE(outer_l2_tun_record == outer_mpls_record);
-
-	// LAYER_TYPE_MPLS
-	const struct packet_layer *inner_mpls_record = packet_get_innermost_layer(&handler, LAYER_TYPE_MPLS);
+	// LAYER_PROTO_MPLS
+	const struct packet_layer *inner_mpls_record = packet_get_innermost_layer(&handler, LAYER_PROTO_MPLS);
 
 	EXPECT_TRUE(inner_mpls_record != nullptr);
 	EXPECT_TRUE(inner_mpls_record->hdr_offset == 18);
 	EXPECT_TRUE(inner_mpls_record->hdr_len == 4);
 	EXPECT_TRUE(inner_mpls_record->pld_len == 44);
 
-	// LAYER_TYPE_L2_TUN
-	const struct packet_layer *inner_l2_tun_record = packet_get_innermost_layer(&handler, LAYER_TYPE_L2_TUN);
-
-	EXPECT_TRUE(inner_l2_tun_record != nullptr);
-	EXPECT_TRUE(inner_l2_tun_record == inner_mpls_record);
-
-	// LAYER_TYPE_IPV4
-	const struct packet_layer *outer_ipv4_record = packet_get_outermost_layer(&handler, LAYER_TYPE_IPV4);
-	const struct packet_layer *inner_ipv4_record = packet_get_innermost_layer(&handler, LAYER_TYPE_IPV4);
+	// LAYER_PROTO_IPV4
+	const struct packet_layer *outer_ipv4_record = packet_get_outermost_layer(&handler, LAYER_PROTO_IPV4);
+	const struct packet_layer *inner_ipv4_record = packet_get_innermost_layer(&handler, LAYER_PROTO_IPV4);
 
 	EXPECT_TRUE(outer_ipv4_record != nullptr);
 	EXPECT_TRUE(inner_ipv4_record != nullptr);
@@ -1433,18 +1202,9 @@ TEST(PACKET, ETH_MPLS_MPLS_IP4_TCP)
 	EXPECT_TRUE(outer_ipv4_record->hdr_len == 20);
 	EXPECT_TRUE(outer_ipv4_record->pld_len == 24);
 
-	// LAYER_TYPE_L3
-	const struct packet_layer *outer_l3_record = packet_get_outermost_layer(&handler, LAYER_TYPE_L3);
-	const struct packet_layer *inner_l3_record = packet_get_innermost_layer(&handler, LAYER_TYPE_L3);
-
-	EXPECT_TRUE(outer_l3_record != nullptr);
-	EXPECT_TRUE(inner_l3_record != nullptr);
-	EXPECT_TRUE(outer_l3_record == inner_l3_record);
-	EXPECT_TRUE(outer_l3_record == outer_ipv4_record);
-
-	// LAYER_TYPE_TCP
-	const struct packet_layer *outer_tcp_record = packet_get_outermost_layer(&handler, LAYER_TYPE_TCP);
-	const struct packet_layer *inner_tcp_record = packet_get_innermost_layer(&handler, LAYER_TYPE_TCP);
+	// LAYER_PROTO_TCP
+	const struct packet_layer *outer_tcp_record = packet_get_outermost_layer(&handler, LAYER_PROTO_TCP);
+	const struct packet_layer *inner_tcp_record = packet_get_innermost_layer(&handler, LAYER_PROTO_TCP);
 
 	EXPECT_TRUE(outer_tcp_record != nullptr);
 	EXPECT_TRUE(inner_tcp_record != nullptr);
@@ -1452,15 +1212,6 @@ TEST(PACKET, ETH_MPLS_MPLS_IP4_TCP)
 	EXPECT_TRUE(outer_tcp_record->hdr_offset == 42);
 	EXPECT_TRUE(outer_tcp_record->hdr_len == 24);
 	EXPECT_TRUE(outer_tcp_record->pld_len == 0);
-
-	// LAYER_TYPE_L4
-	const struct packet_layer *outer_l4_record = packet_get_outermost_layer(&handler, LAYER_TYPE_L4);
-	const struct packet_layer *inner_l4_record = packet_get_innermost_layer(&handler, LAYER_TYPE_L4);
-
-	EXPECT_TRUE(outer_l4_record != nullptr);
-	EXPECT_TRUE(inner_l4_record != nullptr);
-	EXPECT_TRUE(outer_l4_record == inner_l4_record);
-	EXPECT_TRUE(outer_l4_record == outer_tcp_record);
 
 	/******************************************************
 	 * packet_get_outermost/innermost_tuple2
@@ -1589,9 +1340,9 @@ TEST(PACKET, ETH_VLAN_PPPOE_IP4_TCP)
 	 * packet_get_outermost/innermost_layer
 	 ******************************************************/
 
-	// LAYER_TYPE_ETHER
-	const struct packet_layer *outer_eth_record = packet_get_outermost_layer(&handler, LAYER_TYPE_ETHER);
-	const struct packet_layer *inner_eth_record = packet_get_innermost_layer(&handler, LAYER_TYPE_ETHER);
+	// LAYER_PROTO_ETHER
+	const struct packet_layer *outer_eth_record = packet_get_outermost_layer(&handler, LAYER_PROTO_ETHER);
+	const struct packet_layer *inner_eth_record = packet_get_innermost_layer(&handler, LAYER_PROTO_ETHER);
 
 	EXPECT_TRUE(outer_eth_record != nullptr);
 	EXPECT_TRUE(inner_eth_record != nullptr);
@@ -1600,15 +1351,9 @@ TEST(PACKET, ETH_VLAN_PPPOE_IP4_TCP)
 	EXPECT_TRUE(outer_eth_record->hdr_len == 14);
 	EXPECT_TRUE(outer_eth_record->pld_len == 64);
 
-	// LAYER_TYPE_L2
-	const struct packet_layer *outer_l2_record = packet_get_outermost_layer(&handler, LAYER_TYPE_L2);
-
-	EXPECT_TRUE(outer_l2_record != nullptr);
-	EXPECT_TRUE(outer_l2_record == outer_eth_record);
-
-	// LAYER_TYPE_VLAN
-	const struct packet_layer *outer_vlan_record = packet_get_outermost_layer(&handler, LAYER_TYPE_VLAN);
-	const struct packet_layer *inner_vlan_record = packet_get_innermost_layer(&handler, LAYER_TYPE_VLAN);
+	// LAYER_PROTO_VLAN
+	const struct packet_layer *outer_vlan_record = packet_get_outermost_layer(&handler, LAYER_PROTO_VLAN);
+	const struct packet_layer *inner_vlan_record = packet_get_innermost_layer(&handler, LAYER_PROTO_VLAN);
 
 	EXPECT_TRUE(outer_vlan_record != nullptr);
 	EXPECT_TRUE(inner_vlan_record != nullptr);
@@ -1617,15 +1362,9 @@ TEST(PACKET, ETH_VLAN_PPPOE_IP4_TCP)
 	EXPECT_TRUE(outer_vlan_record->hdr_len == 4);
 	EXPECT_TRUE(outer_vlan_record->pld_len == 60);
 
-	// LAYER_TYPE_L2_TUN
-	const struct packet_layer *outer_l2_tun_record = packet_get_outermost_layer(&handler, LAYER_TYPE_L2_TUN);
-
-	EXPECT_TRUE(outer_l2_tun_record != nullptr);
-	EXPECT_TRUE(outer_l2_tun_record == outer_vlan_record);
-
-	// LAYER_TYPE_PPPOE
-	const struct packet_layer *outer_pppoe_record = packet_get_outermost_layer(&handler, LAYER_TYPE_PPPOE);
-	const struct packet_layer *inner_pppoe_record = packet_get_innermost_layer(&handler, LAYER_TYPE_PPPOE);
+	// LAYER_PROTO_PPPOE
+	const struct packet_layer *outer_pppoe_record = packet_get_outermost_layer(&handler, LAYER_PROTO_PPPOE);
+	const struct packet_layer *inner_pppoe_record = packet_get_innermost_layer(&handler, LAYER_PROTO_PPPOE);
 
 	EXPECT_TRUE(outer_pppoe_record != nullptr);
 	EXPECT_TRUE(inner_pppoe_record != nullptr);
@@ -1634,15 +1373,9 @@ TEST(PACKET, ETH_VLAN_PPPOE_IP4_TCP)
 	EXPECT_TRUE(outer_pppoe_record->hdr_len == 6);
 	EXPECT_TRUE(outer_pppoe_record->pld_len == 54);
 
-	// LAYER_TYPE_L2_TUN
-	const struct packet_layer *inner_l2_tun_record = packet_get_innermost_layer(&handler, LAYER_TYPE_L2_TUN);
-
-	EXPECT_TRUE(inner_l2_tun_record != nullptr);
-	EXPECT_TRUE(inner_l2_tun_record == outer_pppoe_record);
-
-	// LAYER_TYPE_PPP
-	const struct packet_layer *outer_ppp_record = packet_get_outermost_layer(&handler, LAYER_TYPE_PPP);
-	const struct packet_layer *inner_ppp_record = packet_get_innermost_layer(&handler, LAYER_TYPE_PPP);
+	// LAYER_PROTO_PPP
+	const struct packet_layer *outer_ppp_record = packet_get_outermost_layer(&handler, LAYER_PROTO_PPP);
+	const struct packet_layer *inner_ppp_record = packet_get_innermost_layer(&handler, LAYER_PROTO_PPP);
 
 	EXPECT_TRUE(outer_ppp_record != nullptr);
 	EXPECT_TRUE(inner_ppp_record != nullptr);
@@ -1651,15 +1384,9 @@ TEST(PACKET, ETH_VLAN_PPPOE_IP4_TCP)
 	EXPECT_TRUE(outer_ppp_record->hdr_len == 2);
 	EXPECT_TRUE(outer_ppp_record->pld_len == 52);
 
-	// LAYER_TYPE_L2
-	const struct packet_layer *inner_l2_record = packet_get_innermost_layer(&handler, LAYER_TYPE_L2);
-
-	EXPECT_TRUE(inner_l2_record != nullptr);
-	EXPECT_TRUE(inner_l2_record == outer_ppp_record);
-
-	// LAYER_TYPE_IPV4
-	const struct packet_layer *outer_ipv4_record = packet_get_outermost_layer(&handler, LAYER_TYPE_IPV4);
-	const struct packet_layer *inner_ipv4_record = packet_get_innermost_layer(&handler, LAYER_TYPE_IPV4);
+	// LAYER_PROTO_IPV4
+	const struct packet_layer *outer_ipv4_record = packet_get_outermost_layer(&handler, LAYER_PROTO_IPV4);
+	const struct packet_layer *inner_ipv4_record = packet_get_innermost_layer(&handler, LAYER_PROTO_IPV4);
 
 	EXPECT_TRUE(outer_ipv4_record != nullptr);
 	EXPECT_TRUE(inner_ipv4_record != nullptr);
@@ -1669,18 +1396,9 @@ TEST(PACKET, ETH_VLAN_PPPOE_IP4_TCP)
 	EXPECT_TRUE(outer_ipv4_record->hdr_len == 20);
 	EXPECT_TRUE(outer_ipv4_record->pld_len == 32);
 
-	// LAYER_TYPE_L3
-	const struct packet_layer *outer_l3_record = packet_get_outermost_layer(&handler, LAYER_TYPE_L3);
-	const struct packet_layer *inner_l3_record = packet_get_innermost_layer(&handler, LAYER_TYPE_L3);
-
-	EXPECT_TRUE(outer_l3_record != nullptr);
-	EXPECT_TRUE(inner_l3_record != nullptr);
-	EXPECT_TRUE(outer_l3_record == inner_l3_record);
-	EXPECT_TRUE(outer_l3_record == outer_ipv4_record);
-
-	// LAYER_TYPE_TCP
-	const struct packet_layer *outer_tcp_record = packet_get_outermost_layer(&handler, LAYER_TYPE_TCP);
-	const struct packet_layer *inner_tcp_record = packet_get_innermost_layer(&handler, LAYER_TYPE_TCP);
+	// LAYER_PROTO_TCP
+	const struct packet_layer *outer_tcp_record = packet_get_outermost_layer(&handler, LAYER_PROTO_TCP);
+	const struct packet_layer *inner_tcp_record = packet_get_innermost_layer(&handler, LAYER_PROTO_TCP);
 
 	EXPECT_TRUE(outer_tcp_record != nullptr);
 	EXPECT_TRUE(inner_tcp_record != nullptr);
@@ -1688,15 +1406,6 @@ TEST(PACKET, ETH_VLAN_PPPOE_IP4_TCP)
 	EXPECT_TRUE(outer_tcp_record->hdr_offset == 46);
 	EXPECT_TRUE(outer_tcp_record->hdr_len == 32);
 	EXPECT_TRUE(outer_tcp_record->pld_len == 0);
-
-	// LAYER_TYPE_L4
-	const struct packet_layer *outer_l4_record = packet_get_outermost_layer(&handler, LAYER_TYPE_L4);
-	const struct packet_layer *inner_l4_record = packet_get_innermost_layer(&handler, LAYER_TYPE_L4);
-
-	EXPECT_TRUE(outer_l4_record != nullptr);
-	EXPECT_TRUE(inner_l4_record != nullptr);
-	EXPECT_TRUE(outer_l4_record == inner_l4_record);
-	EXPECT_TRUE(outer_l4_record == outer_tcp_record);
 
 	/******************************************************
 	 * packet_get_outermost/innermost_tuple2
@@ -1883,9 +1592,9 @@ TEST(PACKET, ETH_IP6_UDP_GTP_IP6_TCP_TLS)
 	 * packet_get_outermost/innermost_layer
 	 ******************************************************/
 
-	// LAYER_TYPE_ETHER
-	const struct packet_layer *outer_eth_record = packet_get_outermost_layer(&handler, LAYER_TYPE_ETHER);
-	const struct packet_layer *inner_eth_record = packet_get_innermost_layer(&handler, LAYER_TYPE_ETHER);
+	// LAYER_PROTO_ETHER
+	const struct packet_layer *outer_eth_record = packet_get_outermost_layer(&handler, LAYER_PROTO_ETHER);
+	const struct packet_layer *inner_eth_record = packet_get_innermost_layer(&handler, LAYER_PROTO_ETHER);
 
 	EXPECT_TRUE(outer_eth_record != nullptr);
 	EXPECT_TRUE(inner_eth_record != nullptr);
@@ -1894,32 +1603,17 @@ TEST(PACKET, ETH_IP6_UDP_GTP_IP6_TCP_TLS)
 	EXPECT_TRUE(outer_eth_record->hdr_len == 14);
 	EXPECT_TRUE(outer_eth_record->pld_len == 1428);
 
-	// LAYER_TYPE_L2
-	const struct packet_layer *outer_l2_record = packet_get_outermost_layer(&handler, LAYER_TYPE_L2);
-	const struct packet_layer *inner_l2_record = packet_get_innermost_layer(&handler, LAYER_TYPE_L2);
-
-	EXPECT_TRUE(outer_l2_record != nullptr);
-	EXPECT_TRUE(inner_l2_record != nullptr);
-	EXPECT_TRUE(outer_l2_record == inner_l2_record);
-	EXPECT_TRUE(outer_l2_record == outer_eth_record);
-
-	// LAYER_TYPE_IPV6
-	const struct packet_layer *outer_ipv6_record = packet_get_outermost_layer(&handler, LAYER_TYPE_IPV6);
+	// LAYER_PROTO_IPV6
+	const struct packet_layer *outer_ipv6_record = packet_get_outermost_layer(&handler, LAYER_PROTO_IPV6);
 
 	EXPECT_TRUE(outer_ipv6_record != nullptr);
 	EXPECT_TRUE(outer_ipv6_record->hdr_offset == 14);
 	EXPECT_TRUE(outer_ipv6_record->hdr_len == 40);
 	EXPECT_TRUE(outer_ipv6_record->pld_len == 1388);
 
-	// LAYER_TYPE_L3
-	const struct packet_layer *outer_l3_record = packet_get_outermost_layer(&handler, LAYER_TYPE_L3);
-
-	EXPECT_TRUE(outer_l3_record != nullptr);
-	EXPECT_TRUE(outer_l3_record == outer_ipv6_record);
-
-	// LAYER_TYPE_UDP
-	const struct packet_layer *outer_udp_record = packet_get_outermost_layer(&handler, LAYER_TYPE_UDP);
-	const struct packet_layer *inner_udp_record = packet_get_innermost_layer(&handler, LAYER_TYPE_UDP);
+	// LAYER_PROTO_UDP
+	const struct packet_layer *outer_udp_record = packet_get_outermost_layer(&handler, LAYER_PROTO_UDP);
+	const struct packet_layer *inner_udp_record = packet_get_innermost_layer(&handler, LAYER_PROTO_UDP);
 
 	EXPECT_TRUE(outer_udp_record != nullptr);
 	EXPECT_TRUE(inner_udp_record != nullptr);
@@ -1928,15 +1622,9 @@ TEST(PACKET, ETH_IP6_UDP_GTP_IP6_TCP_TLS)
 	EXPECT_TRUE(outer_udp_record->hdr_len == 8);
 	EXPECT_TRUE(outer_udp_record->pld_len == 1380);
 
-	// LAYER_TYPE_L4
-	const struct packet_layer *outer_l4_record = packet_get_outermost_layer(&handler, LAYER_TYPE_L4);
-
-	EXPECT_TRUE(outer_l4_record != nullptr);
-	EXPECT_TRUE(outer_l4_record == outer_udp_record);
-
-	// LAYER_TYPE_GTPV1_U
-	const struct packet_layer *outer_gtp_record = packet_get_outermost_layer(&handler, LAYER_TYPE_GTPV1_U);
-	const struct packet_layer *inner_gtp_record = packet_get_innermost_layer(&handler, LAYER_TYPE_GTPV1_U);
+	// LAYER_PROTO_GTPV1_U
+	const struct packet_layer *outer_gtp_record = packet_get_outermost_layer(&handler, LAYER_PROTO_GTPV1_U);
+	const struct packet_layer *inner_gtp_record = packet_get_innermost_layer(&handler, LAYER_PROTO_GTPV1_U);
 
 	EXPECT_TRUE(outer_gtp_record != nullptr);
 	EXPECT_TRUE(inner_gtp_record != nullptr);
@@ -1945,23 +1633,17 @@ TEST(PACKET, ETH_IP6_UDP_GTP_IP6_TCP_TLS)
 	EXPECT_TRUE(outer_gtp_record->hdr_len == 8);
 	EXPECT_TRUE(outer_gtp_record->pld_len == 1372);
 
-	// LAYER_TYPE_IPV6
-	const struct packet_layer *inner_ipv6_record = packet_get_innermost_layer(&handler, LAYER_TYPE_IPV6);
+	// LAYER_PROTO_IPV6
+	const struct packet_layer *inner_ipv6_record = packet_get_innermost_layer(&handler, LAYER_PROTO_IPV6);
 
 	EXPECT_TRUE(inner_ipv6_record != nullptr);
 	EXPECT_TRUE(inner_ipv6_record->hdr_offset == 70);
 	EXPECT_TRUE(inner_ipv6_record->hdr_len == 40);
 	EXPECT_TRUE(inner_ipv6_record->pld_len == 1332);
 
-	// LAYER_TYPE_L3
-	const struct packet_layer *inner_l3_record = packet_get_innermost_layer(&handler, LAYER_TYPE_L3);
-
-	EXPECT_TRUE(inner_l3_record != nullptr);
-	EXPECT_TRUE(inner_l3_record == inner_ipv6_record);
-
-	// LAYER_TYPE_TCP
-	const struct packet_layer *outer_tcp_record = packet_get_outermost_layer(&handler, LAYER_TYPE_TCP);
-	const struct packet_layer *inner_tcp_record = packet_get_innermost_layer(&handler, LAYER_TYPE_TCP);
+	// LAYER_PROTO_TCP
+	const struct packet_layer *outer_tcp_record = packet_get_outermost_layer(&handler, LAYER_PROTO_TCP);
+	const struct packet_layer *inner_tcp_record = packet_get_innermost_layer(&handler, LAYER_PROTO_TCP);
 
 	EXPECT_TRUE(outer_tcp_record != nullptr);
 	EXPECT_TRUE(inner_tcp_record != nullptr);
@@ -1969,12 +1651,6 @@ TEST(PACKET, ETH_IP6_UDP_GTP_IP6_TCP_TLS)
 	EXPECT_TRUE(outer_tcp_record->hdr_offset == 110);
 	EXPECT_TRUE(outer_tcp_record->hdr_len == 20);
 	EXPECT_TRUE(outer_tcp_record->pld_len == 1312);
-
-	// LAYER_TYPE_L4
-	const struct packet_layer *inner_l4_record = packet_get_innermost_layer(&handler, LAYER_TYPE_L4);
-
-	EXPECT_TRUE(inner_l4_record != nullptr);
-	EXPECT_TRUE(inner_l4_record == outer_tcp_record);
 
 	/******************************************************
 	 * packet_get_outermost/innermost_tuple2
@@ -2169,9 +1845,9 @@ TEST(PACKET, ETH_IP6_UDP_GTP_IP4_TCP_TLS)
 	 * packet_get_outermost/innermost_layer
 	 ******************************************************/
 
-	// LAYER_TYPE_ETHER
-	const struct packet_layer *outer_eth_record = packet_get_outermost_layer(&handler, LAYER_TYPE_ETHER);
-	const struct packet_layer *inner_eth_record = packet_get_innermost_layer(&handler, LAYER_TYPE_ETHER);
+	// LAYER_PROTO_ETHER
+	const struct packet_layer *outer_eth_record = packet_get_outermost_layer(&handler, LAYER_PROTO_ETHER);
+	const struct packet_layer *inner_eth_record = packet_get_innermost_layer(&handler, LAYER_PROTO_ETHER);
 
 	EXPECT_TRUE(outer_eth_record != nullptr);
 	EXPECT_TRUE(inner_eth_record != nullptr);
@@ -2180,18 +1856,9 @@ TEST(PACKET, ETH_IP6_UDP_GTP_IP4_TCP_TLS)
 	EXPECT_TRUE(outer_eth_record->hdr_len == 14);
 	EXPECT_TRUE(outer_eth_record->pld_len == 1456);
 
-	// LAYER_TYPE_L2
-	const struct packet_layer *outer_l2_record = packet_get_outermost_layer(&handler, LAYER_TYPE_L2);
-	const struct packet_layer *inner_l2_record = packet_get_innermost_layer(&handler, LAYER_TYPE_L2);
-
-	EXPECT_TRUE(outer_l2_record != nullptr);
-	EXPECT_TRUE(inner_l2_record != nullptr);
-	EXPECT_TRUE(outer_l2_record == inner_l2_record);
-	EXPECT_TRUE(outer_l2_record == outer_eth_record);
-
-	// LAYER_TYPE_IPV6
-	const struct packet_layer *outer_ipv6_record = packet_get_outermost_layer(&handler, LAYER_TYPE_IPV6);
-	const struct packet_layer *inner_ipv6_record = packet_get_innermost_layer(&handler, LAYER_TYPE_IPV6);
+	// LAYER_PROTO_IPV6
+	const struct packet_layer *outer_ipv6_record = packet_get_outermost_layer(&handler, LAYER_PROTO_IPV6);
+	const struct packet_layer *inner_ipv6_record = packet_get_innermost_layer(&handler, LAYER_PROTO_IPV6);
 
 	EXPECT_TRUE(outer_ipv6_record != nullptr);
 	EXPECT_TRUE(inner_ipv6_record != nullptr);
@@ -2200,15 +1867,9 @@ TEST(PACKET, ETH_IP6_UDP_GTP_IP4_TCP_TLS)
 	EXPECT_TRUE(outer_ipv6_record->hdr_len == 40);
 	EXPECT_TRUE(outer_ipv6_record->pld_len == 1416);
 
-	// LAYER_TYPE_L3
-	const struct packet_layer *outer_l3_record = packet_get_outermost_layer(&handler, LAYER_TYPE_L3);
-
-	EXPECT_TRUE(outer_l3_record != nullptr);
-	EXPECT_TRUE(outer_l3_record == outer_ipv6_record);
-
-	// LAYER_TYPE_UDP
-	const struct packet_layer *outer_udp_record = packet_get_outermost_layer(&handler, LAYER_TYPE_UDP);
-	const struct packet_layer *inner_udp_record = packet_get_innermost_layer(&handler, LAYER_TYPE_UDP);
+	// LAYER_PROTO_UDP
+	const struct packet_layer *outer_udp_record = packet_get_outermost_layer(&handler, LAYER_PROTO_UDP);
+	const struct packet_layer *inner_udp_record = packet_get_innermost_layer(&handler, LAYER_PROTO_UDP);
 
 	EXPECT_TRUE(outer_udp_record != nullptr);
 	EXPECT_TRUE(inner_udp_record != nullptr);
@@ -2217,15 +1878,9 @@ TEST(PACKET, ETH_IP6_UDP_GTP_IP4_TCP_TLS)
 	EXPECT_TRUE(outer_udp_record->hdr_len == 8);
 	EXPECT_TRUE(outer_udp_record->pld_len == 1408);
 
-	// LAYER_TYPE_L4
-	const struct packet_layer *outer_l4_record = packet_get_outermost_layer(&handler, LAYER_TYPE_L4);
-
-	EXPECT_TRUE(outer_l4_record != nullptr);
-	EXPECT_TRUE(outer_l4_record == outer_udp_record);
-
-	// LAYER_TYPE_GTPV1_U
-	const struct packet_layer *outer_gtp_record = packet_get_outermost_layer(&handler, LAYER_TYPE_GTPV1_U);
-	const struct packet_layer *inner_gtp_record = packet_get_innermost_layer(&handler, LAYER_TYPE_GTPV1_U);
+	// LAYER_PROTO_GTPV1_U
+	const struct packet_layer *outer_gtp_record = packet_get_outermost_layer(&handler, LAYER_PROTO_GTPV1_U);
+	const struct packet_layer *inner_gtp_record = packet_get_innermost_layer(&handler, LAYER_PROTO_GTPV1_U);
 
 	EXPECT_TRUE(outer_gtp_record != nullptr);
 	EXPECT_TRUE(inner_gtp_record != nullptr);
@@ -2234,9 +1889,9 @@ TEST(PACKET, ETH_IP6_UDP_GTP_IP4_TCP_TLS)
 	EXPECT_TRUE(outer_gtp_record->hdr_len == 8);
 	EXPECT_TRUE(outer_gtp_record->pld_len == 1400);
 
-	// LAYER_TYPE_IPV4
-	const struct packet_layer *outer_ipv4_record = packet_get_outermost_layer(&handler, LAYER_TYPE_IPV4);
-	const struct packet_layer *inner_ipv4_record = packet_get_innermost_layer(&handler, LAYER_TYPE_IPV4);
+	// LAYER_PROTO_IPV4
+	const struct packet_layer *outer_ipv4_record = packet_get_outermost_layer(&handler, LAYER_PROTO_IPV4);
+	const struct packet_layer *inner_ipv4_record = packet_get_innermost_layer(&handler, LAYER_PROTO_IPV4);
 
 	EXPECT_TRUE(outer_ipv4_record != nullptr);
 	EXPECT_TRUE(inner_ipv4_record != nullptr);
@@ -2245,15 +1900,9 @@ TEST(PACKET, ETH_IP6_UDP_GTP_IP4_TCP_TLS)
 	EXPECT_TRUE(outer_ipv4_record->hdr_len == 20);
 	EXPECT_TRUE(outer_ipv4_record->pld_len == 1380);
 
-	// LAYER_TYPE_L3
-	const struct packet_layer *inner_l3_record = packet_get_innermost_layer(&handler, LAYER_TYPE_L3);
-
-	EXPECT_TRUE(inner_l3_record != nullptr);
-	EXPECT_TRUE(inner_l3_record == outer_ipv4_record);
-
-	// LAYER_TYPE_TCP
-	const struct packet_layer *outer_tcp_record = packet_get_outermost_layer(&handler, LAYER_TYPE_TCP);
-	const struct packet_layer *inner_tcp_record = packet_get_innermost_layer(&handler, LAYER_TYPE_TCP);
+	// LAYER_PROTO_TCP
+	const struct packet_layer *outer_tcp_record = packet_get_outermost_layer(&handler, LAYER_PROTO_TCP);
+	const struct packet_layer *inner_tcp_record = packet_get_innermost_layer(&handler, LAYER_PROTO_TCP);
 
 	EXPECT_TRUE(outer_tcp_record != nullptr);
 	EXPECT_TRUE(inner_tcp_record != nullptr);
@@ -2261,12 +1910,6 @@ TEST(PACKET, ETH_IP6_UDP_GTP_IP4_TCP_TLS)
 	EXPECT_TRUE(outer_tcp_record->hdr_offset == 90);
 	EXPECT_TRUE(outer_tcp_record->hdr_len == 32);
 	EXPECT_TRUE(outer_tcp_record->pld_len == 1348);
-
-	// LAYER_TYPE_L4
-	const struct packet_layer *inner_l4_record = packet_get_innermost_layer(&handler, LAYER_TYPE_L4);
-
-	EXPECT_TRUE(inner_l4_record != nullptr);
-	EXPECT_TRUE(inner_l4_record == outer_tcp_record);
 
 	/******************************************************
 	 * packet_get_outermost/innermost_tuple2
@@ -2403,51 +2046,33 @@ TEST(PACKET, ETH_IP4_UDP_VXLAN_ETH_IP4_UDP_DNS)
 	 * packet_get_outermost/innermost_layer
 	 ******************************************************/
 
-	// LAYER_TYPE_ETHER
-	const struct packet_layer *outer_eth_record = packet_get_outermost_layer(&handler, LAYER_TYPE_ETHER);
+	// LAYER_PROTO_ETHER
+	const struct packet_layer *outer_eth_record = packet_get_outermost_layer(&handler, LAYER_PROTO_ETHER);
 
 	EXPECT_TRUE(outer_eth_record != nullptr);
 	EXPECT_TRUE(outer_eth_record->hdr_offset == 0);
 	EXPECT_TRUE(outer_eth_record->hdr_len == 14);
 	EXPECT_TRUE(outer_eth_record->pld_len == 110);
 
-	// LAYER_TYPE_L2
-	const struct packet_layer *outer_l2_record = packet_get_outermost_layer(&handler, LAYER_TYPE_L2);
-
-	EXPECT_TRUE(outer_l2_record != nullptr);
-	EXPECT_TRUE(outer_l2_record == outer_eth_record);
-
-	// LAYER_TYPE_IPV4
-	const struct packet_layer *outer_ipv4_record = packet_get_outermost_layer(&handler, LAYER_TYPE_IPV4);
+	// LAYER_PROTO_IPV4
+	const struct packet_layer *outer_ipv4_record = packet_get_outermost_layer(&handler, LAYER_PROTO_IPV4);
 
 	EXPECT_TRUE(outer_ipv4_record != nullptr);
 	EXPECT_TRUE(outer_ipv4_record->hdr_offset == 14);
 	EXPECT_TRUE(outer_ipv4_record->hdr_len == 20);
 	EXPECT_TRUE(outer_ipv4_record->pld_len == 90);
 
-	// LAYER_TYPE_L3
-	const struct packet_layer *outer_l3_record = packet_get_outermost_layer(&handler, LAYER_TYPE_L3);
-
-	EXPECT_TRUE(outer_l3_record != nullptr);
-	EXPECT_TRUE(outer_l3_record == outer_ipv4_record);
-
-	// LAYER_TYPE_UDP
-	const struct packet_layer *outer_udp_record = packet_get_outermost_layer(&handler, LAYER_TYPE_UDP);
+	// LAYER_PROTO_UDP
+	const struct packet_layer *outer_udp_record = packet_get_outermost_layer(&handler, LAYER_PROTO_UDP);
 
 	EXPECT_TRUE(outer_udp_record != nullptr);
 	EXPECT_TRUE(outer_udp_record->hdr_offset == 34);
 	EXPECT_TRUE(outer_udp_record->hdr_len == 8);
 	EXPECT_TRUE(outer_udp_record->pld_len == 82);
 
-	// LAYER_TYPE_L4
-	const struct packet_layer *outer_l4_record = packet_get_outermost_layer(&handler, LAYER_TYPE_L4);
-
-	EXPECT_TRUE(outer_l4_record != nullptr);
-	EXPECT_TRUE(outer_l4_record == outer_udp_record);
-
-	// LAYER_TYPE_VXLAN
-	const struct packet_layer *outer_g_vlan_record = packet_get_outermost_layer(&handler, LAYER_TYPE_VXLAN);
-	const struct packet_layer *inner_g_vlan_record = packet_get_innermost_layer(&handler, LAYER_TYPE_VXLAN);
+	// LAYER_PROTO_VXLAN
+	const struct packet_layer *outer_g_vlan_record = packet_get_outermost_layer(&handler, LAYER_PROTO_VXLAN);
+	const struct packet_layer *inner_g_vlan_record = packet_get_innermost_layer(&handler, LAYER_PROTO_VXLAN);
 
 	EXPECT_TRUE(outer_g_vlan_record != nullptr);
 	EXPECT_TRUE(inner_g_vlan_record != nullptr);
@@ -2457,47 +2082,29 @@ TEST(PACKET, ETH_IP4_UDP_VXLAN_ETH_IP4_UDP_DNS)
 	EXPECT_TRUE(outer_g_vlan_record->hdr_len == 8);
 	EXPECT_TRUE(outer_g_vlan_record->pld_len == 74);
 
-	// LAYER_TYPE_ETHER
-	const struct packet_layer *inner_eth_record = packet_get_innermost_layer(&handler, LAYER_TYPE_ETHER);
+	// LAYER_PROTO_ETHER
+	const struct packet_layer *inner_eth_record = packet_get_innermost_layer(&handler, LAYER_PROTO_ETHER);
 
 	EXPECT_TRUE(inner_eth_record != nullptr);
 	EXPECT_TRUE(inner_eth_record->hdr_offset == 50);
 	EXPECT_TRUE(inner_eth_record->hdr_len == 14);
 	EXPECT_TRUE(inner_eth_record->pld_len == 60);
 
-	// LAYER_TYPE_L2
-	const struct packet_layer *inner_l2_record = packet_get_innermost_layer(&handler, LAYER_TYPE_L2);
-
-	EXPECT_TRUE(inner_l2_record != nullptr);
-	EXPECT_TRUE(inner_l2_record == inner_eth_record);
-
-	// LAYER_TYPE_IPV4
-	const struct packet_layer *inner_ipv4_record = packet_get_innermost_layer(&handler, LAYER_TYPE_IPV4);
+	// LAYER_PROTO_IPV4
+	const struct packet_layer *inner_ipv4_record = packet_get_innermost_layer(&handler, LAYER_PROTO_IPV4);
 
 	EXPECT_TRUE(inner_ipv4_record != nullptr);
 	EXPECT_TRUE(inner_ipv4_record->hdr_offset == 64);
 	EXPECT_TRUE(inner_ipv4_record->hdr_len == 20);
 	EXPECT_TRUE(inner_ipv4_record->pld_len == 40);
 
-	// LAYER_TYPE_L3
-	const struct packet_layer *inner_l3_record = packet_get_innermost_layer(&handler, LAYER_TYPE_L3);
-
-	EXPECT_TRUE(inner_l3_record != nullptr);
-	EXPECT_TRUE(inner_l3_record == inner_ipv4_record);
-
-	// LAYER_TYPE_UDP
-	const struct packet_layer *inner_udp_record = packet_get_innermost_layer(&handler, LAYER_TYPE_UDP);
+	// LAYER_PROTO_UDP
+	const struct packet_layer *inner_udp_record = packet_get_innermost_layer(&handler, LAYER_PROTO_UDP);
 
 	EXPECT_TRUE(inner_udp_record != nullptr);
 	EXPECT_TRUE(inner_udp_record->hdr_offset == 84);
 	EXPECT_TRUE(inner_udp_record->hdr_len == 8);
 	EXPECT_TRUE(inner_udp_record->pld_len == 32);
-
-	// LAYER_TYPE_L4
-	const struct packet_layer *inner_l4_record = packet_get_innermost_layer(&handler, LAYER_TYPE_L4);
-
-	EXPECT_TRUE(inner_l4_record != nullptr);
-	EXPECT_TRUE(inner_l4_record == inner_udp_record);
 
 	/******************************************************
 	 * packet_get_outermost/innermost_tuple2
@@ -2595,69 +2202,45 @@ TEST(PACKET, ETH_MPLS_MPLS_PWETHCW_ETH_ARP)
 	 * packet_get_outermost/innermost_layer
 	 ******************************************************/
 
-	// LAYER_TYPE_ETHER
-	const struct packet_layer *outer_eth_record = packet_get_outermost_layer(&handler, LAYER_TYPE_ETHER);
+	// LAYER_PROTO_ETHER
+	const struct packet_layer *outer_eth_record = packet_get_outermost_layer(&handler, LAYER_PROTO_ETHER);
 
 	EXPECT_TRUE(outer_eth_record != nullptr);
 	EXPECT_TRUE(outer_eth_record->hdr_offset == 0);
 	EXPECT_TRUE(outer_eth_record->hdr_len == 14);
 	EXPECT_TRUE(outer_eth_record->pld_len == 76);
 
-	// LAYER_TYPE_L2
-	const struct packet_layer *outer_l2_record = packet_get_outermost_layer(&handler, LAYER_TYPE_L2);
-
-	EXPECT_TRUE(outer_l2_record != nullptr);
-	EXPECT_TRUE(outer_l2_record == outer_eth_record);
-
-	// LAYER_TYPE_MPLS
-	const struct packet_layer *outer_mpls_record = packet_get_outermost_layer(&handler, LAYER_TYPE_MPLS);
+	// LAYER_PROTO_MPLS
+	const struct packet_layer *outer_mpls_record = packet_get_outermost_layer(&handler, LAYER_PROTO_MPLS);
 
 	EXPECT_TRUE(outer_mpls_record != nullptr);
 	EXPECT_TRUE(outer_mpls_record->hdr_offset == 14);
 	EXPECT_TRUE(outer_mpls_record->hdr_len == 4);
 	EXPECT_TRUE(outer_mpls_record->pld_len == 72);
 
-	// LAYER_TYPE_L2_TUN
-	const struct packet_layer *outer_l2_tun_record = packet_get_outermost_layer(&handler, LAYER_TYPE_L2_TUN);
-
-	EXPECT_TRUE(outer_l2_tun_record != nullptr);
-	EXPECT_TRUE(outer_l2_tun_record == outer_mpls_record);
-
-	// LAYER_TYPE_MPLS
-	const struct packet_layer *inner_mpls_record = packet_get_innermost_layer(&handler, LAYER_TYPE_MPLS);
+	// LAYER_PROTO_MPLS
+	const struct packet_layer *inner_mpls_record = packet_get_innermost_layer(&handler, LAYER_PROTO_MPLS);
 
 	EXPECT_TRUE(inner_mpls_record != nullptr);
 	EXPECT_TRUE(inner_mpls_record->hdr_offset == 18);
 	EXPECT_TRUE(inner_mpls_record->hdr_len == 4);
 	EXPECT_TRUE(inner_mpls_record->pld_len == 68);
 
-	// LAYER_TYPE_L2_TUN
-	const struct packet_layer *inner_l2_tun_record = packet_get_innermost_layer(&handler, LAYER_TYPE_L2_TUN);
-
-	EXPECT_TRUE(inner_l2_tun_record != nullptr);
-	EXPECT_TRUE(inner_l2_tun_record == inner_mpls_record);
-
-	// LAYER_TYPE_PWETHCW
-	const struct packet_layer *inner_pweth_record = packet_get_innermost_layer(&handler, LAYER_TYPE_PWETH);
+	// LAYER_PROTO_PWETHCW
+	const struct packet_layer *inner_pweth_record = packet_get_innermost_layer(&handler, LAYER_PROTO_PWETH);
 
 	EXPECT_TRUE(inner_pweth_record != nullptr);
 	EXPECT_TRUE(inner_pweth_record->hdr_offset == 22);
 	EXPECT_TRUE(inner_pweth_record->hdr_len == 4);
 	EXPECT_TRUE(inner_pweth_record->pld_len == 64);
 
-	// LAYER_TYPE_ETHER
-	const struct packet_layer *inner_eth_record = packet_get_innermost_layer(&handler, LAYER_TYPE_ETHER);
+	// LAYER_PROTO_ETHER
+	const struct packet_layer *inner_eth_record = packet_get_innermost_layer(&handler, LAYER_PROTO_ETHER);
 
 	EXPECT_TRUE(inner_eth_record != nullptr);
 	EXPECT_TRUE(inner_eth_record->hdr_offset == 26);
 	EXPECT_TRUE(inner_eth_record->hdr_len == 14);
 	EXPECT_TRUE(inner_eth_record->pld_len == 50);
-
-	// LAYER_TYPE_L2
-	const struct packet_layer *inner_l2_record = packet_get_innermost_layer(&handler, LAYER_TYPE_L2);
-
-	EXPECT_TRUE(inner_l2_record != nullptr);
-	EXPECT_TRUE(inner_l2_record == inner_eth_record);
 
 	/******************************************************
 	 * packet_get_outermost/innermost_tuple2
@@ -2755,9 +2338,9 @@ TEST(PACKET, ETH_IP4_ICMP)
 	 * packet_get_outermost/innermost_layer
 	 ******************************************************/
 
-	// LAYER_TYPE_ETHER
-	const struct packet_layer *outer_eth_record = packet_get_outermost_layer(&handler, LAYER_TYPE_ETHER);
-	const struct packet_layer *inner_eth_record = packet_get_innermost_layer(&handler, LAYER_TYPE_ETHER);
+	// LAYER_PROTO_ETHER
+	const struct packet_layer *outer_eth_record = packet_get_outermost_layer(&handler, LAYER_PROTO_ETHER);
+	const struct packet_layer *inner_eth_record = packet_get_innermost_layer(&handler, LAYER_PROTO_ETHER);
 
 	EXPECT_TRUE(outer_eth_record != nullptr);
 	EXPECT_TRUE(inner_eth_record != nullptr);
@@ -2766,18 +2349,9 @@ TEST(PACKET, ETH_IP4_ICMP)
 	EXPECT_TRUE(outer_eth_record->hdr_len == 14);
 	EXPECT_TRUE(outer_eth_record->pld_len == 84);
 
-	// LAYER_TYPE_L2
-	const struct packet_layer *outer_l2_record = packet_get_outermost_layer(&handler, LAYER_TYPE_L2);
-	const struct packet_layer *inner_l2_record = packet_get_innermost_layer(&handler, LAYER_TYPE_L2);
-
-	EXPECT_TRUE(outer_l2_record != nullptr);
-	EXPECT_TRUE(inner_l2_record != nullptr);
-	EXPECT_TRUE(outer_l2_record == inner_l2_record);
-	EXPECT_TRUE(outer_l2_record == outer_eth_record);
-
-	// LAYER_TYPE_IPV4
-	const struct packet_layer *outer_ipv4_record = packet_get_outermost_layer(&handler, LAYER_TYPE_IPV4);
-	const struct packet_layer *inner_ipv4_record = packet_get_innermost_layer(&handler, LAYER_TYPE_IPV4);
+	// LAYER_PROTO_IPV4
+	const struct packet_layer *outer_ipv4_record = packet_get_outermost_layer(&handler, LAYER_PROTO_IPV4);
+	const struct packet_layer *inner_ipv4_record = packet_get_innermost_layer(&handler, LAYER_PROTO_IPV4);
 
 	EXPECT_TRUE(outer_ipv4_record != nullptr);
 	EXPECT_TRUE(inner_ipv4_record != nullptr);
@@ -2786,18 +2360,9 @@ TEST(PACKET, ETH_IP4_ICMP)
 	EXPECT_TRUE(outer_ipv4_record->hdr_len == 20);
 	EXPECT_TRUE(outer_ipv4_record->pld_len == 64);
 
-	// LAYER_TYPE_L3
-	const struct packet_layer *outer_l3_record = packet_get_outermost_layer(&handler, LAYER_TYPE_L3);
-	const struct packet_layer *inner_l3_record = packet_get_innermost_layer(&handler, LAYER_TYPE_L3);
-
-	EXPECT_TRUE(outer_l3_record != nullptr);
-	EXPECT_TRUE(inner_l3_record != nullptr);
-	EXPECT_TRUE(outer_l3_record == inner_l3_record);
-	EXPECT_TRUE(outer_l3_record == outer_ipv4_record);
-
-	// LAYER_TYPE_ICMP
-	const struct packet_layer *outer_icmp_record = packet_get_outermost_layer(&handler, LAYER_TYPE_ICMP);
-	const struct packet_layer *inner_icmp_record = packet_get_innermost_layer(&handler, LAYER_TYPE_ICMP);
+	// LAYER_PROTO_ICMP
+	const struct packet_layer *outer_icmp_record = packet_get_outermost_layer(&handler, LAYER_PROTO_ICMP);
+	const struct packet_layer *inner_icmp_record = packet_get_innermost_layer(&handler, LAYER_PROTO_ICMP);
 
 	EXPECT_TRUE(outer_icmp_record != nullptr);
 	EXPECT_TRUE(inner_icmp_record != nullptr);
@@ -2805,15 +2370,6 @@ TEST(PACKET, ETH_IP4_ICMP)
 	EXPECT_TRUE(outer_icmp_record->hdr_offset == 34);
 	EXPECT_TRUE(outer_icmp_record->hdr_len == 8);
 	EXPECT_TRUE(outer_icmp_record->pld_len == 56);
-
-	// LAYER_TYPE_L4
-	const struct packet_layer *outer_l4_record = packet_get_outermost_layer(&handler, LAYER_TYPE_L4);
-	const struct packet_layer *inner_l4_record = packet_get_innermost_layer(&handler, LAYER_TYPE_L4);
-
-	EXPECT_TRUE(outer_l4_record != nullptr);
-	EXPECT_TRUE(inner_l4_record != nullptr);
-	EXPECT_TRUE(outer_l4_record == inner_l4_record);
-	EXPECT_TRUE(outer_l4_record == outer_icmp_record);
 
 	/******************************************************
 	 * packet_get_outermost/innermost_tuple2
@@ -2887,9 +2443,9 @@ TEST(PACKET, ETH_IP6_ICMP6)
 	 * packet_get_outermost/innermost_layer
 	 ******************************************************/
 
-	// LAYER_TYPE_ETHER
-	const struct packet_layer *outer_eth_record = packet_get_outermost_layer(&handler, LAYER_TYPE_ETHER);
-	const struct packet_layer *inner_eth_record = packet_get_innermost_layer(&handler, LAYER_TYPE_ETHER);
+	// LAYER_PROTO_ETHER
+	const struct packet_layer *outer_eth_record = packet_get_outermost_layer(&handler, LAYER_PROTO_ETHER);
+	const struct packet_layer *inner_eth_record = packet_get_innermost_layer(&handler, LAYER_PROTO_ETHER);
 
 	EXPECT_TRUE(outer_eth_record != nullptr);
 	EXPECT_TRUE(inner_eth_record != nullptr);
@@ -2898,18 +2454,9 @@ TEST(PACKET, ETH_IP6_ICMP6)
 	EXPECT_TRUE(outer_eth_record->hdr_len == 14);
 	EXPECT_TRUE(outer_eth_record->pld_len == 100);
 
-	// LAYER_TYPE_L2
-	const struct packet_layer *outer_l2_record = packet_get_outermost_layer(&handler, LAYER_TYPE_L2);
-	const struct packet_layer *inner_l2_record = packet_get_innermost_layer(&handler, LAYER_TYPE_L2);
-
-	EXPECT_TRUE(outer_l2_record != nullptr);
-	EXPECT_TRUE(inner_l2_record != nullptr);
-	EXPECT_TRUE(outer_l2_record == inner_l2_record);
-	EXPECT_TRUE(outer_l2_record == outer_eth_record);
-
-	// LAYER_TYPE_IPV6
-	const struct packet_layer *outer_ipv6_record = packet_get_outermost_layer(&handler, LAYER_TYPE_IPV6);
-	const struct packet_layer *inner_ipv6_record = packet_get_innermost_layer(&handler, LAYER_TYPE_IPV6);
+	// LAYER_PROTO_IPV6
+	const struct packet_layer *outer_ipv6_record = packet_get_outermost_layer(&handler, LAYER_PROTO_IPV6);
+	const struct packet_layer *inner_ipv6_record = packet_get_innermost_layer(&handler, LAYER_PROTO_IPV6);
 
 	EXPECT_TRUE(outer_ipv6_record != nullptr);
 	EXPECT_TRUE(inner_ipv6_record != nullptr);
@@ -2918,18 +2465,9 @@ TEST(PACKET, ETH_IP6_ICMP6)
 	EXPECT_TRUE(outer_ipv6_record->hdr_len == 40);
 	EXPECT_TRUE(outer_ipv6_record->pld_len == 60);
 
-	// LAYER_TYPE_L3
-	const struct packet_layer *outer_l3_record = packet_get_outermost_layer(&handler, LAYER_TYPE_L3);
-	const struct packet_layer *inner_l3_record = packet_get_innermost_layer(&handler, LAYER_TYPE_L3);
-
-	EXPECT_TRUE(outer_l3_record != nullptr);
-	EXPECT_TRUE(inner_l3_record != nullptr);
-	EXPECT_TRUE(outer_l3_record == inner_l3_record);
-	EXPECT_TRUE(outer_l3_record == outer_ipv6_record);
-
-	// LAYER_TYPE_ICMP6
-	const struct packet_layer *outer_icmp6_record = packet_get_outermost_layer(&handler, LAYER_TYPE_ICMP6);
-	const struct packet_layer *inner_icmp6_record = packet_get_innermost_layer(&handler, LAYER_TYPE_ICMP6);
+	// LAYER_PROTO_ICMP6
+	const struct packet_layer *outer_icmp6_record = packet_get_outermost_layer(&handler, LAYER_PROTO_ICMP6);
+	const struct packet_layer *inner_icmp6_record = packet_get_innermost_layer(&handler, LAYER_PROTO_ICMP6);
 
 	EXPECT_TRUE(outer_icmp6_record != nullptr);
 	EXPECT_TRUE(inner_icmp6_record != nullptr);
@@ -2937,15 +2475,6 @@ TEST(PACKET, ETH_IP6_ICMP6)
 	EXPECT_TRUE(outer_icmp6_record->hdr_offset == 54);
 	EXPECT_TRUE(outer_icmp6_record->hdr_len == 8);
 	EXPECT_TRUE(outer_icmp6_record->pld_len == 52);
-
-	// LAYER_TYPE_L4
-	const struct packet_layer *outer_l4_record = packet_get_outermost_layer(&handler, LAYER_TYPE_L4);
-	const struct packet_layer *inner_l4_record = packet_get_innermost_layer(&handler, LAYER_TYPE_L4);
-
-	EXPECT_TRUE(outer_l4_record != nullptr);
-	EXPECT_TRUE(inner_l4_record != nullptr);
-	EXPECT_TRUE(outer_l4_record == inner_l4_record);
-	EXPECT_TRUE(outer_l4_record == outer_icmp6_record);
 
 	/******************************************************
 	 * packet_get_outermost/innermost_tuple2
@@ -3078,91 +2607,61 @@ TEST(PACKET, ETH_IP4_UDP_L2TPV2_PPP_IP4_UDP)
 	 * packet_get_outermost/innermost_layer
 	 ******************************************************/
 
-	// LAYER_TYPE_ETHER
-	const struct packet_layer *outer_eth_record = packet_get_outermost_layer(&handler, LAYER_TYPE_ETHER);
+	// LAYER_PROTO_ETHER
+	const struct packet_layer *outer_eth_record = packet_get_outermost_layer(&handler, LAYER_PROTO_ETHER);
 
 	EXPECT_TRUE(outer_eth_record != nullptr);
 	EXPECT_TRUE(outer_eth_record->hdr_offset == 0);
 	EXPECT_TRUE(outer_eth_record->hdr_len == 14);
 	EXPECT_TRUE(outer_eth_record->pld_len == 136);
 
-	// LAYER_TYPE_L2
-	const struct packet_layer *outer_l2_record = packet_get_outermost_layer(&handler, LAYER_TYPE_L2);
-
-	EXPECT_TRUE(outer_l2_record != nullptr);
-	EXPECT_TRUE(outer_l2_record == outer_eth_record);
-
-	// LAYER_TYPE_IPV4
-	const struct packet_layer *outer_ipv4_record = packet_get_outermost_layer(&handler, LAYER_TYPE_IPV4);
+	// LAYER_PROTO_IPV4
+	const struct packet_layer *outer_ipv4_record = packet_get_outermost_layer(&handler, LAYER_PROTO_IPV4);
 
 	EXPECT_TRUE(outer_ipv4_record != nullptr);
 	EXPECT_TRUE(outer_ipv4_record->hdr_offset == 14);
 	EXPECT_TRUE(outer_ipv4_record->hdr_len == 20);
 	EXPECT_TRUE(outer_ipv4_record->pld_len == 116);
 
-	// LAYER_TYPE_L3
-	const struct packet_layer *outer_l3_record = packet_get_outermost_layer(&handler, LAYER_TYPE_L3);
-
-	EXPECT_TRUE(outer_l3_record != nullptr);
-	EXPECT_TRUE(outer_l3_record == outer_ipv4_record);
-
-	// LAYER_TYPE_UDP
-	const struct packet_layer *outer_udp_record = packet_get_outermost_layer(&handler, LAYER_TYPE_UDP);
+	// LAYER_PROTO_UDP
+	const struct packet_layer *outer_udp_record = packet_get_outermost_layer(&handler, LAYER_PROTO_UDP);
 
 	EXPECT_TRUE(outer_udp_record != nullptr);
 	EXPECT_TRUE(outer_udp_record->hdr_offset == 34);
 	EXPECT_TRUE(outer_udp_record->hdr_len == 8);
 	EXPECT_TRUE(outer_udp_record->pld_len == 108);
 
-	// LAYER_TYPE_L4
-	const struct packet_layer *outer_l4_record = packet_get_outermost_layer(&handler, LAYER_TYPE_L4);
-
-	EXPECT_TRUE(outer_l4_record != nullptr);
-	EXPECT_TRUE(outer_l4_record == outer_udp_record);
-
-	// LAYER_TYPE_L2TP
-	const struct packet_layer *outer_l2tpv2_record = packet_get_outermost_layer(&handler, LAYER_TYPE_L2TP);
+	// LAYER_PROTO_L2TP
+	const struct packet_layer *outer_l2tpv2_record = packet_get_outermost_layer(&handler, LAYER_PROTO_L2TP);
 
 	EXPECT_TRUE(outer_l2tpv2_record != nullptr);
 	EXPECT_TRUE(outer_l2tpv2_record->hdr_offset == 42);
 	EXPECT_TRUE(outer_l2tpv2_record->hdr_len == 8);
 	EXPECT_TRUE(outer_l2tpv2_record->pld_len == 100);
 
-	// LAYER_TYPE_PPP
-	const struct packet_layer *outer_ppp_record = packet_get_outermost_layer(&handler, LAYER_TYPE_PPP);
+	// LAYER_PROTO_PPP
+	const struct packet_layer *outer_ppp_record = packet_get_outermost_layer(&handler, LAYER_PROTO_PPP);
 
 	EXPECT_TRUE(outer_ppp_record != nullptr);
 	EXPECT_TRUE(outer_ppp_record->hdr_offset == 50);
 	EXPECT_TRUE(outer_ppp_record->hdr_len == 4);
 	EXPECT_TRUE(outer_ppp_record->pld_len == 96);
 
-	// LAYER_TYPE_IPV4
-	const struct packet_layer *inner_ipv4_record = packet_get_innermost_layer(&handler, LAYER_TYPE_IPV4);
+	// LAYER_PROTO_IPV4
+	const struct packet_layer *inner_ipv4_record = packet_get_innermost_layer(&handler, LAYER_PROTO_IPV4);
 
 	EXPECT_TRUE(inner_ipv4_record != nullptr);
 	EXPECT_TRUE(inner_ipv4_record->hdr_offset == 54);
 	EXPECT_TRUE(inner_ipv4_record->hdr_len == 20);
 	EXPECT_TRUE(inner_ipv4_record->pld_len == 76);
 
-	// LAYER_TYPE_L3
-	const struct packet_layer *inner_l3_record = packet_get_innermost_layer(&handler, LAYER_TYPE_L3);
-
-	EXPECT_TRUE(inner_l3_record != nullptr);
-	EXPECT_TRUE(inner_l3_record == inner_ipv4_record);
-
-	// LAYER_TYPE_UDP
-	const struct packet_layer *inner_udp_record = packet_get_innermost_layer(&handler, LAYER_TYPE_UDP);
+	// LAYER_PROTO_UDP
+	const struct packet_layer *inner_udp_record = packet_get_innermost_layer(&handler, LAYER_PROTO_UDP);
 
 	EXPECT_TRUE(inner_udp_record != nullptr);
 	EXPECT_TRUE(inner_udp_record->hdr_offset == 74);
 	EXPECT_TRUE(inner_udp_record->hdr_len == 8);
 	EXPECT_TRUE(inner_udp_record->pld_len == 68);
-
-	// LAYER_TYPE_L4
-	const struct packet_layer *inner_l4_record = packet_get_innermost_layer(&handler, LAYER_TYPE_L4);
-
-	EXPECT_TRUE(inner_l4_record != nullptr);
-	EXPECT_TRUE(inner_l4_record == inner_udp_record);
 
 	/******************************************************
 	 * packet_get_outermost/innermost_tuple4
@@ -3272,9 +2771,9 @@ TEST(PACKET, ETH_IP4_TCP_PADDING)
 	 * packet_get_outermost/innermost_layer
 	 ******************************************************/
 
-	// LAYER_TYPE_ETHER
-	const struct packet_layer *outer_eth_record = packet_get_outermost_layer(&handler, LAYER_TYPE_ETHER);
-	const struct packet_layer *inner_eth_record = packet_get_innermost_layer(&handler, LAYER_TYPE_ETHER);
+	// LAYER_PROTO_ETHER
+	const struct packet_layer *outer_eth_record = packet_get_outermost_layer(&handler, LAYER_PROTO_ETHER);
+	const struct packet_layer *inner_eth_record = packet_get_innermost_layer(&handler, LAYER_PROTO_ETHER);
 
 	EXPECT_TRUE(outer_eth_record != nullptr);
 	EXPECT_TRUE(inner_eth_record != nullptr);
@@ -3283,18 +2782,9 @@ TEST(PACKET, ETH_IP4_TCP_PADDING)
 	EXPECT_TRUE(outer_eth_record->hdr_len == 14);
 	EXPECT_TRUE(outer_eth_record->pld_len == 46);
 
-	// LAYER_TYPE_L2
-	const struct packet_layer *outer_l2_record = packet_get_outermost_layer(&handler, LAYER_TYPE_L2);
-	const struct packet_layer *inner_l2_record = packet_get_innermost_layer(&handler, LAYER_TYPE_L2);
-
-	EXPECT_TRUE(outer_l2_record != nullptr);
-	EXPECT_TRUE(inner_l2_record != nullptr);
-	EXPECT_TRUE(outer_l2_record == inner_l2_record);
-	EXPECT_TRUE(outer_l2_record == outer_eth_record);
-
-	// LAYER_TYPE_IPV4
-	const struct packet_layer *outer_ipv4_record = packet_get_outermost_layer(&handler, LAYER_TYPE_IPV4);
-	const struct packet_layer *inner_ipv4_record = packet_get_innermost_layer(&handler, LAYER_TYPE_IPV4);
+	// LAYER_PROTO_IPV4
+	const struct packet_layer *outer_ipv4_record = packet_get_outermost_layer(&handler, LAYER_PROTO_IPV4);
+	const struct packet_layer *inner_ipv4_record = packet_get_innermost_layer(&handler, LAYER_PROTO_IPV4);
 
 	EXPECT_TRUE(outer_ipv4_record != nullptr);
 	EXPECT_TRUE(inner_ipv4_record != nullptr);
@@ -3303,18 +2793,9 @@ TEST(PACKET, ETH_IP4_TCP_PADDING)
 	EXPECT_TRUE(outer_ipv4_record->hdr_len == 20);
 	EXPECT_TRUE(outer_ipv4_record->pld_len == 20);
 
-	// LAYER_TYPE_L3
-	const struct packet_layer *outer_l3_record = packet_get_outermost_layer(&handler, LAYER_TYPE_L3);
-	const struct packet_layer *inner_l3_record = packet_get_innermost_layer(&handler, LAYER_TYPE_L3);
-
-	EXPECT_TRUE(outer_l3_record != nullptr);
-	EXPECT_TRUE(inner_l3_record != nullptr);
-	EXPECT_TRUE(outer_l3_record == inner_l3_record);
-	EXPECT_TRUE(outer_l3_record == outer_ipv4_record);
-
-	// LAYER_TYPE_TCP
-	const struct packet_layer *outer_tcp_record = packet_get_outermost_layer(&handler, LAYER_TYPE_TCP);
-	const struct packet_layer *inner_tcp_record = packet_get_innermost_layer(&handler, LAYER_TYPE_TCP);
+	// LAYER_PROTO_TCP
+	const struct packet_layer *outer_tcp_record = packet_get_outermost_layer(&handler, LAYER_PROTO_TCP);
+	const struct packet_layer *inner_tcp_record = packet_get_innermost_layer(&handler, LAYER_PROTO_TCP);
 
 	EXPECT_TRUE(outer_tcp_record != nullptr);
 	EXPECT_TRUE(inner_tcp_record != nullptr);
@@ -3322,15 +2803,6 @@ TEST(PACKET, ETH_IP4_TCP_PADDING)
 	EXPECT_TRUE(outer_tcp_record->hdr_offset == 34);
 	EXPECT_TRUE(outer_tcp_record->hdr_len == 20);
 	EXPECT_TRUE(outer_tcp_record->pld_len == 0);
-
-	// LAYER_TYPE_L4
-	const struct packet_layer *outer_l4_record = packet_get_outermost_layer(&handler, LAYER_TYPE_L4);
-	const struct packet_layer *inner_l4_record = packet_get_innermost_layer(&handler, LAYER_TYPE_L4);
-
-	EXPECT_TRUE(outer_l4_record != nullptr);
-	EXPECT_TRUE(inner_l4_record != nullptr);
-	EXPECT_TRUE(outer_l4_record == inner_l4_record);
-	EXPECT_TRUE(outer_l4_record == outer_tcp_record);
 
 	/******************************************************
 	 * packet_get_outermost/innermost_tuple4

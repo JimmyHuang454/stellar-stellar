@@ -34,27 +34,24 @@ struct duplicated_packet_filter
 // reutrn -1: error
 static inline int duplicated_packet_key_get(const struct packet *packet, struct duplicated_packet_key *key)
 {
-    const struct packet_layer *ipv4_layer = packet_get_innermost_layer(packet, LAYER_TYPE_IPV4);
-    if (ipv4_layer == NULL)
-    {
-        return -1;
-    }
-    const struct packet_layer *l4_layer = packet_get_innermost_layer(packet, (enum layer_type)(LAYER_TYPE_TCP | LAYER_TYPE_UDP));
-    if (l4_layer == NULL)
+    const struct packet_layer *ip_layer = packet_get_innermost_layer(packet, LAYER_PROTO_IPV4);
+    const struct packet_layer *tcp_layer = packet_get_innermost_layer(packet, LAYER_PROTO_TCP);
+    const struct packet_layer *udp_layer = packet_get_innermost_layer(packet, LAYER_PROTO_UDP);
+    if (ip_layer == NULL || (tcp_layer == NULL && udp_layer == NULL))
     {
         return -1;
     }
 
     memset(key, 0, sizeof(struct duplicated_packet_key));
 
-    const struct ip *iphdr = (const struct ip *)ipv4_layer->hdr_ptr;
+    const struct ip *iphdr = (const struct ip *)ip_layer->hdr_ptr;
     key->ip_id = ipv4_hdr_get_ipid(iphdr);
     key->src_addr = ipv4_hdr_get_src_addr(iphdr);
     key->dst_addr = ipv4_hdr_get_dst_addr(iphdr);
 
-    if (l4_layer->type == LAYER_TYPE_TCP)
+    if (tcp_layer)
     {
-        const struct tcphdr *tcphdr = (const struct tcphdr *)l4_layer->hdr_ptr;
+        const struct tcphdr *tcphdr = (const struct tcphdr *)tcp_layer->hdr_ptr;
         key->seq = tcp_hdr_get_seq(tcphdr);
         key->ack = tcp_hdr_get_ack(tcphdr);
         key->src_port = tcp_hdr_get_src_port(tcphdr);
@@ -63,7 +60,7 @@ static inline int duplicated_packet_key_get(const struct packet *packet, struct 
     }
     else
     {
-        const struct udphdr *udphdr = (const struct udphdr *)l4_layer->hdr_ptr;
+        const struct udphdr *udphdr = (const struct udphdr *)udp_layer->hdr_ptr;
         key->src_port = udp_hdr_get_src_port(udphdr);
         key->dst_port = udp_hdr_get_dst_port(udphdr);
         key->l4_checksum = udp_hdr_get_checksum(udphdr);

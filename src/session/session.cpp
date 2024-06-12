@@ -201,12 +201,8 @@ const char *session_get0_current_payload(const struct session *sess, size_t *pay
     const struct packet *pkt = session_get0_current_packet(sess);
     if (pkt)
     {
-        const struct packet_layer *pkt_layer = packet_get_innermost_layer(pkt, LAYER_TYPE_ALL);
-        if (pkt_layer)
-        {
-            *payload_len = pkt_layer->pld_len;
-            return pkt_layer->pld_ptr;
-        }
+        *payload_len = packet_get_payload_len(pkt);
+        return packet_get_payload(pkt);
     }
     *payload_len = 0;
     return NULL;
