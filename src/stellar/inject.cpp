@@ -236,7 +236,7 @@ static int build_tcp_packet(const struct packet *first, uint16_t ip_id, uint8_t 
     struct packet_layer *curr;
     struct packet_layer *last;
     int len = packet_get_len(first);
-    int8_t layers = packet_get_layers_number(first);
+    int8_t layers = packet_get_layer_count(first);
 
     if ((tcp_pld == NULL && pld_len > 0) || (tcp_pld != NULL && pld_len <= 0))
     {
@@ -323,7 +323,7 @@ static int build_udp_packet(const struct packet *first, const char *udp_pld, int
     struct packet_layer *curr;
     struct packet_layer *last;
     int len = packet_get_len(first);
-    int8_t layers = packet_get_layers_number(first);
+    int8_t layers = packet_get_layer_count(first);
 
     if ((udp_pld == NULL && pld_len > 0) || (udp_pld != NULL && pld_len <= 0))
     {
