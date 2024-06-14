@@ -72,6 +72,7 @@ TEST(DUPLICATED_PACKET_FILTER, TEST)
     uint32_t timeout = 2;
     double error_rate = 0.00001;
 
+    memset(&pkt, 0, sizeof(pkt));
     packet_parse(&pkt, (const char *)data, sizeof(data));
 
     struct duplicated_packet_filter *filter = duplicated_packet_filter_new(capacity, timeout, error_rate, 1);

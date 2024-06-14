@@ -1,7 +1,7 @@
-add_library(packet packet.cpp packet_utils.cpp)
+add_library(packet packet.cpp packet_utils.cpp packet_layer.cpp)
 target_include_directories(packet PUBLIC ${CMAKE_CURRENT_LIST_DIR})
 target_include_directories(packet PUBLIC ${CMAKE_SOURCE_DIR}/deps/uthash)
 target_include_directories(packet PUBLIC ${CMAKE_SOURCE_DIR}/include)
-target_link_libraries(packet tuple log mrzcpd)
+target_link_libraries(packet tuple log)
 
 add_subdirectory(test)

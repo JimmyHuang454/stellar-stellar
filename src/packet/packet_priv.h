@@ -6,18 +6,15 @@ extern "C"
 {
 #endif
 
-#include <stdint.h>
-#include <stdio.h>
-
 #include "log.h"
 #include "tuple.h"
+#include "stellar/layer.h"
 #include "stellar/packet.h"
 
 #define PACKET_MAX_LAYERS 32
 #define PACKET_LOG_ERROR(format, ...) LOG_ERROR("packet", format, ##__VA_ARGS__)
 #define PACKET_LOG_WARN(format, ...) LOG_WARN("packet", format, ##__VA_ARGS__)
 #define PACKET_LOG_DEBUG(format, ...) void(0)
-// #define PACKET_LOG_DEBUG(format, ...) LOG_DEBUG("packet", format, ##__VA_ARGS__)
 
 enum ldbc_method
 {
@@ -28,12 +25,36 @@ enum ldbc_method
     LDBC_METHOD_HASH_INNERMOST_EXT_IP = 5,
 };
 
-enum packet_origin
+#define MAX_ROUTE_CTX 64
+struct route_ctx
 {
-    PACKET_ORIGIN_MARSIO = 0x1,    // packet data in mbuff      (eg: packet I/O mrzcpd mode)
-    PACKET_ORIGIN_DUMPFILE = 0x2,  // packet data in pcap       (eg: packet I/O dumpfile mode)
-    PACKET_ORIGIN_USERSTACK = 0x3, // packet data in user stack (eg: inject packet)
-    PACKET_ORIGIN_USERHEAP = 0x4,  // packet data in user heap  (eg: ip reassembly)
+    char data[MAX_ROUTE_CTX];
+    int used;
+};
+
+struct metadata
+{
+    struct route_ctx route_ctx;
+    struct sids sids;
+
+    uint64_t session_id;
+    uint64_t domain_id;
+    uint16_t link_id;
+    int is_ctrl;
+
+    enum packet_direction direction;
+    enum packet_action action;
+    const void *origin_ctx;
+};
+
+struct raw_layer
+{
+    enum layer_proto proto;
+    const char *hdr_ptr; // header pointer
+    const char *pld_ptr; // payload pointer
+    uint16_t hdr_offset; // header offset from data_ptr
+    uint16_t hdr_len;    // header length
+    uint16_t pld_len;    // payload length
 };
 
 struct packet
@@ -42,23 +63,18 @@ struct packet
     struct raw_layer *frag_layer; // fragment layer
     int8_t layers_used;
     int8_t layers_size;
+    int8_t need_free;
 
     const char *data_ptr;
     uint16_t data_len;
     uint16_t trim_len; // trim eth padding
 
-    void *origin_ctx; // mbuff or pcap pointer
-    enum packet_action action;
-    enum packet_origin origin;
+    struct metadata meta;
 };
 
 // return innermost payload
 const char *packet_parse(struct packet *pkt, const char *data, uint16_t len);
 void packet_print_str(const struct packet *pkt);
-
-// direction 1: E2I
-// direction 0: I2E
-uint64_t packet_get_hash(const struct packet *pkt, enum ldbc_method method, int direction);
 
 // return  0: found
 // return -1: not found
@@ -75,46 +91,14 @@ int packet_get_outermost_tuple4(const struct packet *pkt, struct tuple4 *tuple);
 int packet_get_innermost_tuple6(const struct packet *pkt, struct tuple6 *tuple);
 int packet_get_outermost_tuple6(const struct packet *pkt, struct tuple6 *tuple);
 
+int packet_get_layer_count(const struct packet *pkt);
+const struct raw_layer *packet_get_raw_layer(const struct packet *pkt, int idx);
 const struct raw_layer *packet_get_innermost_raw_layer(const struct packet *pkt, enum layer_proto type);
 const struct raw_layer *packet_get_outermost_raw_layer(const struct packet *pkt, enum layer_proto type);
 
-/******************************************************************************
- * Utils
- ******************************************************************************/
-
-#define MAX_ROUTE_CTX 64
-struct route_ctx
-{
-    char data[MAX_ROUTE_CTX];
-    int used;
-};
-void packet_set_route_ctx(struct packet *pkt, const struct route_ctx *ctx);
-void packet_get_route_ctx(const struct packet *pkt, struct route_ctx *ctx);
-
-void packet_set_origin(struct packet *pkt, enum packet_origin origin);
-enum packet_origin packet_get_origin(const struct packet *pkt);
-
-void packet_set_origin_ctx(struct packet *pkt, void *ctx);
-void *packet_get_origin_ctx(const struct packet *pkt);
-
-void packet_set_domain(struct packet *pkt, uint64_t domain);
-uint64_t packet_get_domain(const struct packet *pkt);
-
-void packet_set_ctrl(struct packet *pkt);
-int packet_is_ctrl(const struct packet *pkt);
-
-void packet_set_sid_list(struct packet *pkt, const struct sid_list *list);
-void packet_get_sid_list(const struct packet *pkt, struct sid_list *list);
-void packet_append_sid_list(struct packet *pkt, const struct sid_list *list);
-
-struct packet *packet_new(uint16_t pkt_len);
-void packet_free(struct packet *pkt);
-struct packet *packet_dup(const struct packet *pkt);
-
-void packet_set_session_id(struct packet *pkt, uint64_t sess_id);
-void packet_set_direction(struct packet *pkt, enum packet_direction dir);
-
-int packet_is_fragment(const struct packet *pkt);
+// direction 1: E2I
+// direction 0: I2E
+uint64_t packet_get_hash(const struct packet *pkt, enum ldbc_method method, int direction);
 
 #ifdef __cplusplus
 }
