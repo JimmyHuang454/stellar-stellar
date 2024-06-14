@@ -300,7 +300,7 @@ static inline void ip_flow_key_zero(struct ip_flow_key *key)
 
 static inline void ip_frag_hdr_init(struct ip_frag_hdr *hdr, const struct packet *pkt)
 {
-    struct packet_layer *layer = pkt->frag_layer;
+    struct raw_layer *layer = pkt->frag_layer;
 
     if (layer->type == LAYER_PROTO_IPV6)
     {
@@ -859,7 +859,7 @@ struct packet *ip_reassembly_packet(struct ip_reassembly *assy, const struct pac
         return NULL;
     }
 
-    const struct packet_layer *layer = pkt->frag_layer;
+    const struct raw_layer *layer = pkt->frag_layer;
     if (layer == NULL)
     {
         return NULL;
@@ -897,7 +897,7 @@ struct packet *ip_reassembly_packet(struct ip_reassembly *assy, const struct pac
 
 struct packet *ipv4_reassembly_packet(struct ip_reassembly *assy, const struct packet *pkt, uint64_t now)
 {
-    const struct packet_layer *layer = pkt->frag_layer;
+    const struct raw_layer *layer = pkt->frag_layer;
     const struct ip *hdr = (const struct ip *)layer->hdr_ptr;
     uint16_t frag_len = ipv4_hdr_get_total_len(hdr) - ipv4_hdr_get_hdr_len(hdr);
     if (frag_len > layer->pld_len)
@@ -983,7 +983,7 @@ struct packet *ipv4_reassembly_packet(struct ip_reassembly *assy, const struct p
 
 struct packet *ipv6_reassembly_packet(struct ip_reassembly *assy, const struct packet *pkt, uint64_t now)
 {
-    const struct packet_layer *layer = pkt->frag_layer;
+    const struct raw_layer *layer = pkt->frag_layer;
     const struct ip6_hdr *hdr = (const struct ip6_hdr *)layer->hdr_ptr;
     const struct ip6_frag *frag_hdr = ipv6_hdr_get_frag_ext(hdr);
     if (frag_hdr == NULL)

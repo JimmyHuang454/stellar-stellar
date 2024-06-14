@@ -4,7 +4,7 @@ global:
 	packet_get_session_id;
 	packet_prepend_sid_list;
 	packet_get_layer_count;
-	packet_get_layer;
+	packet_get_raw_layer;
 	packet_get_data;
 	packet_get_len;
 	packet_get_payload;

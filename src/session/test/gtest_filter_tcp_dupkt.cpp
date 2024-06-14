@@ -47,7 +47,7 @@ struct session_manager_options opts = {
 
 static void packet_set_ip_id(struct packet *pkt, uint16_t ip_id)
 {
-    const struct packet_layer *ipv4_layer = packet_get_innermost_layer(pkt, LAYER_PROTO_IPV4);
+    const struct raw_layer *ipv4_layer = packet_get_innermost_raw_layer(pkt, LAYER_PROTO_IPV4);
     EXPECT_TRUE(ipv4_layer);
     struct ip *hdr = (struct ip *)ipv4_layer->hdr_ptr;
     ipv4_hdr_set_ipid(hdr, ip_id);

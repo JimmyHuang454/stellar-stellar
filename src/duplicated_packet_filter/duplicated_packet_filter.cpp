@@ -34,9 +34,9 @@ struct duplicated_packet_filter
 // reutrn -1: error
 static inline int duplicated_packet_key_get(const struct packet *packet, struct duplicated_packet_key *key)
 {
-    const struct packet_layer *ip_layer = packet_get_innermost_layer(packet, LAYER_PROTO_IPV4);
-    const struct packet_layer *tcp_layer = packet_get_innermost_layer(packet, LAYER_PROTO_TCP);
-    const struct packet_layer *udp_layer = packet_get_innermost_layer(packet, LAYER_PROTO_UDP);
+    const struct raw_layer *ip_layer = packet_get_innermost_raw_layer(packet, LAYER_PROTO_IPV4);
+    const struct raw_layer *tcp_layer = packet_get_innermost_raw_layer(packet, LAYER_PROTO_TCP);
+    const struct raw_layer *udp_layer = packet_get_innermost_raw_layer(packet, LAYER_PROTO_UDP);
     if (ip_layer == NULL || (tcp_layer == NULL && udp_layer == NULL))
     {
         return -1;

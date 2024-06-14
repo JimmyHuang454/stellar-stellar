@@ -55,7 +55,7 @@ static inline void set_tuple2(const char *data, enum layer_proto type, struct tu
 static inline void set_tuple4(const char *data, enum layer_proto type, struct tuple4 *tuple);
 static inline void set_tuple6(const char *data, enum layer_proto type, struct tuple6 *tuple, uint64_t domain);
 
-static inline struct packet_layer *get_free_layer(struct packet *pkt);
+static inline struct raw_layer *get_free_layer(struct packet *pkt);
 
 static inline uint16_t get_gtp_hdr_len(const char *data, uint16_t len);
 
@@ -255,7 +255,7 @@ static inline void set_tuple6(const char *data, enum layer_proto type, struct tu
     }
 }
 
-static inline struct packet_layer *get_free_layer(struct packet *pkt)
+static inline struct raw_layer *get_free_layer(struct packet *pkt)
 {
     if (pkt->layers_used >= pkt->layers_size)
     {
@@ -360,7 +360,7 @@ static inline const char *parse_ether(struct packet *pkt, const char *data, uint
         return data;
     }
 
-    struct packet_layer *layer = get_free_layer(pkt);
+    struct raw_layer *layer = get_free_layer(pkt);
     if (unlikely(layer == NULL))
     {
         return data;
@@ -388,7 +388,7 @@ static inline const char *parse_pweth(struct packet *pkt, const char *data, uint
         return data;
     }
 
-    struct packet_layer *layer = get_free_layer(pkt);
+    struct raw_layer *layer = get_free_layer(pkt);
     if (unlikely(layer == NULL))
     {
         return data;
@@ -481,7 +481,7 @@ static inline const char *parse_ppp(struct packet *pkt, const char *data, uint16
     hdr_len = 4;
 
 success:
-    struct packet_layer *layer = get_free_layer(pkt);
+    struct raw_layer *layer = get_free_layer(pkt);
     if (unlikely(layer == NULL))
     {
         return data;
@@ -508,7 +508,7 @@ static inline const char *parse_l2tpv2_over_udp(struct packet *pkt, const char *
         return data;
     }
 
-    struct packet_layer *layer = get_free_layer(pkt);
+    struct raw_layer *layer = get_free_layer(pkt);
     if (unlikely(layer == NULL))
     {
         return data;
@@ -536,7 +536,7 @@ static inline const char *parse_l2tpv3_over_udp(struct packet *pkt, const char *
         return data;
     }
 
-    struct packet_layer *layer = get_free_layer(pkt);
+    struct raw_layer *layer = get_free_layer(pkt);
     if (unlikely(layer == NULL))
     {
         return data;
@@ -565,7 +565,7 @@ static inline const char *parse_l2tpv3_over_ip(struct packet *pkt, const char *d
         return data;
     }
 
-    struct packet_layer *layer = get_free_layer(pkt);
+    struct raw_layer *layer = get_free_layer(pkt);
     if (unlikely(layer == NULL))
     {
         return data;
@@ -593,7 +593,7 @@ static inline const char *parse_vlan(struct packet *pkt, const char *data, uint1
         return data;
     }
 
-    struct packet_layer *layer = get_free_layer(pkt);
+    struct raw_layer *layer = get_free_layer(pkt);
     if (unlikely(layer == NULL))
     {
         return data;
@@ -612,7 +612,7 @@ static inline const char *parse_pppoe_ses(struct packet *pkt, const char *data, 
         return data;
     }
 
-    struct packet_layer *layer = get_free_layer(pkt);
+    struct raw_layer *layer = get_free_layer(pkt);
     if (unlikely(layer == NULL))
     {
         return data;
@@ -630,7 +630,7 @@ static inline const char *parse_mpls(struct packet *pkt, const char *data, uint1
         return data;
     }
 
-    struct packet_layer *layer = get_free_layer(pkt);
+    struct raw_layer *layer = get_free_layer(pkt);
     if (unlikely(layer == NULL))
     {
         return data;
@@ -679,7 +679,7 @@ static inline const char *parse_ipv4(struct packet *pkt, const char *data, uint1
         return data;
     }
 
-    struct packet_layer *layer = get_free_layer(pkt);
+    struct raw_layer *layer = get_free_layer(pkt);
     if (unlikely(layer == NULL))
     {
         return data;
@@ -745,7 +745,7 @@ static inline const char *parse_ipv6(struct packet *pkt, const char *data, uint1
         return data;
     }
 
-    struct packet_layer *layer = get_free_layer(pkt);
+    struct raw_layer *layer = get_free_layer(pkt);
     if (unlikely(layer == NULL))
     {
         return data;
@@ -850,7 +850,7 @@ static inline const char *parse_auth(struct packet *pkt, const char *data, uint1
         return data;
     }
 
-    struct packet_layer *layer = get_free_layer(pkt);
+    struct raw_layer *layer = get_free_layer(pkt);
     if (unlikely(layer == NULL))
     {
         return data;
@@ -869,7 +869,7 @@ static inline const char *parse_gre(struct packet *pkt, const char *data, uint16
         return data;
     }
 
-    struct packet_layer *layer = get_free_layer(pkt);
+    struct raw_layer *layer = get_free_layer(pkt);
     if (unlikely(layer == NULL))
     {
         return data;
@@ -888,7 +888,7 @@ static inline const char *parse_udp(struct packet *pkt, const char *data, uint16
         return data;
     }
 
-    struct packet_layer *layer = get_free_layer(pkt);
+    struct raw_layer *layer = get_free_layer(pkt);
     if (unlikely(layer == NULL))
     {
         return data;
@@ -965,7 +965,7 @@ static inline const char *parse_tcp(struct packet *pkt, const char *data, uint16
         return data;
     }
 
-    struct packet_layer *layer = get_free_layer(pkt);
+    struct raw_layer *layer = get_free_layer(pkt);
     if (unlikely(layer == NULL))
     {
         return data;
@@ -989,7 +989,7 @@ static inline const char *parse_icmp(struct packet *pkt, const char *data, uint1
         return data;
     }
 
-    struct packet_layer *layer = get_free_layer(pkt);
+    struct raw_layer *layer = get_free_layer(pkt);
     if (unlikely(layer == NULL))
     {
         return data;
@@ -1007,7 +1007,7 @@ static inline const char *parse_icmp6(struct packet *pkt, const char *data, uint
         return data;
     }
 
-    struct packet_layer *layer = get_free_layer(pkt);
+    struct raw_layer *layer = get_free_layer(pkt);
     if (unlikely(layer == NULL))
     {
         return data;
@@ -1025,7 +1025,7 @@ static inline const char *parse_vxlan(struct packet *pkt, const char *data, uint
         return data;
     }
 
-    struct packet_layer *layer = get_free_layer(pkt);
+    struct raw_layer *layer = get_free_layer(pkt);
     if (unlikely(layer == NULL))
     {
         return data;
@@ -1044,7 +1044,7 @@ static inline const char *parse_gtpv1_u(struct packet *pkt, const char *data, ui
         return data;
     }
 
-    struct packet_layer *layer = get_free_layer(pkt);
+    struct raw_layer *layer = get_free_layer(pkt);
     if (unlikely(layer == NULL))
     {
         return data;
@@ -1147,7 +1147,7 @@ void packet_print_str(const struct packet *pkt)
     for (uint8_t i = 0; i < pkt->layers_used; i++)
     {
         int used = 0;
-        const struct packet_layer *layer = &pkt->layers[i];
+        const struct raw_layer *layer = &pkt->layers[i];
         printf("  layer[%u]: %p, type: %s, hdr_offset: %u, hdr_ptr: %p, hdr_len: %u, pld_ptr: %p, pld_len: %u\n",
                i, layer, layer_proto_to_str(layer->type), layer->hdr_offset,
                layer->hdr_ptr, layer->hdr_len, layer->pld_ptr, layer->pld_len);
@@ -1213,7 +1213,7 @@ void packet_print_str(const struct packet *pkt)
 int packet_get_innermost_tuple2(const struct packet *pkt, struct tuple2 *tuple)
 {
     memset(tuple, 0, sizeof(struct tuple2));
-    const struct packet_layer *layer = NULL;
+    const struct raw_layer *layer = NULL;
 
     for (int8_t i = pkt->layers_used - 1; i >= 0; i--)
     {
@@ -1234,7 +1234,7 @@ int packet_get_innermost_tuple2(const struct packet *pkt, struct tuple2 *tuple)
 int packet_get_outermost_tuple2(const struct packet *pkt, struct tuple2 *tuple)
 {
     memset(tuple, 0, sizeof(struct tuple2));
-    const struct packet_layer *layer = NULL;
+    const struct raw_layer *layer = NULL;
 
     for (int8_t i = 0; i < pkt->layers_used; i++)
     {
@@ -1255,9 +1255,9 @@ int packet_get_outermost_tuple2(const struct packet *pkt, struct tuple2 *tuple)
 int packet_get_innermost_tuple4(const struct packet *pkt, struct tuple4 *tuple)
 {
     memset(tuple, 0, sizeof(struct tuple4));
-    const struct packet_layer *layer_l3 = NULL;
-    const struct packet_layer *layer_l4 = NULL;
-    const struct packet_layer *layer = NULL;
+    const struct raw_layer *layer_l3 = NULL;
+    const struct raw_layer *layer_l4 = NULL;
+    const struct raw_layer *layer = NULL;
 
     for (int8_t i = pkt->layers_used - 1; i >= 0; i--)
     {
@@ -1295,9 +1295,9 @@ int packet_get_innermost_tuple4(const struct packet *pkt, struct tuple4 *tuple)
 int packet_get_outermost_tuple4(const struct packet *pkt, struct tuple4 *tuple)
 {
     memset(tuple, 0, sizeof(struct tuple4));
-    const struct packet_layer *layer_l3 = NULL;
-    const struct packet_layer *layer_l4 = NULL;
-    const struct packet_layer *layer = NULL;
+    const struct raw_layer *layer_l3 = NULL;
+    const struct raw_layer *layer_l4 = NULL;
+    const struct raw_layer *layer = NULL;
 
     for (int8_t i = 0; i < pkt->layers_used; i++)
     {
@@ -1335,9 +1335,9 @@ int packet_get_outermost_tuple4(const struct packet *pkt, struct tuple4 *tuple)
 int packet_get_innermost_tuple6(const struct packet *pkt, struct tuple6 *tuple)
 {
     memset(tuple, 0, sizeof(struct tuple6));
-    const struct packet_layer *layer_l3 = NULL;
-    const struct packet_layer *layer_l4 = NULL;
-    const struct packet_layer *layer = NULL;
+    const struct raw_layer *layer_l3 = NULL;
+    const struct raw_layer *layer_l4 = NULL;
+    const struct raw_layer *layer = NULL;
     uint64_t domain = packet_get_domain(pkt);
 
     for (int8_t i = pkt->layers_used - 1; i >= 0; i--)
@@ -1376,9 +1376,9 @@ int packet_get_innermost_tuple6(const struct packet *pkt, struct tuple6 *tuple)
 int packet_get_outermost_tuple6(const struct packet *pkt, struct tuple6 *tuple)
 {
     memset(tuple, 0, sizeof(struct tuple6));
-    const struct packet_layer *layer_l3 = NULL;
-    const struct packet_layer *layer_l4 = NULL;
-    const struct packet_layer *layer = NULL;
+    const struct raw_layer *layer_l3 = NULL;
+    const struct raw_layer *layer_l4 = NULL;
+    const struct raw_layer *layer = NULL;
     uint64_t domain = packet_get_domain(pkt);
 
     for (int8_t i = 0; i < pkt->layers_used; i++)
@@ -1412,9 +1412,9 @@ int packet_get_outermost_tuple6(const struct packet *pkt, struct tuple6 *tuple)
     }
 }
 
-const struct packet_layer *packet_get_innermost_layer(const struct packet *pkt, enum layer_proto type)
+const struct raw_layer *packet_get_innermost_raw_layer(const struct packet *pkt, enum layer_proto type)
 {
-    const struct packet_layer *layer = NULL;
+    const struct raw_layer *layer = NULL;
 
     for (int8_t i = pkt->layers_used - 1; i >= 0; i--)
     {
@@ -1428,9 +1428,9 @@ const struct packet_layer *packet_get_innermost_layer(const struct packet *pkt, 
     return NULL;
 }
 
-const struct packet_layer *packet_get_outermost_layer(const struct packet *pkt, enum layer_proto type)
+const struct raw_layer *packet_get_outermost_raw_layer(const struct packet *pkt, enum layer_proto type)
 {
-    const struct packet_layer *layer = NULL;
+    const struct raw_layer *layer = NULL;
 
     for (int8_t i = 0; i < pkt->layers_used; i++)
     {

@@ -196,7 +196,7 @@ TEST(IPV4_REASSEMBLE, PADDING_ORDER)
 {
     struct packet pkt;
     struct packet *new_pkt;
-    const struct packet_layer *layer;
+    const struct raw_layer *layer;
     struct ip_reassembly *assy;
     struct ip_reassembly_options opts = {
         .enable = true,
@@ -243,7 +243,7 @@ TEST(IPV4_REASSEMBLE, PADDING_ORDER)
     EXPECT_TRUE(memcmp(new_pkt->data_ptr, expect, new_pkt->data_len) == 0);
 
     // check IPv4
-    layer = packet_get_innermost_layer(new_pkt, LAYER_PROTO_IPV4);
+    layer = packet_get_innermost_raw_layer(new_pkt, LAYER_PROTO_IPV4);
     EXPECT_TRUE(layer);
     struct ip *hdr = (struct ip *)layer->hdr_ptr;
     EXPECT_TRUE(ipv4_hdr_get_version(hdr) == 4);
@@ -262,7 +262,7 @@ TEST(IPV4_REASSEMBLE, PADDING_ORDER)
     EXPECT_TRUE(ipv4_hdr_get_opt_data(hdr) == NULL);
 
     // check TCP
-    layer = packet_get_innermost_layer(new_pkt, LAYER_PROTO_TCP);
+    layer = packet_get_innermost_raw_layer(new_pkt, LAYER_PROTO_TCP);
     EXPECT_TRUE(layer);
     struct tcphdr *tcp_hdr = (struct tcphdr *)layer->hdr_ptr;
     EXPECT_TRUE(tcp_hdr_get_src_port(tcp_hdr) == 62629);
@@ -289,7 +289,7 @@ TEST(IPV4_REASSEMBLE, PADDING_UNORDER)
 {
     struct packet pkt;
     struct packet *new_pkt;
-    const struct packet_layer *layer;
+    const struct raw_layer *layer;
     struct ip_reassembly *assy;
     struct ip_reassembly_options opts = {
         .enable = true,
@@ -336,7 +336,7 @@ TEST(IPV4_REASSEMBLE, PADDING_UNORDER)
     EXPECT_TRUE(memcmp(new_pkt->data_ptr, expect, new_pkt->data_len) == 0);
 
     // check IPv4
-    layer = packet_get_innermost_layer(new_pkt, LAYER_PROTO_IPV4);
+    layer = packet_get_innermost_raw_layer(new_pkt, LAYER_PROTO_IPV4);
     EXPECT_TRUE(layer);
     struct ip *hdr = (struct ip *)layer->hdr_ptr;
     EXPECT_TRUE(ipv4_hdr_get_version(hdr) == 4);
@@ -355,7 +355,7 @@ TEST(IPV4_REASSEMBLE, PADDING_UNORDER)
     EXPECT_TRUE(ipv4_hdr_get_opt_data(hdr) == NULL);
 
     // check TCP
-    layer = packet_get_innermost_layer(new_pkt, LAYER_PROTO_TCP);
+    layer = packet_get_innermost_raw_layer(new_pkt, LAYER_PROTO_TCP);
     EXPECT_TRUE(layer);
     struct tcphdr *tcp_hdr = (struct tcphdr *)layer->hdr_ptr;
     EXPECT_TRUE(tcp_hdr_get_src_port(tcp_hdr) == 62629);
@@ -433,7 +433,7 @@ TEST(IPV4_REASSEMBLE, DUP_FIRST_FRAG)
 {
     struct packet pkt;
     struct packet *new_pkt;
-    const struct packet_layer *layer;
+    const struct raw_layer *layer;
     struct ip_reassembly *assy;
     struct ip_reassembly_options opts = {
         .enable = true,
@@ -491,7 +491,7 @@ TEST(IPV4_REASSEMBLE, DUP_FIRST_FRAG)
     EXPECT_TRUE(memcmp(new_pkt->data_ptr, expect, new_pkt->data_len) == 0);
 
     // check IPv4
-    layer = packet_get_innermost_layer(new_pkt, LAYER_PROTO_IPV4);
+    layer = packet_get_innermost_raw_layer(new_pkt, LAYER_PROTO_IPV4);
     EXPECT_TRUE(layer);
     struct ip *hdr = (struct ip *)layer->hdr_ptr;
     EXPECT_TRUE(ipv4_hdr_get_version(hdr) == 4);
@@ -510,7 +510,7 @@ TEST(IPV4_REASSEMBLE, DUP_FIRST_FRAG)
     EXPECT_TRUE(ipv4_hdr_get_opt_data(hdr) == NULL);
 
     // check TCP
-    layer = packet_get_innermost_layer(new_pkt, LAYER_PROTO_TCP);
+    layer = packet_get_innermost_raw_layer(new_pkt, LAYER_PROTO_TCP);
     EXPECT_TRUE(layer);
     struct tcphdr *tcp_hdr = (struct tcphdr *)layer->hdr_ptr;
     EXPECT_TRUE(tcp_hdr_get_src_port(tcp_hdr) == 62629);
@@ -537,7 +537,7 @@ TEST(IPV4_REASSEMBLE, DUP_LAST_FRAG)
 {
     struct packet pkt;
     struct packet *new_pkt;
-    const struct packet_layer *layer;
+    const struct raw_layer *layer;
     struct ip_reassembly *assy;
     struct ip_reassembly_options opts = {
         .enable = true,
@@ -595,7 +595,7 @@ TEST(IPV4_REASSEMBLE, DUP_LAST_FRAG)
     EXPECT_TRUE(memcmp(new_pkt->data_ptr, expect, new_pkt->data_len) == 0);
 
     // check IPv4
-    layer = packet_get_innermost_layer(new_pkt, LAYER_PROTO_IPV4);
+    layer = packet_get_innermost_raw_layer(new_pkt, LAYER_PROTO_IPV4);
     EXPECT_TRUE(layer);
     struct ip *hdr = (struct ip *)layer->hdr_ptr;
     EXPECT_TRUE(ipv4_hdr_get_version(hdr) == 4);
@@ -614,7 +614,7 @@ TEST(IPV4_REASSEMBLE, DUP_LAST_FRAG)
     EXPECT_TRUE(ipv4_hdr_get_opt_data(hdr) == NULL);
 
     // check TCP
-    layer = packet_get_innermost_layer(new_pkt, LAYER_PROTO_TCP);
+    layer = packet_get_innermost_raw_layer(new_pkt, LAYER_PROTO_TCP);
     EXPECT_TRUE(layer);
     struct tcphdr *tcp_hdr = (struct tcphdr *)layer->hdr_ptr;
     EXPECT_TRUE(tcp_hdr_get_src_port(tcp_hdr) == 62629);

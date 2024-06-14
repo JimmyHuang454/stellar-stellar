@@ -89,12 +89,12 @@ static void packet_to_tshark_format(const struct packet *pkt, uint64_t idx)
     char tmp_src_buff[256] = {0};
     char tmp_dst_buff[256] = {0};
 
-    int8_t num = packet_get_layer_count(pkt);
-    for (int8_t i = 0; i < num; i++)
+    int num = packet_get_layer_count(pkt);
+    for (int i = 0; i < num; i++)
     {
         memset(tmp_src_buff, 0, sizeof(tmp_src_buff));
         memset(tmp_dst_buff, 0, sizeof(tmp_dst_buff));
-        const struct packet_layer *layer = packet_get_layer(pkt, i);
+        const struct raw_layer *layer = packet_get_raw_layer(pkt, i);
         switch (layer->type)
         {
         case LAYER_PROTO_ETHER:

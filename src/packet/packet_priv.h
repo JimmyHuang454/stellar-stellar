@@ -38,8 +38,8 @@ enum packet_origin
 
 struct packet
 {
-    struct packet_layer layers[PACKET_MAX_LAYERS];
-    struct packet_layer *frag_layer; // fragment layer
+    struct raw_layer layers[PACKET_MAX_LAYERS];
+    struct raw_layer *frag_layer; // fragment layer
     int8_t layers_used;
     int8_t layers_size;
 
@@ -75,8 +75,8 @@ int packet_get_outermost_tuple4(const struct packet *pkt, struct tuple4 *tuple);
 int packet_get_innermost_tuple6(const struct packet *pkt, struct tuple6 *tuple);
 int packet_get_outermost_tuple6(const struct packet *pkt, struct tuple6 *tuple);
 
-const struct packet_layer *packet_get_innermost_layer(const struct packet *pkt, enum layer_proto type);
-const struct packet_layer *packet_get_outermost_layer(const struct packet *pkt, enum layer_proto type);
+const struct raw_layer *packet_get_innermost_raw_layer(const struct packet *pkt, enum layer_proto type);
+const struct raw_layer *packet_get_outermost_raw_layer(const struct packet *pkt, enum layer_proto type);
 
 /******************************************************************************
  * Utils
