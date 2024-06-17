@@ -50,6 +50,8 @@ struct packet *packet_new(uint16_t pkt_len);
 struct packet *packet_dup(const struct packet *pkt);
 void packet_free(struct packet *pkt);
 
+void layer_convert(const struct raw_layer *in, struct layer *out);
+
 #ifdef __cplusplus
 }
 #endif
