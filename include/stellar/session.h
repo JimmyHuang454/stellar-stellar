@@ -1,5 +1,4 @@
-#ifndef _SESSION_PUB_H
-#define _SESSION_PUB_H
+#pragma once
 
 #ifdef __cplusplus
 extern "C"
@@ -149,6 +148,4 @@ void session_set_discard(struct session *sess);
 
 #ifdef __cplusplus
 }
-#endif
-
 #endif

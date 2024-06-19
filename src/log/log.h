@@ -1,5 +1,4 @@
-#ifndef _LOG_H
-#define _LOG_H
+#pragma once
 
 #ifdef __cplusplus
 extern "C"
@@ -71,6 +70,4 @@ void log_print(enum log_level level, const char *module, const char *fmt, ...);
 
 #ifdef __cplusplus
 }
-#endif
-
 #endif

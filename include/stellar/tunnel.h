@@ -1,5 +1,4 @@
-#ifndef _TUNNEL_H
-#define _TUNNEL_H
+#pragma once
 
 #ifdef __cplusplus
 extern "C"
@@ -58,6 +57,4 @@ int packet_get_tunnel_by_idx(const struct packet *pkt, int idx, struct tunnel *o
 
 #ifdef __cplusplus
 }
-#endif
-
 #endif

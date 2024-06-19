@@ -1,5 +1,4 @@
-#ifndef _TCP_REASSEMBLY_H
-#define _TCP_REASSEMBLY_H
+#pragma once
 
 #ifdef __cplusplus
 extern "C"
@@ -65,6 +64,4 @@ static inline uint32_t uint32_add(uint32_t seq, uint32_t inc)
 
 #ifdef __cplusplus
 }
-#endif
-
 #endif

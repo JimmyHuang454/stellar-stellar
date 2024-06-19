@@ -1,5 +1,4 @@
-#ifndef _ETH_UTILS_H
-#define _ETH_UTILS_H
+#pragma once
 
 #ifdef __cplusplus
 extern "C"
@@ -291,6 +290,4 @@ static inline int eth_hdr_to_str(const struct ethhdr *hdr, char *buf, size_t siz
 
 #ifdef __cplusplus
 }
-#endif
-
 #endif

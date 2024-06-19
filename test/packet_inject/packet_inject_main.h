@@ -1,5 +1,4 @@
-#ifndef _PACKET_INJECT_MAIN_H
-#define _PACKET_INJECT_MAIN_H
+#pragma once
 
 #ifdef __cplusplus
 extern "C"
@@ -42,6 +41,4 @@ int packet_inject_main(int argc, char **argv);
 
 #ifdef __cplusplus
 }
-#endif
-
 #endif

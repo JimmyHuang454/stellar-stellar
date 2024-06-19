@@ -1,5 +1,4 @@
-#ifndef _SESSION_POOL_H
-#define _SESSION_POOL_H
+#pragma once
 
 #ifdef __cplusplus
 extern "C"
@@ -18,6 +17,4 @@ uint64_t session_pool_get_count(struct session_pool *pool);
 
 #ifdef __cplusplus
 }
-#endif
-
 #endif

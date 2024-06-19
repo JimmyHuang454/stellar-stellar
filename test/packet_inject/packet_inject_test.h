@@ -1,5 +1,4 @@
-#ifndef _PACKET_INJECT_TEST_H
-#define _PACKET_INJECT_TEST_H
+#pragma once
 
 #ifdef __cplusplus
 extern "C"
@@ -31,6 +30,4 @@ void packet_inject_test(struct packet_inject_case *test);
 
 #ifdef __cplusplus
 }
-#endif
-
 #endif

@@ -1,5 +1,4 @@
-#ifndef _TIMES_H
-#define _TIMES_H
+#pragma once
 
 #ifdef __cplusplus
 extern "C"
@@ -18,6 +17,4 @@ uint64_t stellar_get_real_time_msec();
 
 #ifdef __cplusplus
 }
-#endif
-
 #endif

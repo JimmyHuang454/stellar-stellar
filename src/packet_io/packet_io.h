@@ -1,5 +1,4 @@
-#ifndef _PACKET_IO_H
-#define _PACKET_IO_H
+#pragma once
 
 #ifdef __cplusplus
 extern "C"
@@ -86,6 +85,4 @@ struct io_stat *packet_io_stat(struct packet_io *packet_io, uint16_t thr_idx);
 
 #ifdef __cplusplus
 }
-#endif
-
 #endif

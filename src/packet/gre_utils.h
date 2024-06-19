@@ -1,5 +1,4 @@
-#ifndef _GRE_UTILS_H
-#define _GRE_UTILS_H
+#pragma once
 
 #ifdef __cplusplus
 extern "C"
@@ -178,6 +177,4 @@ static inline int gre_hdr_to_str(const struct gre_hdr *hdr, char *buf, size_t si
 
 #ifdef __cplusplus
 }
-#endif
-
 #endif

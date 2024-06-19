@@ -1,5 +1,4 @@
-#ifndef _IPV4_UTILS_H
-#define _IPV4_UTILS_H
+#pragma once
 
 #ifdef __cplusplus
 extern "C"
@@ -388,6 +387,4 @@ static inline int ipv4_hdr_to_str(const struct ip *hdr, char *buf, size_t size)
 
 #ifdef __cplusplus
 }
-#endif
-
 #endif

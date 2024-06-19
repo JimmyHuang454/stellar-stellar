@@ -1,5 +1,4 @@
-#ifndef _LOCK_FREE_QUEUE_H
-#define _LOCK_FREE_QUEUE_H
+#pragma once
 
 #ifdef __cplusplus
 extern "C"
@@ -22,6 +21,4 @@ void lock_free_queue_pop(struct lock_free_queue *queue, void **data);
 
 #ifdef __cplusplus
 }
-#endif
-
 #endif

@@ -1,5 +1,4 @@
-#ifndef _DUMPFILE_IO_H
-#define _DUMPFILE_IO_H
+#pragma once
 
 #ifdef __cplusplus
 extern "C"
@@ -23,6 +22,4 @@ struct io_stat *dumpfile_io_stat(struct dumpfile_io *handle, uint16_t thr_idx);
 
 #ifdef __cplusplus
 }
-#endif
-
 #endif

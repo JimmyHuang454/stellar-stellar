@@ -1,5 +1,4 @@
-#ifndef _SESSION_PRIV_H
-#define _SESSION_PRIV_H
+#pragma once
 
 #ifdef __cplusplus
 extern "C"
@@ -160,6 +159,4 @@ int session_to_json(struct session *sess, char *buff, int size);
 
 #ifdef __cplusplus
 }
-#endif
-
 #endif

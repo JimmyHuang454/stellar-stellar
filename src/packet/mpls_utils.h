@@ -1,5 +1,4 @@
-#ifndef _MPLS_UTILS_H
-#define _MPLS_UTILS_H
+#pragma once
 
 #ifdef __cplusplus
 extern "C"
@@ -82,6 +81,4 @@ static inline int mpls_label_to_str(const struct mpls_label *hdr, char *buf, siz
 
 #ifdef __cplusplus
 }
-#endif
-
 #endif

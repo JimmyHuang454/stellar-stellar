@@ -1,5 +1,4 @@
-#ifndef _VXLAN_UTILS_H
-#define _VXLAN_UTILS_H
+#pragma once
 
 #ifdef __cplusplus
 extern "C"
@@ -69,6 +68,4 @@ static inline int vxlan_hdr_to_str(const struct vxlan_hdr *hdr, char *buf, size_
 
 #ifdef __cplusplus
 }
-#endif
-
 #endif

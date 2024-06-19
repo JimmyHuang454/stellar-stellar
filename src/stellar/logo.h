@@ -1,5 +1,4 @@
-#ifndef _LOGO_H
-#define _LOGO_H
+#pragma once
 
 #ifdef __cplusplus
 extern "C"
@@ -22,6 +21,4 @@ static const char logo_str[] =
 
 #ifdef __cplusplus
 }
-#endif
-
 #endif

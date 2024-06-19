@@ -1,5 +1,4 @@
-#ifndef _SESSION_TIMER_H
-#define _SESSION_TIMER_H
+#pragma once
 
 #ifdef __cplusplus
 extern "C"
@@ -25,6 +24,4 @@ uint64_t session_timer_next_expire_interval(struct session_timer *timer);
 
 #ifdef __cplusplus
 }
-#endif
-
 #endif

@@ -1,5 +1,4 @@
-#ifndef _ID_GENERATOR_H
-#define _ID_GENERATOR_H
+#pragma once
 
 #ifdef __cplusplus
 extern "C"
@@ -26,6 +25,4 @@ uint64_t id_generator_alloc();
 
 #ifdef __cplusplus
 }
-#endif
-
 #endif

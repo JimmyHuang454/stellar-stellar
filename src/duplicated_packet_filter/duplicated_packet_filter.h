@@ -1,5 +1,4 @@
-#ifndef _DUPLICATED_PACKET_H_
-#define _DUPLICATED_PACKET_H_
+#pragma once
 
 #ifdef __cplusplus
 extern "C"
@@ -24,6 +23,4 @@ void duplicated_packet_filter_add(struct duplicated_packet_filter *filter, const
 
 #ifdef __cplusplus
 }
-#endif
-
 #endif

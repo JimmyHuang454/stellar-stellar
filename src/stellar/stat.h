@@ -1,5 +1,4 @@
-#ifndef _STAT_H
-#define _STAT_H
+#pragma once
 
 #ifdef __cplusplus
 extern "C"
@@ -27,6 +26,4 @@ void stellar_stat_merge(struct stellar_stat *stat, const struct thread_stat *thr
 
 #ifdef __cplusplus
 }
-#endif
-
 #endif

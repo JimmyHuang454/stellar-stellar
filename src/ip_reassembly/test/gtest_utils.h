@@ -1,5 +1,4 @@
-#ifndef _GTEST_UTILS_H
-#define _GTEST_UTILS_H
+#pragma once
 
 #include <gtest/gtest.h>
 
@@ -81,6 +80,4 @@ static inline void check_stat(struct ip_reassembly_stat *stat,
 
 #ifdef __cplusplus
 }
-#endif
-
 #endif

@@ -1,5 +1,4 @@
-#ifndef _STELLAR_PRIV_H
-#define _STELLAR_PRIV_H
+#pragma once
 
 #ifdef __cplusplus
 extern "C"
@@ -19,6 +18,4 @@ void stellar_set_plugin_manger(struct stellar *st, struct plugin_manager_schema 
 
 #ifdef __cplusplus
 }
-#endif
-
 #endif

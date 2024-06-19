@@ -1,5 +1,4 @@
-#ifndef _SESSION_MANAGER_H
-#define _SESSION_MANAGER_H
+#pragma once
 
 #ifdef __cplusplus
 extern "C"
@@ -119,6 +118,4 @@ struct session_manager_stat *session_manager_stat(struct session_manager *mgr);
 
 #ifdef __cplusplus
 }
-#endif
-
 #endif

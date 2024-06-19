@@ -1,5 +1,4 @@
-#ifndef _PACKET_UTILS_H
-#define _PACKET_UTILS_H
+#pragma once
 
 #ifdef __cplusplus
 extern "C"
@@ -54,6 +53,4 @@ void layer_convert(const struct raw_layer *in, struct layer *out);
 
 #ifdef __cplusplus
 }
-#endif
-
 #endif

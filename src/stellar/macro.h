@@ -1,5 +1,4 @@
-#ifndef _MACRO_H
-#define _MACRO_H
+#pragma once
 
 #ifdef __cplusplus
 extern "C"
@@ -28,6 +27,4 @@ extern "C"
 
 #ifdef __cplusplus
 }
-#endif
-
 #endif

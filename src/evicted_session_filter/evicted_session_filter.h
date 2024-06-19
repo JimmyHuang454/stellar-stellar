@@ -1,5 +1,4 @@
-#ifndef _EVICTED_SESSION_FILTER_H_
-#define _EVICTED_SESSION_FILTER_H_
+#pragma once
 
 #ifdef __cplusplus
 extern "C"
@@ -21,6 +20,4 @@ void evicted_session_filter_add(struct evicted_session_filter *filter, const str
 
 #ifdef __cplusplus
 }
-#endif
-
 #endif

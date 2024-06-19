@@ -1,5 +1,4 @@
-#ifndef _TUPLE_H
-#define _TUPLE_H
+#pragma once
 
 #ifdef __cplusplus
 extern "C"
@@ -84,6 +83,4 @@ void tuple6_to_str(const struct tuple6 *tuple, char *buf, uint32_t size);
 
 #ifdef __cplusplus
 }
-#endif
-
 #endif

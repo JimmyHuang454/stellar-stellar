@@ -1,5 +1,4 @@
-#ifndef _MARSIO_IO_H
-#define _MARSIO_IO_H
+#pragma once
 
 #ifdef __cplusplus
 extern "C"
@@ -22,6 +21,4 @@ struct io_stat *marsio_io_stat(struct marsio_io *handle, uint16_t thr_idx);
 
 #ifdef __cplusplus
 }
-#endif
-
 #endif

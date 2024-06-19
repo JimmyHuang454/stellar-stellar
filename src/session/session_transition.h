@@ -1,5 +1,4 @@
-#ifndef _SESSION_TRANSITION_H
-#define _SESSION_TRANSITION_H
+#pragma once
 
 #ifdef __cplusplus
 extern "C"
@@ -42,6 +41,4 @@ void session_transition_log(struct session *sess, enum session_state curr_state,
 
 #ifdef __cplusplus
 }
-#endif
-
 #endif

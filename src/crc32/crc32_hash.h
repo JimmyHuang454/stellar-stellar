@@ -1,5 +1,4 @@
-#ifndef _CRC32_HASH_H_
-#define _CRC32_HASH_H_
+#pragma once
 
 #ifdef __cplusplus
 extern "C"
@@ -353,6 +352,4 @@ static inline uint32_t crc32_hash(const void *data, uint32_t data_len, uint32_t 
 
 #ifdef __cplusplus
 }
-#endif
-
 #endif

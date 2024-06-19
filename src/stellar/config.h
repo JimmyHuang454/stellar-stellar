@@ -1,5 +1,4 @@
-#ifndef _CONFIG_H
-#define _CONFIG_H
+#pragma once
 
 #ifdef __cplusplus
 extern "C"
@@ -32,6 +31,4 @@ void stellar_print_config(struct stellar_config *config);
 
 #ifdef __cplusplus
 }
-#endif
-
 #endif

@@ -1,5 +1,4 @@
-#ifndef _TEST_PACKETS_H
-#define _TEST_PACKETS_H
+#pragma once
 
 #ifdef __cplusplus
 extern "C"
@@ -2700,6 +2699,4 @@ unsigned char tcp_out_of_order_pkt7[] = {
 
 #ifdef __cplusplus
 }
-#endif
-
 #endif

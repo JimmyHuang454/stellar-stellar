@@ -1,5 +1,4 @@
-#ifndef _PLUGIN_MANAGER_H
-#define _PLUGIN_MANAGER_H
+#pragma once
 
 #ifdef __cplusplus
 extern "C"
@@ -31,6 +30,4 @@ void plugin_manager_session_runtime_free(struct plugin_manager_runtime *plug_mgr
 
 #ifdef __cplusplus
 }
-#endif
-
 #endif

@@ -1,5 +1,4 @@
-#ifndef _PACKET_H
-#define _PACKET_H
+#pragma once
 
 #ifdef __cplusplus
 extern "C"
@@ -42,6 +41,4 @@ uint16_t packet_get_payload_len(const struct packet *pkt);
 
 #ifdef __cplusplus
 }
-#endif
-
 #endif

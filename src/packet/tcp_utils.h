@@ -1,5 +1,4 @@
-#ifndef _TCP_UTILS_H
-#define _TCP_UTILS_H
+#pragma once
 
 #ifdef __cplusplus
 extern "C"
@@ -285,6 +284,4 @@ static inline int tcp_hdr_to_str(const struct tcphdr *hdr, char *buf, size_t siz
 
 #ifdef __cplusplus
 }
-#endif
-
 #endif

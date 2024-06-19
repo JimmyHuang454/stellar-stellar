@@ -1,5 +1,4 @@
-#ifndef _STELLAR_PUB_H
-#define _STELLAR_PUB_H
+#pragma once
 
 #ifdef __cplusplus
 extern "C"
@@ -62,6 +61,4 @@ int stellar_main(int argc, char **argv);
 
 #ifdef __cplusplus
 }
-#endif
-
 #endif

@@ -1,5 +1,4 @@
-#ifndef _IPV6_UTILS_H
-#define _IPV6_UTILS_H
+#pragma once
 
 #ifdef __cplusplus
 extern "C"
@@ -219,6 +218,4 @@ static inline int ipv6_hdr_to_str(const struct ip6_hdr *hdr, char *buf, size_t s
 
 #ifdef __cplusplus
 }
-#endif
-
 #endif

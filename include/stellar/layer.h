@@ -1,5 +1,4 @@
-#ifndef _LAYER_H
-#define _LAYER_H
+#pragma once
 
 #ifdef __cplusplus
 extern "C"
@@ -89,6 +88,4 @@ int packet_get_layer_by_idx(const struct packet *pkt, int idx, struct layer *out
 
 #ifdef __cplusplus
 }
-#endif
-
 #endif

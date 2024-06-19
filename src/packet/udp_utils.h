@@ -1,5 +1,4 @@
-#ifndef _UDP_UTILS_H
-#define _UDP_UTILS_H
+#pragma once
 
 #ifdef __cplusplus
 extern "C"
@@ -88,6 +87,4 @@ static inline int udp_hdr_to_str(const struct udphdr *hdr, char *buf, size_t siz
 
 #ifdef __cplusplus
 }
-#endif
-
 #endif

@@ -1,5 +1,4 @@
-#ifndef _PACKET_PRIV_H
-#define _PACKET_PRIV_H
+#pragma once
 
 #ifdef __cplusplus
 extern "C"
@@ -102,6 +101,4 @@ uint64_t packet_get_hash(const struct packet *pkt, enum ldbc_method method, int 
 
 #ifdef __cplusplus
 }
-#endif
-
 #endif

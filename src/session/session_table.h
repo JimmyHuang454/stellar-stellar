@@ -1,5 +1,4 @@
-#ifndef _SESSION_TABLE_H
-#define _SESSION_TABLE_H
+#pragma once
 
 #ifdef __cplusplus
 extern "C"
@@ -24,6 +23,4 @@ struct session *session_table_find_lru(struct session_table *table);
 
 #ifdef __cplusplus
 }
-#endif
-
 #endif
