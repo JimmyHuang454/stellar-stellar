@@ -19,7 +19,7 @@
 unsigned char ver0_data1[] = {
     0x00, 0x00, 0x08, 0x00};
 
-TEST(GRE_VER0_UTILS, NO_OPTION)
+TEST(GREV0_UTILS, NO_OPTION)
 {
     const struct gre_hdr *hdr = (struct gre_hdr *)ver0_data1;
 
@@ -45,7 +45,7 @@ TEST(GRE_VER0_UTILS, NO_OPTION)
 
 unsigned char ver0_data2[] = {0x20, 0x00, 0x08, 0x00, 0x00, 0x00, 0x03, 0x84};
 
-TEST(GRE_VER0_UTILS, KEY_OPTION)
+TEST(GREV0_UTILS, KEY_OPTION)
 {
     const struct gre_hdr *hdr = (struct gre_hdr *)ver0_data2;
 
@@ -89,7 +89,7 @@ unsigned char ver0_data3[] = {
     0x5f, 0x69, 0x6e, 0x66, 0x6f, 0x20, 0x6c, 0x69, 0x6e, 0x6b, 0x5f, 0x69, 0x6e, 0x66, 0x6f, 0x20, 0x6c, 0x69, 0x6e, 0x6b, 0x5f, 0x69, 0x6e, 0x66, 0x6f, 0x20,
     0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00};
 
-TEST(GRE_VER0_UTILS, CHECKSUM_ROUTING_OPTION)
+TEST(GREV0_UTILS, CHECKSUM_ROUTING_OPTION)
 {
     const struct gre_hdr *hdr = (struct gre_hdr *)ver0_data3;
 
@@ -120,7 +120,7 @@ TEST(GRE_VER0_UTILS, CHECKSUM_ROUTING_OPTION)
 unsigned char ver1_data1[] = {
     0x30, 0x81, 0x88, 0x0b, 0x00, 0x67, 0x17, 0x80, 0x00, 0x06, 0x8f, 0xb1, 0x00, 0x08, 0x3a, 0x76};
 
-TEST(GRE_VER1_UTILS, SEQ_ACK_OPTION)
+TEST(GREV1_UTILS, SEQ_ACK_OPTION)
 {
     const struct gre_hdr *hdr = (struct gre_hdr *)ver1_data1;
 

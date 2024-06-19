@@ -196,8 +196,6 @@ void layer_convert(const struct raw_layer *in, struct layer *out)
     }
 
     out->proto = in->proto;
-    out->header_len = in->hdr_len;
-    out->payload_len = in->pld_len;
-    out->header.raw = in->hdr_ptr;
-    out->payload = in->pld_ptr;
+    out->hdr_len = in->hdr_len;
+    out->hdr.raw = (char *)in->hdr_ptr;
 }

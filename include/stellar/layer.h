@@ -47,14 +47,13 @@ enum layer_proto
 
     // L4 -- tunnel
     LAYER_PROTO_VXLAN = 61,
-    LAYER_PROTO_GTPV1_U = 62,
+    LAYER_PROTO_GTP = 62,
 };
 
 struct layer
 {
     enum layer_proto proto;
-    uint16_t payload_len;
-    uint16_t header_len;
+    uint16_t hdr_len;
     union
     {
         struct ethhdr *eth;
@@ -65,26 +64,25 @@ struct layer
         struct icmphdr *icmp4;
         struct icmp6_hdr *icmp6;
         struct mpls_label *mpls;
-        const char *raw;
-    } header;
-    const char *payload;
+        char *raw;
+    } hdr;
 };
 
 int packet_get_layer_count(const struct packet *pkt);
 // return  0: success 
 // return -1: failed
-int packet_get_layer(const struct packet *pkt, int idx, struct layer *out);
+int packet_get_layer_by_idx(const struct packet *pkt, int idx, struct layer *out);
 
 #define PACKET_FOREACH_LAYER_INORDER(pkt, layer) \
-    for (int i = 0; i < packet_get_layer_count(pkt) && packet_get_layer(pkt, i, &layer) == 0; i++)
+    for (int i = 0; i < packet_get_layer_count(pkt) && packet_get_layer_by_idx(pkt, i, &layer) == 0; i++)
 
 #define PACKET_FOREACH_LAYER_REVERSE(pkt, layer) \
-    for (int i = packet_get_layer_count(pkt) - 1; i >= 0 && packet_get_layer(pkt, i, &layer) == 0; i--)
+    for (int i = packet_get_layer_count(pkt) - 1; i >= 0 && packet_get_layer_by_idx(pkt, i, &layer) == 0; i--)
 
 #define PACKET_GETALL_LAYERS(pkt, layers)                                                 \
     {                                                                                     \
         int num = MIN(packet_get_layer_count(pkt), (sizeof(layers) / sizeof(layers[0]))); \
-        for (int i = 0; i < num && packet_get_layer(pkt, i, &layers[i]) == 0; i++)        \
+        for (int i = 0; i < num && packet_get_layer_by_idx(pkt, i, &layers[i]) == 0; i++) \
             /* void */;                                                                   \
         return num;                                                                       \
     }

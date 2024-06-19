@@ -1,10 +1,10 @@
 LIBSTELLAR_DEVEL {
 global:
 	packet_get_layer_count;
-	packet_get_layer;
+	packet_get_layer_by_idx;
 
 	packet_get_tunnel_count;
-	packet_get_tunnel;
+	packet_get_tunnel_by_idx;
 
 	packet_prepend_sids;
 	packet_get_direction;
