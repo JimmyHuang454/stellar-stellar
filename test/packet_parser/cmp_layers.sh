@@ -63,6 +63,7 @@ function preprocess_tshark_ouput() {
         ":telnet" ""
         ":nbdgm:smb:browser" ""
         ":smb2" ""
+        ":smb" ""
         ":nbss" ""
         ":memcache" ""
         ":rtspi" ""
