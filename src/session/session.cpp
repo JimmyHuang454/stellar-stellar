@@ -1,6 +1,6 @@
 #include <assert.h>
 
-#include "packet_priv.h"
+#include "packet_def.h"
 #include "session_priv.h"
 #include "tcp_utils.h"
 #include "tcp_reassembly.h"

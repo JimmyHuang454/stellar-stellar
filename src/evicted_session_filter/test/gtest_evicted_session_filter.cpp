@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
 
+#include "tuple.h"
 #include "evicted_session_filter.h"
 
 TEST(EVICTED_SESSION_FILTER, TEST)

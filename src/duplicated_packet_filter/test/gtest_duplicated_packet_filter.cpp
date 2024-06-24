@@ -1,7 +1,9 @@
 #include <gtest/gtest.h>
 
+#include "tuple.h"
+#include "packet_def.h"
+#include "packet_parse.h"
 #include "duplicated_packet_filter.h"
-#include "packet_priv.h"
 
 /******************************************************************************
  * [Protocols in frame: eth:ethertype:ip:ipv6:tcp]

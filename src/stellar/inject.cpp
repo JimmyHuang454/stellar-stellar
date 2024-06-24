@@ -2,9 +2,9 @@
 #include <assert.h>
 
 #include "times.h"
-#include "packet_build.h"
 #include "packet_io.h"
-#include "packet_priv.h"
+#include "packet_def.h"
+#include "packet_build.h"
 #include "session_priv.h"
 #include "stellar_priv.h"
 

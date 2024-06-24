@@ -6,6 +6,7 @@
 #include "times.h"
 #include "tcp_utils.h"
 #include "udp_utils.h"
+#include "packet_layer.h"
 #include "id_generator.h"
 #include "session_pool.h"
 #include "session_table.h"

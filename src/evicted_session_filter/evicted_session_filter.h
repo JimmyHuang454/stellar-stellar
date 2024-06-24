@@ -5,11 +5,6 @@ extern "C"
 {
 #endif
 
-#include "log.h"
-#include "tuple.h"
-
-#define EVICTED_SESSION_FILTER_LOG_ERROR(format, ...) LOG_ERROR("evicted session filter", format, ##__VA_ARGS__)
-
 struct evicted_session_filter *evicted_session_filter_new(uint32_t capacity, uint32_t timeout, double error_rate, uint64_t now);
 void evicted_session_filter_free(struct evicted_session_filter *filter);
 

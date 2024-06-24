@@ -5,13 +5,9 @@ extern "C"
 {
 #endif
 
-#include "log.h"
-#include "macro.h"
-#include "packet_priv.h"
+#include <stdint.h>
 
-#define PACKET_IO_LOG_STATE(format, ...) LOG_STATE("packet_io", format, ##__VA_ARGS__)
-#define PACKET_IO_LOG_ERROR(format, ...) LOG_ERROR("packet_io", format, ##__VA_ARGS__)
-#define PACKET_IO_LOG_DEBUG(format, ...) LOG_DEBUG("packet_io", format, ##__VA_ARGS__)
+#include "macro.h"
 
 struct io_stat
 {

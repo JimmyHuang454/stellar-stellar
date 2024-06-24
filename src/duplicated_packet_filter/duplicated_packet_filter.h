@@ -7,11 +7,6 @@ extern "C"
 
 // Duplicated Packet Filter for IPv4 Packet
 
-#include "log.h"
-#include "packet_priv.h"
-
-#define DUPLICATED_PACKET_FILTER_LOG_ERROR(format, ...) LOG_ERROR("duplicated packet filter", format, ##__VA_ARGS__)
-
 struct duplicated_packet_filter;
 struct duplicated_packet_filter *duplicated_packet_filter_new(uint32_t capacity, uint32_t timeout, double error_rate, uint64_t now);
 void duplicated_packet_filter_free(struct duplicated_packet_filter *filter);

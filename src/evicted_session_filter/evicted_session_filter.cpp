@@ -1,5 +1,6 @@
 #include <string.h>
 
+#include "tuple.h"
 #include "dablooms.h"
 #include "udp_utils.h"
 #include "ipv4_utils.h"

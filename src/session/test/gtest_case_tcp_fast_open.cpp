@@ -1,6 +1,7 @@
 #include <gtest/gtest.h>
 
 #include "times.h"
+#include "packet_parse.h"
 #include "session_priv.h"
 #include "session_manager.h"
 

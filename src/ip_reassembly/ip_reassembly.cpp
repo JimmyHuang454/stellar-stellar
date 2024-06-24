@@ -3,13 +3,18 @@
 #include <sys/queue.h>
 #include <assert.h>
 
-#include "packet_priv.h"
+#include "log.h"
+#include "packet_def.h"
 #include "packet_utils.h"
+#include "packet_parse.h"
 #include "crc32_hash.h"
 #include "checksum.h"
 #include "ipv4_utils.h"
 #include "ipv6_utils.h"
 #include "ip_reassembly.h"
+
+#define IP_REASSEMBLE_DEBUG(format, ...) LOG_DEBUG("ip_reassembly", format, ##__VA_ARGS__)
+#define IP_REASSEMBLE_ERROR(format, ...) LOG_ERROR("ip_reassembly", format, ##__VA_ARGS__)
 
 #define IPV4_KEYLEN 1
 #define IPV6_KEYLEN 4

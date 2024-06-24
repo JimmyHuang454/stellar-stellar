@@ -1,8 +1,9 @@
 #include <assert.h>
 
 #include "stellar/tunnel.h"
-#include "packet_priv.h"
+#include "packet_def.h"
 #include "packet_utils.h"
+#include "packet_layer.h"
 
 struct tunnel_detector
 {

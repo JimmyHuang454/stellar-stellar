@@ -5,12 +5,6 @@ extern "C"
 {
 #endif
 
-#include "packet_priv.h"
-#include "log.h"
-
-#define IP_REASSEMBLE_DEBUG(format, ...) LOG_DEBUG("ip_reassembly", format, ##__VA_ARGS__)
-#define IP_REASSEMBLE_ERROR(format, ...) LOG_ERROR("ip_reassembly", format, ##__VA_ARGS__)
-
 struct ip_reassembly_options
 {
     uint8_t enable;

@@ -4,9 +4,7 @@
 #include <netinet/ip_icmp.h>
 #include <linux/ppp_defs.h>
 
-#include "uthash.h"
-#include "packet_priv.h"
-#include "packet_utils.h"
+#include "log.h"
 #include "eth_utils.h"
 #include "gre_utils.h"
 #include "udp_utils.h"
@@ -17,47 +15,46 @@
 #include "l2tp_utils.h"
 #include "vlan_utils.h"
 #include "vxlan_utils.h"
+#include "packet_def.h"
+#include "packet_parse.h"
 
 #define likely(expr) __builtin_expect((expr), 1)
 #define unlikely(expr) __builtin_expect((expr), 0)
 
-#define PACKET_LOG_DATA_INSUFFICIENCY(pkt, layer)                 \
-    {                                                             \
-        PACKET_LOG_WARN("pkt: %p, layer: %s, data insufficiency", \
-                        (pkt), layer_proto_to_str(layer));        \
+#define PACKET_PARSE_LOG_DEBUG(format, ...) void(0) // LOG_DEBUG("packet parse", format, ##__VA_ARGS__)
+#define PACKET_PARSE_LOG_WARN(format, ...) LOG_WARN("packet parse", format, ##__VA_ARGS__)
+#define PACKET_PARSE_LOG_ERROR(format, ...) LOG_ERROR("packet parse", format, ##__VA_ARGS__)
+
+#define PACKET_LOG_DATA_INSUFFICIENCY(pkt, layer)                       \
+    {                                                                   \
+        PACKET_PARSE_LOG_WARN("pkt: %p, layer: %s, data insufficiency", \
+                              (pkt), layer_proto_to_str(layer));        \
     }
 
-#define PACKET_LOG_UNSUPPORT_PROTO(pkt, layer, next_proto)               \
-    {                                                                    \
-        PACKET_LOG_WARN("pkt: %p, layer: %s, unsupport next proto %d",   \
-                        (pkt), layer_proto_to_str(layer), (next_proto)); \
+#define PACKET_LOG_UNSUPPORT_PROTO(pkt, layer, next_proto)                     \
+    {                                                                          \
+        PACKET_PARSE_LOG_WARN("pkt: %p, layer: %s, unsupport next proto %d",   \
+                              (pkt), layer_proto_to_str(layer), (next_proto)); \
     }
 
-#define PACKET_LOG_UNSUPPORT_ETHPROTO(pkt, next_proto)                     \
-    {                                                                      \
-        PACKET_LOG_WARN("pkt: %p, layer: l3, unsupport next eth proto %s", \
-                        (pkt), eth_proto_to_str(next_proto));              \
+#define PACKET_LOG_UNSUPPORT_ETHPROTO(pkt, next_proto)                           \
+    {                                                                            \
+        PACKET_PARSE_LOG_WARN("pkt: %p, layer: l3, unsupport next eth proto %s", \
+                              (pkt), eth_proto_to_str(next_proto));              \
     }
 
-#define PACKET_LOG_UNSUPPORT_IPPROTO(pkt, next_proto)                     \
-    {                                                                     \
-        PACKET_LOG_WARN("pkt: %p, layer: l4, unsupport next ip proto %s", \
-                        (pkt), ip_proto_to_str(next_proto));              \
+#define PACKET_LOG_UNSUPPORT_IPPROTO(pkt, next_proto)                           \
+    {                                                                           \
+        PACKET_PARSE_LOG_WARN("pkt: %p, layer: l4, unsupport next ip proto %s", \
+                              (pkt), ip_proto_to_str(next_proto));              \
     }
 
 /******************************************************************************
  * Static API
  ******************************************************************************/
 
-static inline const char *ldbc_method_to_str(enum ldbc_method method);
 static inline const char *layer_proto_to_str(enum layer_proto proto);
-
-static inline void set_tuple2(const char *data, enum layer_proto proto, struct tuple2 *tuple);
-static inline void set_tuple4(const char *data, enum layer_proto proto, struct tuple4 *tuple);
-static inline void set_tuple6(const char *data, enum layer_proto proto, struct tuple6 *tuple, uint64_t domain);
-
 static inline struct raw_layer *get_free_layer(struct packet *pkt);
-
 static inline uint16_t get_gtp_hdr_len(const char *data, uint16_t len);
 
 // 数据链路层
@@ -93,25 +90,6 @@ static inline const char *parse_l4(struct packet *pkt, uint8_t next_proto, const
 /******************************************************************************
  * Private API -- Utils
  ******************************************************************************/
-
-static inline const char *ldbc_method_to_str(enum ldbc_method method)
-{
-    switch (method)
-    {
-    case LDBC_METHOD_HASH_INT_IP:
-        return "outter_internal_ip";
-    case LDBC_METHOD_HASH_EXT_IP:
-        return "outter_external_ip";
-    case LDBC_METHOD_HASH_INT_IP_AND_EXT_IP:
-        return "outter_internal_ip_and_external_ip";
-    case LDBC_METHOD_HASH_INNERMOST_INT_IP:
-        return "inner_internal_ip";
-    case LDBC_METHOD_HASH_INNERMOST_EXT_IP:
-        return "inner_external_ip";
-    default:
-        return "unknown";
-    }
-}
 
 static inline const char *layer_proto_to_str(enum layer_proto proto)
 {
@@ -156,106 +134,6 @@ static inline const char *layer_proto_to_str(enum layer_proto proto)
     }
 }
 
-static inline void set_tuple2(const char *data, enum layer_proto proto, struct tuple2 *tuple)
-{
-    const struct ip *ipv4 = NULL;
-    const struct ip6_hdr *ipv6 = NULL;
-
-    switch (proto)
-    {
-    case LAYER_PROTO_IPV4:
-        ipv4 = (const struct ip *)data;
-        tuple->ip_type = IP_TYPE_V4;
-        tuple->src_addr.v4.s_addr = ipv4->ip_src.s_addr;
-        tuple->dst_addr.v4.s_addr = ipv4->ip_dst.s_addr;
-        break;
-    case LAYER_PROTO_IPV6:
-        ipv6 = (const struct ip6_hdr *)data;
-        tuple->ip_type = IP_TYPE_V6;
-        tuple->src_addr.v6 = ipv6->ip6_src;
-        tuple->dst_addr.v6 = ipv6->ip6_dst;
-        break;
-    default:
-        break;
-    }
-}
-
-static inline void set_tuple4(const char *data, enum layer_proto proto, struct tuple4 *tuple)
-{
-    const struct ip *ipv4 = NULL;
-    const struct ip6_hdr *ipv6 = NULL;
-    const struct tcphdr *tcp = NULL;
-    const struct udphdr *udp = NULL;
-
-    switch (proto)
-    {
-    case LAYER_PROTO_TCP:
-        tcp = (const struct tcphdr *)data;
-        tuple->src_port = tcp->th_sport;
-        tuple->dst_port = tcp->th_dport;
-        break;
-    case LAYER_PROTO_UDP:
-        udp = (const struct udphdr *)data;
-        tuple->src_port = udp->uh_sport;
-        tuple->dst_port = udp->uh_dport;
-        break;
-    case LAYER_PROTO_IPV4:
-        ipv4 = (const struct ip *)data;
-        tuple->ip_type = IP_TYPE_V4;
-        tuple->src_addr.v4.s_addr = ipv4->ip_src.s_addr;
-        tuple->dst_addr.v4.s_addr = ipv4->ip_dst.s_addr;
-        break;
-    case LAYER_PROTO_IPV6:
-        ipv6 = (const struct ip6_hdr *)data;
-        tuple->ip_type = IP_TYPE_V6;
-        tuple->src_addr.v6 = ipv6->ip6_src;
-        tuple->dst_addr.v6 = ipv6->ip6_dst;
-        break;
-    default:
-        break;
-    }
-}
-
-static inline void set_tuple6(const char *data, enum layer_proto proto, struct tuple6 *tuple, uint64_t domain)
-{
-    const struct ip *ipv4 = NULL;
-    const struct ip6_hdr *ipv6 = NULL;
-    const struct tcphdr *tcp = NULL;
-    const struct udphdr *udp = NULL;
-
-    tuple->domain = domain;
-
-    switch (proto)
-    {
-    case LAYER_PROTO_TCP:
-        tcp = (const struct tcphdr *)data;
-        tuple->ip_proto = IPPROTO_TCP;
-        tuple->src_port = tcp->th_sport;
-        tuple->dst_port = tcp->th_dport;
-        break;
-    case LAYER_PROTO_UDP:
-        udp = (const struct udphdr *)data;
-        tuple->ip_proto = IPPROTO_UDP;
-        tuple->src_port = udp->uh_sport;
-        tuple->dst_port = udp->uh_dport;
-        break;
-    case LAYER_PROTO_IPV4:
-        ipv4 = (const struct ip *)data;
-        tuple->ip_type = IP_TYPE_V4;
-        tuple->src_addr.v4.s_addr = ipv4->ip_src.s_addr;
-        tuple->dst_addr.v4.s_addr = ipv4->ip_dst.s_addr;
-        break;
-    case LAYER_PROTO_IPV6:
-        ipv6 = (const struct ip6_hdr *)data;
-        tuple->ip_type = IP_TYPE_V6;
-        tuple->src_addr.v6 = ipv6->ip6_src;
-        tuple->dst_addr.v6 = ipv6->ip6_dst;
-        break;
-    default:
-        break;
-    }
-}
-
 static inline struct raw_layer *get_free_layer(struct packet *pkt)
 {
     if (pkt->layers_used >= pkt->layers_size)
@@ -266,19 +144,19 @@ static inline struct raw_layer *get_free_layer(struct packet *pkt)
     return &pkt->layers[pkt->layers_used];
 }
 
-#define SET_LAYER(_pkt, _layer, _proto, _hdr_len, _data, _len, _trim)                                                       \
-    {                                                                                                                       \
-        (_layer)->proto = (_proto);                                                                                         \
-        (_layer)->hdr_offset = (_pkt)->data_len - (_pkt)->trim_len - (_len);                                                \
-        (_layer)->hdr_ptr = (_data);                                                                                        \
-        (_layer)->hdr_len = (_hdr_len);                                                                                     \
-        (_layer)->pld_ptr = (_data) + (_hdr_len);                                                                           \
-        (_layer)->pld_len = (_len) - (_hdr_len) - (_trim);                                                                  \
-        (_pkt)->trim_len += (_trim);                                                                                        \
-        (_pkt)->layers_used++;                                                                                              \
-        PACKET_LOG_DEBUG("layer[%d/%d]: %s, hdr_offset: %d, hdr_ptr: %p, hdr_len: %d, pld_ptr: %p, pld_len: %d",            \
-                         (_pkt)->layers_used - 1, (_pkt)->layers_size, layer_proto_to_str((_proto)),                        \
-                         (_layer)->hdr_offset, (_layer)->hdr_ptr, (_layer)->hdr_len, (_layer)->pld_ptr, (_layer)->pld_len); \
+#define SET_LAYER(_pkt, _layer, _proto, _hdr_len, _data, _len, _trim)                                                             \
+    {                                                                                                                             \
+        (_layer)->proto = (_proto);                                                                                               \
+        (_layer)->hdr_offset = (_pkt)->data_len - (_pkt)->trim_len - (_len);                                                      \
+        (_layer)->hdr_ptr = (_data);                                                                                              \
+        (_layer)->hdr_len = (_hdr_len);                                                                                           \
+        (_layer)->pld_ptr = (_data) + (_hdr_len);                                                                                 \
+        (_layer)->pld_len = (_len) - (_hdr_len) - (_trim);                                                                        \
+        (_pkt)->trim_len += (_trim);                                                                                              \
+        (_pkt)->layers_used++;                                                                                                    \
+        PACKET_PARSE_LOG_DEBUG("layer[%d/%d]: %s, hdr_offset: %d, hdr_ptr: %p, hdr_len: %d, pld_ptr: %p, pld_len: %d",            \
+                               (_pkt)->layers_used - 1, (_pkt)->layers_size, layer_proto_to_str((_proto)),                        \
+                               (_layer)->hdr_offset, (_layer)->hdr_ptr, (_layer)->hdr_len, (_layer)->pld_ptr, (_layer)->pld_len); \
     }
 
 /******************************************************************************
@@ -701,7 +579,7 @@ static inline const char *parse_ipv4(struct packet *pkt, const char *data, uint1
     }
     if (unlikely(total_len < hdr_len))
     {
-        PACKET_LOG_ERROR("packet %p ip total_len %d < hdr_len %d", pkt, total_len, hdr_len);
+        PACKET_PARSE_LOG_ERROR("packet %p ip total_len %d < hdr_len %d", pkt, total_len, hdr_len);
         return data;
     }
     uint16_t trim_len = len - total_len;
@@ -710,7 +588,7 @@ static inline const char *parse_ipv4(struct packet *pkt, const char *data, uint1
     // ip fragmented
     if (ipv4_hdr_get_mf_flag(hdr) || ipv4_hdr_get_frag_offset(hdr))
     {
-        PACKET_LOG_WARN("packet %p ip layer %p is fragmented", pkt, layer);
+        PACKET_PARSE_LOG_WARN("packet %p ip layer %p is fragmented", pkt, layer);
         pkt->frag_layer = layer;
         return layer->pld_ptr;
     }
@@ -800,7 +678,7 @@ static inline const char *parse_ipv6(struct packet *pkt, const char *data, uint1
     // ipv6 fragment
     if (next_proto == IPPROTO_FRAGMENT)
     {
-        PACKET_LOG_WARN("packet %p ipv6 layer %p is fragmented", pkt, layer);
+        PACKET_PARSE_LOG_WARN("packet %p ipv6 layer %p is fragmented", pkt, layer);
         pkt->frag_layer = layer;
         return layer->pld_ptr;
     }
@@ -1207,400 +1085,4 @@ void packet_print(const struct packet *pkt)
             printf("    %s\n", buffer);
         }
     }
-}
-
-// return  0 : found
-// return -1 : not found
-int packet_get_innermost_tuple2(const struct packet *pkt, struct tuple2 *tuple)
-{
-    memset(tuple, 0, sizeof(struct tuple2));
-    const struct raw_layer *layer = NULL;
-
-    for (int8_t i = pkt->layers_used - 1; i >= 0; i--)
-    {
-        layer = &pkt->layers[i];
-
-        if (layer->proto == LAYER_PROTO_IPV4 || layer->proto == LAYER_PROTO_IPV6)
-        {
-            set_tuple2((const char *)pkt->data_ptr + layer->hdr_offset, layer->proto, tuple);
-            return 0;
-        }
-    }
-
-    return -1;
-}
-
-// return  0 : found
-// return -1 : not found
-int packet_get_outermost_tuple2(const struct packet *pkt, struct tuple2 *tuple)
-{
-    memset(tuple, 0, sizeof(struct tuple2));
-    const struct raw_layer *layer = NULL;
-
-    for (int8_t i = 0; i < pkt->layers_used; i++)
-    {
-        layer = &pkt->layers[i];
-
-        if (layer->proto == LAYER_PROTO_IPV4 || layer->proto == LAYER_PROTO_IPV6)
-        {
-            set_tuple2((const char *)pkt->data_ptr + layer->hdr_offset, layer->proto, tuple);
-            return 0;
-        }
-    }
-
-    return -1;
-}
-
-// return  0 : found
-// return -1 : not found
-int packet_get_innermost_tuple4(const struct packet *pkt, struct tuple4 *tuple)
-{
-    memset(tuple, 0, sizeof(struct tuple4));
-    const struct raw_layer *layer_l3 = NULL;
-    const struct raw_layer *layer_l4 = NULL;
-    const struct raw_layer *layer = NULL;
-
-    for (int8_t i = pkt->layers_used - 1; i >= 0; i--)
-    {
-        layer = &pkt->layers[i];
-
-        // first get L4 layer
-        if (layer->proto == LAYER_PROTO_UDP || layer->proto == LAYER_PROTO_TCP)
-        {
-            layer_l4 = layer;
-            continue;
-        }
-
-        // second get L3 layer
-        if (layer->proto == LAYER_PROTO_IPV4 || layer->proto == LAYER_PROTO_IPV6)
-        {
-            layer_l3 = layer;
-            break;
-        }
-    }
-
-    if (layer_l3 && layer_l4)
-    {
-        set_tuple4((const char *)pkt->data_ptr + layer_l3->hdr_offset, layer_l3->proto, tuple);
-        set_tuple4((const char *)pkt->data_ptr + layer_l4->hdr_offset, layer_l4->proto, tuple);
-        return 0;
-    }
-    else
-    {
-        return -1;
-    }
-}
-
-// return  0 : found
-// return -1 : not found
-int packet_get_outermost_tuple4(const struct packet *pkt, struct tuple4 *tuple)
-{
-    memset(tuple, 0, sizeof(struct tuple4));
-    const struct raw_layer *layer_l3 = NULL;
-    const struct raw_layer *layer_l4 = NULL;
-    const struct raw_layer *layer = NULL;
-
-    for (int8_t i = 0; i < pkt->layers_used; i++)
-    {
-        layer = &pkt->layers[i];
-
-        // first get L3 layer
-        if (layer->proto == LAYER_PROTO_IPV4 || layer->proto == LAYER_PROTO_IPV6)
-        {
-            layer_l3 = layer;
-            continue;
-        }
-
-        // second get L4 layer
-        if (layer->proto == LAYER_PROTO_UDP || layer->proto == LAYER_PROTO_TCP)
-        {
-            layer_l4 = layer;
-            break;
-        }
-    }
-
-    if (layer_l3 && layer_l4)
-    {
-        set_tuple4((const char *)pkt->data_ptr + layer_l3->hdr_offset, layer_l3->proto, tuple);
-        set_tuple4((const char *)pkt->data_ptr + layer_l4->hdr_offset, layer_l4->proto, tuple);
-        return 0;
-    }
-    else
-    {
-        return -1;
-    }
-}
-
-// return  0 : found
-// return -1 : not found
-int packet_get_innermost_tuple6(const struct packet *pkt, struct tuple6 *tuple)
-{
-    memset(tuple, 0, sizeof(struct tuple6));
-    const struct raw_layer *layer_l3 = NULL;
-    const struct raw_layer *layer_l4 = NULL;
-    const struct raw_layer *layer = NULL;
-    uint64_t domain = packet_get_domain_id(pkt);
-
-    for (int8_t i = pkt->layers_used - 1; i >= 0; i--)
-    {
-        layer = &pkt->layers[i];
-
-        // first get L4 layer
-        if (layer->proto == LAYER_PROTO_UDP || layer->proto == LAYER_PROTO_TCP)
-        {
-            layer_l4 = layer;
-            continue;
-        }
-
-        // second get L3 layer
-        if (layer->proto == LAYER_PROTO_IPV4 || layer->proto == LAYER_PROTO_IPV6)
-        {
-            layer_l3 = layer;
-            break;
-        }
-    }
-
-    if (layer_l3 && layer_l4 && layer_l4 - layer_l3 == 1)
-    {
-        set_tuple6((const char *)pkt->data_ptr + layer_l3->hdr_offset, layer_l3->proto, tuple, domain);
-        set_tuple6((const char *)pkt->data_ptr + layer_l4->hdr_offset, layer_l4->proto, tuple, domain);
-        return 0;
-    }
-    else
-    {
-        return -1;
-    }
-}
-
-// return  0 : found
-// return -1 : not found
-int packet_get_outermost_tuple6(const struct packet *pkt, struct tuple6 *tuple)
-{
-    memset(tuple, 0, sizeof(struct tuple6));
-    const struct raw_layer *layer_l3 = NULL;
-    const struct raw_layer *layer_l4 = NULL;
-    const struct raw_layer *layer = NULL;
-    uint64_t domain = packet_get_domain_id(pkt);
-
-    for (int8_t i = 0; i < pkt->layers_used; i++)
-    {
-        layer = &pkt->layers[i];
-
-        // first get L3 layer
-        if (layer->proto == LAYER_PROTO_IPV4 || layer->proto == LAYER_PROTO_IPV6)
-        {
-            layer_l3 = layer;
-            continue;
-        }
-
-        // second get L4 layer
-        if (layer->proto == LAYER_PROTO_UDP || layer->proto == LAYER_PROTO_TCP)
-        {
-            layer_l4 = layer;
-            break;
-        }
-    }
-
-    if (layer_l3 && layer_l4 && layer_l4 - layer_l3 == 1)
-    {
-        set_tuple6((const char *)pkt->data_ptr + layer_l3->hdr_offset, layer_l3->proto, tuple, domain);
-        set_tuple6((const char *)pkt->data_ptr + layer_l4->hdr_offset, layer_l4->proto, tuple, domain);
-        return 0;
-    }
-    else
-    {
-        return -1;
-    }
-}
-
-const char *packet_get_raw_data(const struct packet *pkt)
-{
-    return pkt->data_ptr;
-}
-
-uint16_t packet_get_raw_len(const struct packet *pkt)
-{
-    return pkt->data_len;
-}
-
-const char *packet_get_payload(const struct packet *pkt)
-{
-    if (pkt->layers_used == 0)
-    {
-        return NULL;
-    }
-    return pkt->layers[pkt->layers_used - 1].pld_ptr;
-}
-
-uint16_t packet_get_payload_len(const struct packet *pkt)
-{
-    if (pkt->layers_used == 0)
-    {
-        return 0;
-    }
-    return pkt->layers[pkt->layers_used - 1].pld_len;
-}
-
-int packet_get_layer_count(const struct packet *pkt)
-{
-    return pkt->layers_used;
-}
-
-const struct raw_layer *packet_get_raw_layer(const struct packet *pkt, int idx)
-{
-    if (idx < 0 || idx >= pkt->layers_used)
-    {
-        return NULL;
-    }
-    return &pkt->layers[idx];
-}
-
-const struct raw_layer *packet_get_innermost_raw_layer(const struct packet *pkt, enum layer_proto proto)
-{
-    const struct raw_layer *layer = NULL;
-
-    for (int8_t i = pkt->layers_used - 1; i >= 0; i--)
-    {
-        layer = &pkt->layers[i];
-        if (layer->proto == proto)
-        {
-            return layer;
-        }
-    }
-
-    return NULL;
-}
-
-const struct raw_layer *packet_get_outermost_raw_layer(const struct packet *pkt, enum layer_proto proto)
-{
-    const struct raw_layer *layer = NULL;
-
-    for (int8_t i = 0; i < pkt->layers_used; i++)
-    {
-        layer = &pkt->layers[i];
-        if (layer->proto == proto)
-        {
-            return layer;
-        }
-    }
-
-    return NULL;
-}
-
-uint64_t packet_get_hash(const struct packet *pkt, enum ldbc_method method, enum packet_direction direction)
-{
-    uint64_t temp = 0;
-    uint64_t hash_value = 1;
-
-    int inner_addr_len = 0;
-    int outer_addr_len = 0;
-    const char *inner_src_addr = NULL;
-    const char *inner_dst_addr = NULL;
-    const char *outer_src_addr = NULL;
-    const char *outer_dst_addr = NULL;
-
-    struct tuple2 inner_addr;
-    struct tuple2 outer_addr;
-
-    if (pkt == NULL)
-    {
-        return hash_value;
-    }
-
-    if (packet_get_innermost_tuple2(pkt, &inner_addr) == -1)
-    {
-        return hash_value;
-    }
-
-    if (packet_get_outermost_tuple2(pkt, &outer_addr) == -1)
-    {
-        return hash_value;
-    }
-
-    if (inner_addr.ip_type == IP_TYPE_V4)
-    {
-        inner_src_addr = (const char *)&inner_addr.src_addr.v4;
-        inner_dst_addr = (const char *)&inner_addr.dst_addr.v4;
-        inner_addr_len = sizeof(struct in_addr);
-    }
-    else
-    {
-        inner_src_addr = (const char *)&inner_addr.src_addr.v6;
-        inner_dst_addr = (const char *)&inner_addr.dst_addr.v6;
-        inner_addr_len = sizeof(struct in6_addr);
-    }
-
-    if (outer_addr.ip_type == IP_TYPE_V4)
-    {
-        outer_src_addr = (const char *)&outer_addr.src_addr.v4;
-        outer_dst_addr = (const char *)&outer_addr.dst_addr.v4;
-        outer_addr_len = sizeof(struct in_addr);
-    }
-    else
-    {
-        outer_src_addr = (const char *)&outer_addr.src_addr.v6;
-        outer_dst_addr = (const char *)&outer_addr.dst_addr.v6;
-        outer_addr_len = sizeof(struct in6_addr);
-    }
-
-    switch (method)
-    {
-    case LDBC_METHOD_HASH_INT_IP:
-        if (direction == PACKET_DIRECTION_INCOMING)
-        {
-            // direction 1: E2I
-            HASH_VALUE(outer_dst_addr, outer_addr_len, hash_value);
-        }
-        else
-        {
-            // direction 0: I2E
-            HASH_VALUE(outer_src_addr, outer_addr_len, hash_value);
-        }
-        break;
-    case LDBC_METHOD_HASH_EXT_IP:
-        if (direction == PACKET_DIRECTION_INCOMING)
-        {
-            // direction 1: E2I
-            HASH_VALUE(outer_src_addr, outer_addr_len, hash_value);
-        }
-        else
-        {
-            // direction 0: I2E
-            HASH_VALUE(outer_dst_addr, outer_addr_len, hash_value);
-        }
-        break;
-    case LDBC_METHOD_HASH_INT_IP_AND_EXT_IP:
-        HASH_VALUE(outer_src_addr, outer_addr_len, hash_value);
-        HASH_VALUE(outer_dst_addr, outer_addr_len, temp);
-        hash_value = hash_value ^ temp;
-        break;
-    case LDBC_METHOD_HASH_INNERMOST_INT_IP:
-        if (direction == PACKET_DIRECTION_INCOMING)
-        {
-            // direction 1: E2I
-            HASH_VALUE(inner_dst_addr, inner_addr_len, hash_value);
-        }
-        else
-        {
-            // direction 0: I2E
-            HASH_VALUE(inner_src_addr, inner_addr_len, hash_value);
-        }
-        break;
-    case LDBC_METHOD_HASH_INNERMOST_EXT_IP:
-        if (direction == PACKET_DIRECTION_INCOMING)
-        {
-            // direction 1: E2I
-            HASH_VALUE(inner_src_addr, inner_addr_len, hash_value);
-        }
-        else
-        {
-            // direction 0: I2E
-            HASH_VALUE(inner_dst_addr, inner_addr_len, hash_value);
-        }
-        break;
-    default:
-        return hash_value;
-    }
-
-    return hash_value;
 }

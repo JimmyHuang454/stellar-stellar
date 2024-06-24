@@ -1,7 +1,8 @@
 #include <unistd.h>
 #include <pcap/pcap.h>
-#include "ipv6_utils.h"
-#include "packet_priv.h"
+#include "packet_def.h"
+#include "packet_layer.h"
+#include "packet_parse.h"
 #include "eth_utils.h"
 #include "vlan_utils.h"
 #include "ipv4_utils.h"

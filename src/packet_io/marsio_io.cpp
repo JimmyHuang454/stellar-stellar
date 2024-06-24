@@ -4,11 +4,14 @@
 #include <string.h>
 #include <netinet/ether.h>
 
-#include "macro.h"
+#include "log.h"
 #include "marsio.h"
-#include "packet_priv.h"
-#include "packet_utils.h"
 #include "marsio_io.h"
+#include "packet_def.h"
+#include "packet_utils.h"
+#include "packet_parse.h"
+
+#define PACKET_IO_LOG_ERROR(format, ...) LOG_ERROR("marsio io", format, ##__VA_ARGS__)
 
 struct marsio_io
 {

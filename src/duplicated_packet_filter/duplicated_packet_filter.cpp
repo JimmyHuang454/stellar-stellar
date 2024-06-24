@@ -4,6 +4,8 @@
 #include "tcp_utils.h"
 #include "udp_utils.h"
 #include "ipv4_utils.h"
+#include "packet_def.h"
+#include "packet_layer.h"
 #include "duplicated_packet_filter.h"
 
 struct duplicated_packet_key

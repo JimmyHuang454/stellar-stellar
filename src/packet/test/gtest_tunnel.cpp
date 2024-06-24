@@ -1,13 +1,14 @@
 #include <gtest/gtest.h>
 
-#include "stellar/layer.h"
-#include "stellar/tunnel.h"
-#include "packet_priv.h"
-#include "ipv4_utils.h"
-#include "ipv6_utils.h"
 #include "udp_utils.h"
 #include "gre_utils.h"
+#include "ipv4_utils.h"
+#include "ipv6_utils.h"
 #include "vxlan_utils.h"
+#include "packet_def.h"
+#include "packet_parse.h"
+#include "stellar/layer.h"
+#include "stellar/tunnel.h"
 
 /******************************************************************************
  * [Protocols in frame: eth:ethertype:vlan:ethertype:vlan:ethertype:ip:ip:udp:data]
