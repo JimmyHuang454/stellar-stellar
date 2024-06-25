@@ -1,10 +1,14 @@
 #include <time.h>
 #include <string.h>
 
+#include "log.h"
 #include "macro.h"
 #include "times.h"
-#include "stellar_priv.h"
+#include "stellar_utils.h"
 #include "id_generator.h"
+
+#define ID_GENERATOR_LOG_ERROR(format, ...) LOG_ERROR("id generator", format, ##__VA_ARGS__)
+#define ID_GENERATOR_LOG_DEBUG(format, ...) LOG_DEBUG("id generator", format, ##__VA_ARGS__)
 
 struct id_generator
 {

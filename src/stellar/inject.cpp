@@ -1,12 +1,17 @@
 #include <errno.h>
 #include <assert.h>
 
+#include "log.h"
 #include "times.h"
 #include "packet_io.h"
 #include "packet_def.h"
 #include "packet_build.h"
-#include "session_priv.h"
-#include "stellar_priv.h"
+#include "packet_utils.h"
+#include "session_def.h"
+#include "session_utils.h"
+#include "stellar_utils.h"
+#include "tcp_reassembly.h"
+#include "session_manager.h"
 
 #define INJECT_PACKET_LOG_ERROR(format, ...) LOG_ERROR("inject packet", format, ##__VA_ARGS__)
 #define INJECT_PACKE_LOG_DEBUG(format, ...) LOG_DEBUG("inject packet", format, ##__VA_ARGS__)

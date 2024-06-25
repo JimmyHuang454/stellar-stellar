@@ -5,8 +5,6 @@ extern "C"
 {
 #endif
 
-#include "session_priv.h"
-
 struct session_table;
 struct session_table *session_table_new();
 void session_table_free(struct session_table *table);

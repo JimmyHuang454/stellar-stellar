@@ -1,6 +1,7 @@
 #include <gtest/gtest.h>
 
-#include "session_priv.h"
+#include "session_def.h"
+#include "session_utils.h"
 
 #define SESSION_KEY_IPV4_TCP(name)                        \
     struct tuple6 name;                                   \
@@ -57,7 +58,7 @@ TEST(SESSION, EX_NEW_INDEX)
 TEST(SESSION, EX_SET_GET)
 {
     struct session sess;
-    memset(&sess, 0, sizeof(sess));
+    session_init(&sess);
     uint8_t idx = session_get_ex_new_index("ex_set_get", NULL, NULL);
     session_set_ex_data(&sess, idx, (void *)0x1234);
     EXPECT_TRUE(session_get0_ex_data(&sess, idx) == (void *)0x1234);
@@ -66,7 +67,7 @@ TEST(SESSION, EX_SET_GET)
 TEST(SESSION, EX_FREE_BY_RESET)
 {
     struct session sess;
-    memset(&sess, 0, sizeof(sess));
+    session_init(&sess);
     uint8_t idx = session_get_ex_new_index("ex_free_by_reset", free_ex_data, NULL);
     char *ptr = strdup("hello");
     session_set_ex_data(&sess, idx, ptr);
@@ -76,7 +77,7 @@ TEST(SESSION, EX_FREE_BY_RESET)
 TEST(SESSION, EX_FREE_BY_CB)
 {
     struct session sess;
-    memset(&sess, 0, sizeof(sess));
+    session_init(&sess);
     uint8_t idx = session_get_ex_new_index("ex_free_by_cb", free_ex_data, NULL);
     char *ptr = strdup("hello");
     session_set_ex_data(&sess, idx, ptr);

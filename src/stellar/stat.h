@@ -9,8 +9,6 @@ extern "C"
 #include "ip_reassembly.h"
 #include "session_manager.h"
 
-#define STAT_LOG_ERROR(format, ...) LOG_ERROR("stat", format, ##__VA_ARGS__)
-
 struct thread_stat
 {
     struct io_stat *io;

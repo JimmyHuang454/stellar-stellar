@@ -1,10 +1,15 @@
 #include <errno.h>
-#include <unistd.h>
 #include <fcntl.h>
+#include <unistd.h>
+#include <stdlib.h>
+#include <string.h>
 
+#include "log.h"
 #include "stat.h"
 #include "fieldstat/fieldstat_easy.h"
 #include "fieldstat/fieldstat_exporter.h"
+
+#define STAT_LOG_ERROR(format, ...) LOG_ERROR("stat", format, ##__VA_ARGS__)
 
 #define IS_FREE 0
 #define IS_BUSY 0xf

@@ -3,7 +3,7 @@
 #include <string.h>
 #include <unistd.h>
 
-#include "stellar_priv.h"
+#include "stellar_utils.h"
 #include "packet_inject_main.h"
 
 struct packet_inject_rule rule = {0};

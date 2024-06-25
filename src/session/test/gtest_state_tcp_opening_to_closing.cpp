@@ -1,11 +1,14 @@
 // TCP state machine test: opening -> closing
 #include <gtest/gtest.h>
 
+#include "tuple.h"
 #include "times.h"
-#include "session_priv.h"
-#include "session_manager.h"
-
 #include "tcp_utils.h"
+#include "packet_def.h"
+#include "packet_parse.h"
+#include "packet_layer.h"
+#include "session_utils.h"
+#include "session_manager.h"
 #include "test_packets.h"
 
 struct session_manager_options opts = {

@@ -1,5 +1,7 @@
 #include <gtest/gtest.h>
 
+#include "session_def.h"
+#include "session_utils.h"
 #include "session_timer.h"
 
 TEST(SESSION_TIMER, EXPIRE)

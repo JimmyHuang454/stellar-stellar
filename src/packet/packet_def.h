@@ -23,7 +23,7 @@ struct metadata
     struct sids sids;
 
     uint64_t session_id;
-    uint64_t domain_id;
+    uint64_t domain;
     uint16_t link_id;
     int is_ctrl;
 

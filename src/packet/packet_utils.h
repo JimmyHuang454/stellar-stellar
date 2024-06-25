@@ -22,8 +22,8 @@ void packet_prepend_sids(struct packet *pkt, const struct sids *sids);
 void packet_set_session_id(struct packet *pkt, uint64_t id);
 uint64_t packet_get_session_id(const struct packet *pkt);
 
-void packet_set_domain_id(struct packet *pkt, uint64_t id);
-uint64_t packet_get_domain_id(const struct packet *pkt);
+void packet_set_domain(struct packet *pkt, uint64_t domain);
+uint64_t packet_get_domain(const struct packet *pkt);
 
 void packet_set_link_id(struct packet *pkt, uint16_t id);
 uint16_t packet_get_link_id(const struct packet *pkt);

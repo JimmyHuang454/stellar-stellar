@@ -7,11 +7,6 @@ extern "C"
 
 #include <stdint.h>
 
-#include "log.h"
-
-#define TCP_REASSEMBLY_LOG_DEBUG(format, ...) LOG_DEBUG("tcp_reassembly", format, ##__VA_ARGS__)
-#define TCP_REASSEMBLY_LOG_ERROR(format, ...) LOG_ERROR("tcp_reassembly", format, ##__VA_ARGS__)
-
 struct tcp_segment
 {
      uint32_t len;

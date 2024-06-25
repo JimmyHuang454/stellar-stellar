@@ -7,11 +7,6 @@ extern "C"
 
 #include <stdint.h>
 
-#include "log.h"
-
-#define ID_GENERATOR_LOG_ERROR(format, ...) LOG_ERROR("id generator", format, ##__VA_ARGS__)
-#define ID_GENERATOR_LOG_DEBUG(format, ...) LOG_DEBUG("id generator", format, ##__VA_ARGS__)
-
 /*
  * device_base   (5bit)  : [0, 31]
  * device_offset (7bit)  : [0, 127]

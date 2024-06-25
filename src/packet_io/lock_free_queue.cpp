@@ -3,8 +3,12 @@
 #include <unistd.h>
 #include <stdint.h>
 
+#include "log.h"
 #include "macro.h"
 #include "lock_free_queue.h"
+
+#define LOCK_FREE_QUEUE_LOG_ERROR(format, ...) LOG_ERROR("lock free queue", format, ##__VA_ARGS__)
+#define LOCK_FREE_QUEUE_LOG_DEBUG(format, ...) LOG_DEBUG("lock free queue", format, ##__VA_ARGS__)
 
 struct lock_free_queue
 {

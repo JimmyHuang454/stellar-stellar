@@ -2,8 +2,12 @@
 #include <stdlib.h>
 #include <string.h>
 
-#include "config.h"
+#include "log.h"
 #include "toml.h"
+#include "config.h"
+
+#define CONFIG_LOG_ERROR(format, ...) LOG_ERROR("config", format, ##__VA_ARGS__)
+#define CONFIG_LOG_DEBUG(format, ...) LOG_DEBUG("config", format, ##__VA_ARGS__)
 
 // return  0: success
 // retuun -1: failed

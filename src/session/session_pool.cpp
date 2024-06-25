@@ -1,3 +1,6 @@
+#include <stdlib.h>
+
+#include "session_def.h"
 #include "session_pool.h"
 
 struct session_pool

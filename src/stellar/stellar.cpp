@@ -1,17 +1,27 @@
 #include <errno.h>
+#include <stdio.h>
 #include <assert.h>
 #include <unistd.h>
-#include <pthread.h>
+#include <string.h>
 #include <signal.h>
+#include <pthread.h>
 #include <sys/prctl.h>
 
+#include "log.h"
 #include "stat.h"
 #include "logo.h"
 #include "times.h"
 #include "config.h"
+#include "packet_def.h"
+#include "packet_utils.h"
+#include "session_utils.h"
 #include "id_generator.h"
-#include "stellar_priv.h"
+#include "stellar_utils.h"
 #include "plugin_manager.h"
+
+#define STELLAR_LOG_STATE(format, ...) LOG_STATE("stellar", format, ##__VA_ARGS__)
+#define STELLAR_LOG_ERROR(format, ...) LOG_ERROR("stellar", format, ##__VA_ARGS__)
+#define STELLAR_LOG_DEBUG(format, ...) LOG_DEBUG("stellar", format, ##__VA_ARGS__)
 
 struct stellar_thread
 {
@@ -426,7 +436,6 @@ int stellar_main(int argc, char **argv)
         goto error_out;
     }
     stellar_print_config(config);
-    STELLAR_LOG_DEBUG("sizeof(struct session) = %lu bytes", sizeof(struct session));
 
     if (id_generator_init(config->dev_opts.base, config->dev_opts.offset) != 0)
     {

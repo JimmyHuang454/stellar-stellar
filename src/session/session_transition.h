@@ -5,10 +5,7 @@ extern "C"
 {
 #endif
 
-#include "log.h"
-#include "session_priv.h"
-
-#define SESSION_TRANSITION_LOG_INFO(format, ...) LOG_INFO("session transition", format, ##__VA_ARGS__)
+#include "stellar/session.h"
 
 enum session_inputs
 {

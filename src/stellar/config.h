@@ -9,9 +9,6 @@ extern "C"
 #include "ip_reassembly.h"
 #include "session_manager.h"
 
-#define CONFIG_LOG_ERROR(format, ...) LOG_ERROR("config", format, ##__VA_ARGS__)
-#define CONFIG_LOG_DEBUG(format, ...) LOG_DEBUG("config", format, ##__VA_ARGS__)
-
 struct device_options
 {
     uint8_t base;

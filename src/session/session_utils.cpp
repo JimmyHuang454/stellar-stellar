@@ -1,26 +1,25 @@
 #include <assert.h>
 
-#include "packet_def.h"
-#include "session_priv.h"
-#include "tcp_utils.h"
-#include "tcp_reassembly.h"
+#include "session_def.h"
+#include "session_utils.h"
+#include "session_manager.h"
 
 #define EX_KEY_MAX_LEN 64
 
-struct ex_schema
+struct session_exdata_schema
 {
     char key[EX_KEY_MAX_LEN];
     session_ex_free_cb *free_cb;
     void *args;
 };
 
-struct ex_manager
+struct session_exdata_manager
 {
-    struct ex_schema schemas[EX_DATA_MAX_COUNT];
+    struct session_exdata_schema schemas[EX_DATA_MAX_COUNT];
     uint8_t count;
 };
 
-static struct ex_manager g_ex_manager = {0};
+static struct session_exdata_manager g_ex_manager = {0};
 
 /******************************************************************************
  * session set/get
@@ -41,7 +40,7 @@ uint64_t session_get_id(const struct session *sess)
     return sess->id;
 }
 
-void session_set_tuple(struct session *sess, const struct tuple6 *tuple)
+void session_set_tuple6(struct session *sess, const struct tuple6 *tuple)
 {
     memcpy(&sess->tuple, tuple, sizeof(struct tuple6));
 }
@@ -264,6 +263,7 @@ struct tcp_segment *session_get_tcp_segment(struct session *sess)
             session_inc_stat(sess, dir, STAT_TCP_SEGMENTS_REORDERED, 1);
             session_inc_stat(sess, dir, STAT_TCP_PAYLOADS_REORDERED, seg->len);
 
+            // TODO
             sess->mgr_stat->nr_tcp_seg_reorded++;
         }
         return seg;
@@ -326,7 +326,7 @@ uint8_t session_get_ex_new_index(const char *key, session_ex_free_cb *free_cb, v
     uint8_t idx = g_ex_manager.count;
     g_ex_manager.count++;
 
-    struct ex_schema *schema = &g_ex_manager.schemas[idx];
+    struct session_exdata_schema *schema = &g_ex_manager.schemas[idx];
     strncpy(schema->key, key, EX_KEY_MAX_LEN);
     schema->free_cb = free_cb;
     schema->args = args;
@@ -377,7 +377,7 @@ void session_free_ex_data(struct session *sess, uint8_t idx)
         return;
     }
 
-    struct ex_schema *schema = &g_ex_manager.schemas[idx];
+    struct session_exdata_schema *schema = &g_ex_manager.schemas[idx];
     if (schema->free_cb != NULL && sess->ex_data[idx] != NULL)
     {
         printf("free ex_data, idx: %d, key: %s, val: %p\n", idx, schema->key, sess->ex_data[idx]);

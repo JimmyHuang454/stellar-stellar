@@ -1,8 +1,12 @@
 #include <string.h>
 
+#include "log.h"
 #include "list.h"
-#include "tcp_reassembly.h"
 #include "interval_tree.h"
+#include "tcp_reassembly.h"
+
+#define TCP_REASSEMBLY_LOG_DEBUG(format, ...) LOG_DEBUG("tcp_reassembly", format, ##__VA_ARGS__)
+#define TCP_REASSEMBLY_LOG_ERROR(format, ...) LOG_ERROR("tcp_reassembly", format, ##__VA_ARGS__)
 
 struct tcp_segment_private
 {
