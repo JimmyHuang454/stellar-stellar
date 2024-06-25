@@ -12,51 +12,51 @@
 
 struct id_generator
 {
-    uint8_t device_base;   // 5bit  [0, 31]
-    uint8_t device_offset; // 7bit  [0, 127]
-    uint64_t device_id;    // 12bit [0, 4095] ( base << 7 | offset )
+    uint8_t snowflake_worker_id_base;   // 5bit  [0, 31]
+    uint8_t snowflake_worker_id_offset; // 7bit  [0, 127]
+    uint64_t device_id;                 // 12bit [0, 4095] ( base << 7 | offset )
     uint64_t thread_volatile[MAX_THREAD_NUM];
 };
 
 struct id_generator global_id_generator;
 
-/*
- * device_base   (5bit)  : [0, 31]
- * device_offset (7bit)  : [0, 127]
- * device_id     (12bit) : (base << 7 | offset)
- *
- * return  0: success
- * return -1: failed
- */
-int id_generator_init(uint8_t device_base, uint8_t device_offset)
+// return  0: success
+// return -1: failed
+int id_generator_init(const struct id_generator_options *opts)
 {
     memset(&global_id_generator, 0, sizeof(struct id_generator));
 
-    if (device_base > 31)
+    if (opts == NULL)
     {
-        ID_GENERATOR_LOG_ERROR("device_base %u is invalid, range [0, 31]", device_base);
+        ID_GENERATOR_LOG_ERROR("opts is NULL");
         return -1;
     }
 
-    if (device_offset > 127)
+    if (opts->snowflake_worker_id_base > 31)
     {
-        ID_GENERATOR_LOG_ERROR("device_offset %u is invalid, range [0, 127]", device_offset);
+        ID_GENERATOR_LOG_ERROR("snowflake_worker_id_base %u is invalid, range [0, 31]", opts->snowflake_worker_id_base);
         return -1;
     }
 
-    global_id_generator.device_base = device_base;
-    global_id_generator.device_offset = device_offset;
-    global_id_generator.device_id = ((global_id_generator.device_base << 7) | global_id_generator.device_offset) & 0xFFF;
+    if (opts->snowflake_worker_id_offset > 127)
+    {
+        ID_GENERATOR_LOG_ERROR("snowflake_worker_id_offset %u is invalid, range [0, 127]", opts->snowflake_worker_id_offset);
+        return -1;
+    }
 
-    ID_GENERATOR_LOG_DEBUG("device_base: %u, device_offset: %u, device_id: %u",
-                           global_id_generator.device_base,
-                           global_id_generator.device_offset,
+    global_id_generator.snowflake_worker_id_base = opts->snowflake_worker_id_base;
+    global_id_generator.snowflake_worker_id_offset = opts->snowflake_worker_id_offset;
+    global_id_generator.device_id = ((global_id_generator.snowflake_worker_id_base << 7) | global_id_generator.snowflake_worker_id_offset) & 0xFFF;
+
+    ID_GENERATOR_LOG_DEBUG("snowflake_worker_id_base: %u, snowflake_worker_id_offset: %u, device_id: %u",
+                           global_id_generator.snowflake_worker_id_base,
+                           global_id_generator.snowflake_worker_id_offset,
                            global_id_generator.device_id);
     return 0;
 }
 
 /*
- * 高位 --- 低位
+ * high -> low
  *
  * +------+------------------+----------------+------------------------+---------------------------+
  * | 1bit |  12bit device_id | 8bit thread_id | 28bit timestamp in sec | 15bit sequence per thread |

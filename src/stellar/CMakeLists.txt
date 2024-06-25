@@ -1,4 +1,4 @@
-set(SOURCE config.cpp stellar_stat.cpp stellar.cpp inject.cpp)
+set(SOURCE stellar_config.cpp stellar_stat.cpp stellar.cpp inject.cpp)
 set(LIBRARY times plugin_manager session_manager ip_reassembly packet_io pthread fieldstat4 toml)
 
 add_library(stellar_core STATIC ${SOURCE})

@@ -7,15 +7,15 @@ extern "C"
 
 #include <stdint.h>
 
-/*
- * device_base   (5bit)  : [0, 31]
- * device_offset (7bit)  : [0, 127]
- * device_id     (12bit) : (base << 7 | offset)
- *
- * return  0: success
- * return -1: failed
- */
-int id_generator_init(uint8_t device_base, uint8_t device_offset);
+struct id_generator_options
+{
+    uint8_t snowflake_worker_id_base;
+    uint8_t snowflake_worker_id_offset;
+};
+
+// return  0: success
+// return -1: failed
+int id_generator_init(const struct id_generator_options *opts);
 uint64_t id_generator_alloc();
 
 #ifdef __cplusplus

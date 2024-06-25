@@ -1,6 +1,6 @@
-[device]
-base = 1   # [0, 31]
-offset = 2 # [0, 127]
+[id_generator]
+snowflake_worker_id_base = 1   # [0, 31]
+snowflake_worker_id_offset = 2 # [0, 127]
 
 [packet_io]
 mode = marsio                        # dumpfile, marsio

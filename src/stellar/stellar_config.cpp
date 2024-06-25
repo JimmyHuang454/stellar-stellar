@@ -4,40 +4,40 @@
 
 #include "log.h"
 #include "toml.h"
-#include "config.h"
+#include "stellar_config.h"
 
 #define CONFIG_LOG_ERROR(format, ...) LOG_ERROR("config", format, ##__VA_ARGS__)
 #define CONFIG_LOG_DEBUG(format, ...) LOG_DEBUG("config", format, ##__VA_ARGS__)
 
 // return  0: success
 // retuun -1: failed
-static int parse_device_section(toml_table_t *root, struct device_options *opts)
+static int parse_id_generator_section(toml_table_t *root, struct id_generator_options *opts)
 {
     const char *ptr;
     toml_table_t *table;
 
-    table = toml_table_in(root, "device");
+    table = toml_table_in(root, "id_generator");
     if (table == NULL)
     {
-        CONFIG_LOG_ERROR("config file missing device section");
+        CONFIG_LOG_ERROR("config file missing id_generator section");
         return -1;
     }
 
-    ptr = toml_raw_in(table, "base");
+    ptr = toml_raw_in(table, "snowflake_worker_id_base");
     if (ptr == NULL)
     {
-        CONFIG_LOG_ERROR("config file missing device->base");
+        CONFIG_LOG_ERROR("config file missing id_generator->snowflake_worker_id_base");
         return -1;
     }
-    opts->base = atoi(ptr);
+    opts->snowflake_worker_id_base = atoi(ptr);
 
-    ptr = toml_raw_in(table, "offset");
+    ptr = toml_raw_in(table, "snowflake_worker_id_offset");
     if (ptr == NULL)
     {
-        CONFIG_LOG_ERROR("config file missing device->offset");
+        CONFIG_LOG_ERROR("config file missing id_generator->snowflake_worker_id_offset");
         return -1;
     }
-    opts->offset = atoi(ptr);
+    opts->snowflake_worker_id_offset = atoi(ptr);
 
     return 0;
 }
@@ -407,7 +407,7 @@ static int parse_session_manager_section(toml_table_t *root, struct session_mana
 
 // return  0: success
 // retuun -1: failed
-int stellar_load_config(const char *file, struct stellar_config *config)
+int stellar_config_load(struct stellar_config *config, const char *file)
 {
     int ret = -1;
     char errbuf[200];
@@ -429,17 +429,17 @@ int stellar_load_config(const char *file, struct stellar_config *config)
         goto error_out;
     }
 
-    if (parse_device_section(table, &config->dev_opts) != 0)
+    if (parse_id_generator_section(table, &config->id_gen_opts) != 0)
     {
         goto error_out;
     }
 
-    if (parse_packet_io_section(table, &config->io_opts) != 0)
+    if (parse_packet_io_section(table, &config->pkt_io_opts) != 0)
     {
         goto error_out;
     }
 
-    if (parse_ip_reassembly_section(table, &config->ip_opts) != 0)
+    if (parse_ip_reassembly_section(table, &config->ip_reass_opts) != 0)
     {
         goto error_out;
     }
@@ -465,44 +465,44 @@ error_out:
     return ret;
 }
 
-void stellar_print_config(struct stellar_config *config)
+void stellar_config_print(const struct stellar_config *config)
 {
     if (config == NULL)
     {
         return;
     }
 
-    struct device_options *dev_opts = &config->dev_opts;
-    struct packet_io_options *io_opts = &config->io_opts;
-    struct ip_reassembly_options *ip_opts = &config->ip_opts;
-    struct session_manager_options *sess_mgr_opts = &config->sess_mgr_opts;
+    const struct packet_io_options *pkt_io_opts = &config->pkt_io_opts;
+    const struct id_generator_options *id_gen_opts = &config->id_gen_opts;
+    const struct ip_reassembly_options *ip_reass_opts = &config->ip_reass_opts;
+    const struct session_manager_options *sess_mgr_opts = &config->sess_mgr_opts;
 
-    // device config
-    CONFIG_LOG_DEBUG("device->base                                         : %d", dev_opts->base);
-    CONFIG_LOG_DEBUG("device->offset                                       : %d", dev_opts->offset);
+    // id_generator config
+    CONFIG_LOG_DEBUG("id_generator->snowflake_worker_id_base               : %d", id_gen_opts->snowflake_worker_id_base);
+    CONFIG_LOG_DEBUG("id_generator->snowflake_worker_id_offset             : %d", id_gen_opts->snowflake_worker_id_offset);
 
     // packet io config
-    CONFIG_LOG_DEBUG("packet_io->mode                                      : %s", io_opts->mode == PACKET_IO_DUMPFILE ? "dumpfile" : "marsio");
-    if (io_opts->mode == PACKET_IO_DUMPFILE)
+    CONFIG_LOG_DEBUG("packet_io->mode                                      : %s", pkt_io_opts->mode == PACKET_IO_DUMPFILE ? "dumpfile" : "marsio");
+    if (pkt_io_opts->mode == PACKET_IO_DUMPFILE)
     {
-        CONFIG_LOG_DEBUG("packet_io->dumpfile_dir                              : %s", io_opts->dumpfile_dir);
+        CONFIG_LOG_DEBUG("packet_io->dumpfile_dir                              : %s", pkt_io_opts->dumpfile_dir);
     }
     else
     {
-        CONFIG_LOG_DEBUG("packet_io->app_symbol                                : %s", io_opts->app_symbol);
-        CONFIG_LOG_DEBUG("packet_io->dev_symbol                                : %s", io_opts->dev_symbol);
+        CONFIG_LOG_DEBUG("packet_io->app_symbol                                : %s", pkt_io_opts->app_symbol);
+        CONFIG_LOG_DEBUG("packet_io->dev_symbol                                : %s", pkt_io_opts->dev_symbol);
     }
-    CONFIG_LOG_DEBUG("packet_io->nr_threads                                : %d", io_opts->nr_threads);
-    for (uint16_t i = 0; i < io_opts->nr_threads; i++)
+    CONFIG_LOG_DEBUG("packet_io->nr_threads                                : %d", pkt_io_opts->nr_threads);
+    for (uint16_t i = 0; i < pkt_io_opts->nr_threads; i++)
     {
-        CONFIG_LOG_DEBUG("packet_io->cpu_mask[%3d]                             : %d", i, io_opts->cpu_mask[i]);
+        CONFIG_LOG_DEBUG("packet_io->cpu_mask[%3d]                             : %d", i, pkt_io_opts->cpu_mask[i]);
     }
 
     // ip reassemble config
-    CONFIG_LOG_DEBUG("ip_reassembly->enable                                : %d", ip_opts->enable);
-    CONFIG_LOG_DEBUG("ip_reassembly->timeout                               : %d", ip_opts->timeout);
-    CONFIG_LOG_DEBUG("ip_reassembly->bucket_entries                        : %d", ip_opts->bucket_entries);
-    CONFIG_LOG_DEBUG("ip_reassembly->bucket_num                            : %d", ip_opts->bucket_num);
+    CONFIG_LOG_DEBUG("ip_reassembly->enable                                : %d", ip_reass_opts->enable);
+    CONFIG_LOG_DEBUG("ip_reassembly->timeout                               : %d", ip_reass_opts->timeout);
+    CONFIG_LOG_DEBUG("ip_reassembly->bucket_entries                        : %d", ip_reass_opts->bucket_entries);
+    CONFIG_LOG_DEBUG("ip_reassembly->bucket_num                            : %d", ip_reass_opts->bucket_num);
 
     // session manager config -> max session number
     CONFIG_LOG_DEBUG("session_manager->max_tcp_session_num                 : %ld", sess_mgr_opts->max_tcp_session_num);
