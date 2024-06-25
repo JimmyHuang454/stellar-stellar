@@ -11,9 +11,9 @@ extern "C"
 
 struct thread_stat
 {
-    struct io_stat *io;
-    struct ip_reassembly_stat *ip_rea;
-    struct session_manager_stat *sess_mgr;
+    struct packet_io_stat *packet_io;
+    struct ip_reassembly_stat *ip_reassembly;
+    struct session_manager_stat *session_mgr;
 };
 
 struct stellar_stat;
