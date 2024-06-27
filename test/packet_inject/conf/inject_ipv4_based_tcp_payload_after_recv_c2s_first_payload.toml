@@ -1,0 +1,7 @@
+# When C2S direction received 3 packets, inject a TCP packet with payload
+[packet_inject]
+filter_ip = any           # eg: 2001:db8::1, 192.168.1.100, any
+filter_port = 0           # eg: 80, 443 (0 for any)
+filter_dir = C2S          # eg: C2S, S2C
+filter_pkts = 3           # can not be 0
+inject_type = TCP-PAYLOAD # eg: TCP-RST, TCP-FIN, TCP-PAYLOAD, TCP-PAYLOAD-FIN-RST, UDP-PAYLOAD, CTRL-MSG

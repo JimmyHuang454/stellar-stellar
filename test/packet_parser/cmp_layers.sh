@@ -2,8 +2,8 @@
 
 input=$1
 if [ -d "$input" ]; then
-    input_dir=$input
-    pcap_files=($(find ${input_dir} -type f -name "*.pcap"))
+    pcap_dir=$input
+    pcap_files=($(find ${pcap_dir} -type f -name "*.pcap"))
 elif [ -f "$input" ]; then
     input_file=$input
     pcap_files=($input_file)

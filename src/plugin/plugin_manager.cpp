@@ -2,7 +2,7 @@
 #include "plugin_manager.h"
 #include "session_utils.h"
 #include "packet_utils.h"
-#include "stellar_utils.h"
+#include "stellar_core.h"
 #include "stellar/utils.h"
 #include "stellar/session_exdata.h"
 #include "stellar/session_mq.h"

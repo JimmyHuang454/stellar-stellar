@@ -4,20 +4,23 @@
 #include <unistd.h>
 #include <string.h>
 #include <signal.h>
+#include <stdlib.h>
 #include <pthread.h>
 #include <sys/prctl.h>
 
 #include "log.h"
 #include "logo.h"
 #include "times.h"
+#include "packet_io.h"
 #include "packet_def.h"
 #include "packet_utils.h"
 #include "session_utils.h"
 #include "id_generator.h"
 #include "stellar_stat.h"
-#include "stellar_utils.h"
+#include "stellar_core.h"
 #include "stellar_config.h"
 #include "plugin_manager.h"
+#include "session_manager.h"
 
 #define STELLAR_LOG_STATE(format, ...) LOG_STATE("stellar", format, ##__VA_ARGS__)
 #define STELLAR_LOG_ERROR(format, ...) LOG_ERROR("stellar", format, ##__VA_ARGS__)
@@ -407,7 +410,7 @@ static void stellar_thread_join(struct stellar_runtime *runtime, struct stellar_
     }
 }
 
-int stellar_main(int argc, char **argv)
+int stellar_run(int argc, char **argv)
 {
     static struct stellar st = {0};
     struct stellar_runtime *runtime = &st.runtime;
@@ -535,4 +538,25 @@ struct session_manager *stellar_get_session_manager(const struct stellar *st)
 uint16_t stellar_get_current_thread_index()
 {
     return __thread_id;
+}
+
+// only send user crafted packet, can't send packet which come from network
+void stellar_send_crafted_packet(struct stellar *st, struct packet *pkt)
+{
+    uint64_t time_ms = stellar_get_monotonic_time_msec();
+    uint16_t thr_idx = stellar_get_current_thread_index();
+    struct packet_io *packet_io = stellar_get_packet_io(st);
+    struct session_manager *sess_mgr = stellar_get_session_manager(st);
+    session_manager_record_duplicated_packet(sess_mgr, pkt, time_ms);
+
+    if (packet_get_origin_ctx(pkt))
+    {
+        // TODO
+        abort();
+        packet_io_egress(packet_io, thr_idx, pkt, 1);
+    }
+    else
+    {
+        packet_io_inject(packet_io, thr_idx, pkt, 1);
+    }
 }

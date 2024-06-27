@@ -4,26 +4,17 @@
 
 TEST(INJECT_IPV4_BASED_TCP_RST, AFTER_RECV_SUB_ACK)
 {
-    char current_dir[1024] = {0};
+    char curr_dir[1024] = {0};
     char work_dir[2048] = {0};
-    char input_dir[2048] = {0};
-    getcwd(current_dir, sizeof(current_dir));
-    snprintf(work_dir, sizeof(work_dir), "%s/%s", current_dir, "inject_ipv4_based_tcp_rst_after_recv_sub_ack");
-    snprintf(input_dir, sizeof(input_dir), "%s/%s", current_dir, "pcap/inject_ipv4_based_tcp_rst_after_recv_sub_ack/test/");
+    char pcap_dir[2048] = {0};
+    getcwd(curr_dir, sizeof(curr_dir));
+    snprintf(work_dir, sizeof(work_dir), "%s/%s", curr_dir, "INJECT_IPV4_BASED_TCP_RST_AFTER_RECV_SUB_ACK");
+    snprintf(pcap_dir, sizeof(pcap_dir), "%s/%s", curr_dir, "pcap/inject_ipv4_based_tcp_rst_after_recv_sub_ack/test/");
 
     struct packet_inject_case test = {
-        // descriptor
-        .finish_clean_work_dir = 0,
-        .descriptor = "Inject IPv4 based TCP RST after receiving SUB-ACK packet.",
         .work_dir = work_dir,
-
-        // prefix
-        .input_prefix = input_dir,
-
-        // input pcap
+        .pcap_dir = pcap_dir,
         .input_pcap = "input.pcap",
-
-        // compare
         .compares = {
             {
                 .expect_pcap = "expect-192.0.2.211:42242-192.0.2.110:80-1.pcap",
@@ -38,9 +29,7 @@ TEST(INJECT_IPV4_BASED_TCP_RST, AFTER_RECV_SUB_ACK)
                 .inject_pcap = NULL,
             },
         },
-
-        // packet injector command
-        .packet_injector_cmd = {"./packet_injector", "-t", "tcp-rst", "-c", "c2s-packet", "-n", "2"},
+        .plugin_config_file = "inject_ipv4_based_tcp_rst_after_recv_sub_ack.toml",
         .diff_skip_pattern = "-I frame.time -I frame.time_epoch -I ip.id -I ip.ttl -I ip.checksum -I tcp.checksum -I tcp.window_size",
     };
 

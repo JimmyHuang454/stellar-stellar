@@ -4,7 +4,7 @@
 #include "log.h"
 #include "macro.h"
 #include "times.h"
-#include "stellar_utils.h"
+#include "stellar_core.h"
 #include "id_generator.h"
 
 #define ID_GENERATOR_LOG_ERROR(format, ...) LOG_ERROR("id generator", format, ##__VA_ARGS__)

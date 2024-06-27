@@ -1,6 +1,6 @@
-#include "stellar_utils.h"
+#include "stellar_core.h"
 
 int main(int argc, char **argv)
 {
-   return stellar_main(argc, argv);
+   return stellar_run(argc, argv);
 }
