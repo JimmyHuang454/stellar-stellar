@@ -122,8 +122,8 @@ function preprocess_tshark_ouput() {
     done
 }
 
-# When MPLS is nested, packet_parser will output multiple mpls fields, and tshark will only output one mpls field, so we need to preprocess the output
-function preprocess_parser_ouput() {
+# When MPLS is nested, packet_tool will output multiple mpls fields, and tshark will only output one mpls field, so we need to preprocess the output
+function preprocess_tool_ouput() {
     input_file=$1
     output_file=$2
     cp ${input_file} ${output_file}
@@ -167,13 +167,13 @@ for pcap in "${pcap_files[@]}"; do
         -e udp.dstport \
         >>${tmp_file_dir}/tshark_output.txt
 
-    # packet_parser output
-    ./packet_parser -f ${pcap} -t >>${tmp_file_dir}/parser_output.txt
+    # packet_tool output
+    ./packet_tool -f ${pcap} -t >>${tmp_file_dir}/tool_output.txt
 
-    # compare tshark and packet_parser output
+    # compare tshark and packet_tool output
     preprocess_tshark_ouput ${tmp_file_dir}/tshark_output.txt ${tmp_file_dir}/tshark_format.txt
-    preprocess_parser_ouput ${tmp_file_dir}/parser_output.txt ${tmp_file_dir}/parser_format.txt
-    diff ${tmp_file_dir}/tshark_format.txt ${tmp_file_dir}/parser_format.txt >>${tmp_file_dir}/diff.txt
+    preprocess_tool_ouput ${tmp_file_dir}/tool_output.txt ${tmp_file_dir}/tool_format.txt
+    diff ${tmp_file_dir}/tshark_format.txt ${tmp_file_dir}/tool_format.txt >>${tmp_file_dir}/diff.txt
 
     # print result
     line_count=$(cat ${tmp_file_dir}/diff.txt | wc -l)

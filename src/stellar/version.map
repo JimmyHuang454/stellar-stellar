@@ -16,6 +16,7 @@ global:
 	packet_get_payload_len;
 	imitate_tcp_packet;
 	imitate_udp_packet;
+	craft_packet_from_scratch;
 
 	session_exdata_free;
 	stellar_session_exdata_new_index;

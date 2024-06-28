@@ -79,12 +79,15 @@ int packet_get_layer_by_idx(const struct packet *pkt, int idx, struct layer *out
     for (int i = packet_get_layer_count(pkt) - 1; i >= 0 && packet_get_layer_by_idx(pkt, i, &layer) == 0; i--)
 
 #define PACKET_GETALL_LAYERS(pkt, layers)                                                 \
-    {                                                                                     \
-        int num = MIN(packet_get_layer_count(pkt), (sizeof(layers) / sizeof(layers[0]))); \
+    ({                                                                                    \
+        memset(layers, 0, sizeof(layers));                                                \
+        int size = sizeof(layers) / sizeof(layers[0]);                                    \
+        int count = packet_get_layer_count(pkt);                                          \
+        int num = count > size ? size : count;                                            \
         for (int i = 0; i < num && packet_get_layer_by_idx(pkt, i, &layers[i]) == 0; i++) \
             /* void */;                                                                   \
-        return num;                                                                       \
-    }
+        num;                                                                              \
+    })
 
 #ifdef __cplusplus
 }
