@@ -1,6 +1,3 @@
-add_executable(gtest_packet gtest_packet.cpp)
-target_link_libraries(gtest_packet packet gtest)
-
 add_executable(gtest_tunnel gtest_tunnel.cpp)
 target_link_libraries(gtest_tunnel packet gtest)
 
@@ -37,8 +34,13 @@ target_link_libraries(gtest_l2tp_utils packet gtest)
 add_executable(gtest_packet_frag gtest_packet_frag.cpp)
 target_link_libraries(gtest_packet_frag packet gtest)
 
+add_executable(gtest_packet_parse gtest_packet_parse.cpp)
+target_link_libraries(gtest_packet_parse packet gtest)
+
+add_executable(gtest_packet_ldbc gtest_packet_ldbc.cpp)
+target_link_libraries(gtest_packet_ldbc packet gtest)
+
 include(GoogleTest)
-gtest_discover_tests(gtest_packet)
 gtest_discover_tests(gtest_tunnel)
 gtest_discover_tests(gtest_udp_utils)
 gtest_discover_tests(gtest_tcp_utils)
@@ -51,3 +53,5 @@ gtest_discover_tests(gtest_vxlan_utils)
 gtest_discover_tests(gtest_gre_utils)
 gtest_discover_tests(gtest_l2tp_utils)
 gtest_discover_tests(gtest_packet_frag)
+gtest_discover_tests(gtest_packet_parse)
+gtest_discover_tests(gtest_packet_ldbc)
