@@ -9,7 +9,8 @@ extern "C"
 
 // return  0: success
 // return -1: failed
-int packet_dump(const char *file, const char *data, uint16_t len);
+int packet_dump_pcap(const struct packet *pkt, const char *file);
+void packet_dump_hex(const struct packet *pkt, int fd);
 
 #ifdef __cplusplus
 }
