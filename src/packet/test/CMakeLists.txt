@@ -37,6 +37,9 @@ target_link_libraries(gtest_packet_frag packet gtest)
 add_executable(gtest_packet_parse gtest_packet_parse.cpp)
 target_link_libraries(gtest_packet_parse packet gtest)
 
+add_executable(gtest_packet_build gtest_packet_build.cpp)
+target_link_libraries(gtest_packet_build packet gtest)
+
 add_executable(gtest_packet_ldbc gtest_packet_ldbc.cpp)
 target_link_libraries(gtest_packet_ldbc packet gtest)
 
@@ -54,4 +57,5 @@ gtest_discover_tests(gtest_gre_utils)
 gtest_discover_tests(gtest_l2tp_utils)
 gtest_discover_tests(gtest_packet_frag)
 gtest_discover_tests(gtest_packet_parse)
+gtest_discover_tests(gtest_packet_build)
 gtest_discover_tests(gtest_packet_ldbc)
