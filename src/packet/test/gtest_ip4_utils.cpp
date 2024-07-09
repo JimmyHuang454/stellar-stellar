@@ -1,6 +1,6 @@
 #include <gtest/gtest.h>
 
-#include "ipv4_utils.h"
+#include "ip4_utils.h"
 
 /******************************************************************************
  * more fragment
@@ -36,23 +36,23 @@ unsigned char data1[] = {0x45, 0x00, 0x00, 0x2c, 0xff, 0xff, 0x20, 0x00, 0x7f, 0
 TEST(IPV4_UTILS, GET1)
 {
     const struct ip *hdr = (struct ip *)data1;
-    EXPECT_TRUE(ipv4_hdr_get_version(hdr) == 4);
-    EXPECT_TRUE(ipv4_hdr_get_hdr_len(hdr) == 20);
-    EXPECT_TRUE(ipv4_hdr_get_tos(hdr) == 0);
-    EXPECT_TRUE(ipv4_hdr_get_total_len(hdr) == 44);
-    EXPECT_TRUE(ipv4_hdr_get_ipid(hdr) == 65535);
-    EXPECT_TRUE(ipv4_hdr_get_flags(hdr) == 1);
-    EXPECT_TRUE(ipv4_hdr_get_rf_flag(hdr) == false);
-    EXPECT_TRUE(ipv4_hdr_get_df_flag(hdr) == false);
-    EXPECT_TRUE(ipv4_hdr_get_mf_flag(hdr) == true);
-    EXPECT_TRUE(ipv4_hdr_get_frag_offset(hdr) == 0);
-    EXPECT_TRUE(ipv4_hdr_get_ttl(hdr) == 127);
-    EXPECT_TRUE(ipv4_hdr_get_proto(hdr) == 6);
-    EXPECT_TRUE(ipv4_hdr_get_checksum(hdr) == 0x4d8b);
-    EXPECT_TRUE(ipv4_hdr_get_src_addr(hdr) == 0xc0a82467);
-    EXPECT_TRUE(ipv4_hdr_get_dst_addr(hdr) == 0xc0a82889);
-    EXPECT_TRUE(ipv4_hdr_get_opt_len(hdr) == 0);
-    EXPECT_TRUE(ipv4_hdr_get_opt_data(hdr) == NULL);
+    EXPECT_TRUE(ip4_hdr_get_version(hdr) == 4);
+    EXPECT_TRUE(ip4_hdr_get_hdr_len(hdr) == 20);
+    EXPECT_TRUE(ip4_hdr_get_tos(hdr) == 0);
+    EXPECT_TRUE(ip4_hdr_get_total_len(hdr) == 44);
+    EXPECT_TRUE(ip4_hdr_get_ipid(hdr) == 65535);
+    EXPECT_TRUE(ip4_hdr_get_flags(hdr) == 1);
+    EXPECT_TRUE(ip4_hdr_get_rf_flag(hdr) == false);
+    EXPECT_TRUE(ip4_hdr_get_df_flag(hdr) == false);
+    EXPECT_TRUE(ip4_hdr_get_mf_flag(hdr) == true);
+    EXPECT_TRUE(ip4_hdr_get_frag_offset(hdr) == 0);
+    EXPECT_TRUE(ip4_hdr_get_ttl(hdr) == 127);
+    EXPECT_TRUE(ip4_hdr_get_proto(hdr) == 6);
+    EXPECT_TRUE(ip4_hdr_get_checksum(hdr) == 0x4d8b);
+    EXPECT_TRUE(ip4_hdr_get_src_addr(hdr) == 0xc0a82467);
+    EXPECT_TRUE(ip4_hdr_get_dst_addr(hdr) == 0xc0a82889);
+    EXPECT_TRUE(ip4_hdr_get_opt_len(hdr) == 0);
+    EXPECT_TRUE(ip4_hdr_get_opt_data(hdr) == NULL);
 }
 
 TEST(IPV4_UTILS, SET1)
@@ -60,26 +60,26 @@ TEST(IPV4_UTILS, SET1)
     char buff[20] = {0};
 
     struct ip *hdr = (struct ip *)buff;
-    ipv4_hdr_set_version(hdr, 4);
-    ipv4_hdr_set_hdr_len(hdr, 20);
-    ipv4_hdr_set_tos(hdr, 0);
-    ipv4_hdr_set_total_len(hdr, 44);
-    ipv4_hdr_set_ipid(hdr, 65535);
-    ipv4_hdr_set_frag_offset(hdr, 0);
-    ipv4_hdr_set_ttl(hdr, 127);
-    ipv4_hdr_set_protocol(hdr, 6);
-    ipv4_hdr_set_checksum(hdr, 0x4d8b);
-    ipv4_hdr_set_src_addr(hdr, 0xc0a82467);
-    ipv4_hdr_set_dst_addr(hdr, 0xc0a82889);
-    ipv4_hdr_set_opt_len(hdr, 0);
-    ipv4_hdr_set_opt_data(hdr, NULL);
+    ip4_hdr_set_version(hdr, 4);
+    ip4_hdr_set_hdr_len(hdr, 20);
+    ip4_hdr_set_tos(hdr, 0);
+    ip4_hdr_set_total_len(hdr, 44);
+    ip4_hdr_set_ipid(hdr, 65535);
+    ip4_hdr_set_frag_offset(hdr, 0);
+    ip4_hdr_set_ttl(hdr, 127);
+    ip4_hdr_set_protocol(hdr, 6);
+    ip4_hdr_set_checksum(hdr, 0x4d8b);
+    ip4_hdr_set_src_addr(hdr, 0xc0a82467);
+    ip4_hdr_set_dst_addr(hdr, 0xc0a82889);
+    ip4_hdr_set_opt_len(hdr, 0);
+    ip4_hdr_set_opt_data(hdr, NULL);
 
-    ipv4_hdr_set_flags(hdr, 1);
+    ip4_hdr_set_flags(hdr, 1);
     EXPECT_TRUE(memcmp(buff, data1, 20) == 0);
 
-    ipv4_hdr_set_rf_flag(hdr, false);
-    ipv4_hdr_set_df_flag(hdr, false);
-    ipv4_hdr_set_mf_flag(hdr, true);
+    ip4_hdr_set_rf_flag(hdr, false);
+    ip4_hdr_set_df_flag(hdr, false);
+    ip4_hdr_set_mf_flag(hdr, true);
     EXPECT_TRUE(memcmp(buff, data1, 20) == 0);
 }
 
@@ -127,23 +127,23 @@ unsigned char data2[] = {0x45, 0x00, 0x00, 0x2c, 0xff, 0xff, 0x00, 0x03, 0x7f, 0
 TEST(IPV4_UTILS, GET2)
 {
     const struct ip *hdr = (struct ip *)data2;
-    EXPECT_TRUE(ipv4_hdr_get_version(hdr) == 4);
-    EXPECT_TRUE(ipv4_hdr_get_hdr_len(hdr) == 20);
-    EXPECT_TRUE(ipv4_hdr_get_tos(hdr) == 0);
-    EXPECT_TRUE(ipv4_hdr_get_total_len(hdr) == 44);
-    EXPECT_TRUE(ipv4_hdr_get_ipid(hdr) == 65535);
-    EXPECT_TRUE(ipv4_hdr_get_flags(hdr) == 0);
-    EXPECT_TRUE(ipv4_hdr_get_rf_flag(hdr) == false);
-    EXPECT_TRUE(ipv4_hdr_get_df_flag(hdr) == false);
-    EXPECT_TRUE(ipv4_hdr_get_mf_flag(hdr) == false);
-    EXPECT_TRUE(ipv4_hdr_get_frag_offset(hdr) == 24);
-    EXPECT_TRUE(ipv4_hdr_get_ttl(hdr) == 127);
-    EXPECT_TRUE(ipv4_hdr_get_proto(hdr) == 6);
-    EXPECT_TRUE(ipv4_hdr_get_checksum(hdr) == 0x6d88);
-    EXPECT_TRUE(ipv4_hdr_get_src_addr(hdr) == 0xc0a82467);
-    EXPECT_TRUE(ipv4_hdr_get_dst_addr(hdr) == 0xc0a82889);
-    EXPECT_TRUE(ipv4_hdr_get_opt_len(hdr) == 0);
-    EXPECT_TRUE(ipv4_hdr_get_opt_data(hdr) == NULL);
+    EXPECT_TRUE(ip4_hdr_get_version(hdr) == 4);
+    EXPECT_TRUE(ip4_hdr_get_hdr_len(hdr) == 20);
+    EXPECT_TRUE(ip4_hdr_get_tos(hdr) == 0);
+    EXPECT_TRUE(ip4_hdr_get_total_len(hdr) == 44);
+    EXPECT_TRUE(ip4_hdr_get_ipid(hdr) == 65535);
+    EXPECT_TRUE(ip4_hdr_get_flags(hdr) == 0);
+    EXPECT_TRUE(ip4_hdr_get_rf_flag(hdr) == false);
+    EXPECT_TRUE(ip4_hdr_get_df_flag(hdr) == false);
+    EXPECT_TRUE(ip4_hdr_get_mf_flag(hdr) == false);
+    EXPECT_TRUE(ip4_hdr_get_frag_offset(hdr) == 24);
+    EXPECT_TRUE(ip4_hdr_get_ttl(hdr) == 127);
+    EXPECT_TRUE(ip4_hdr_get_proto(hdr) == 6);
+    EXPECT_TRUE(ip4_hdr_get_checksum(hdr) == 0x6d88);
+    EXPECT_TRUE(ip4_hdr_get_src_addr(hdr) == 0xc0a82467);
+    EXPECT_TRUE(ip4_hdr_get_dst_addr(hdr) == 0xc0a82889);
+    EXPECT_TRUE(ip4_hdr_get_opt_len(hdr) == 0);
+    EXPECT_TRUE(ip4_hdr_get_opt_data(hdr) == NULL);
 }
 
 TEST(IPV4_UTILS, SET2)
@@ -151,26 +151,26 @@ TEST(IPV4_UTILS, SET2)
     char buff[20] = {0};
 
     struct ip *hdr = (struct ip *)buff;
-    ipv4_hdr_set_version(hdr, 4);
-    ipv4_hdr_set_hdr_len(hdr, 20);
-    ipv4_hdr_set_tos(hdr, 0);
-    ipv4_hdr_set_total_len(hdr, 44);
-    ipv4_hdr_set_ipid(hdr, 65535);
-    ipv4_hdr_set_frag_offset(hdr, 24);
-    ipv4_hdr_set_ttl(hdr, 127);
-    ipv4_hdr_set_protocol(hdr, 6);
-    ipv4_hdr_set_checksum(hdr, 0x6d88);
-    ipv4_hdr_set_src_addr(hdr, 0xc0a82467);
-    ipv4_hdr_set_dst_addr(hdr, 0xc0a82889);
-    ipv4_hdr_set_opt_len(hdr, 0);
-    ipv4_hdr_set_opt_data(hdr, NULL);
+    ip4_hdr_set_version(hdr, 4);
+    ip4_hdr_set_hdr_len(hdr, 20);
+    ip4_hdr_set_tos(hdr, 0);
+    ip4_hdr_set_total_len(hdr, 44);
+    ip4_hdr_set_ipid(hdr, 65535);
+    ip4_hdr_set_frag_offset(hdr, 24);
+    ip4_hdr_set_ttl(hdr, 127);
+    ip4_hdr_set_protocol(hdr, 6);
+    ip4_hdr_set_checksum(hdr, 0x6d88);
+    ip4_hdr_set_src_addr(hdr, 0xc0a82467);
+    ip4_hdr_set_dst_addr(hdr, 0xc0a82889);
+    ip4_hdr_set_opt_len(hdr, 0);
+    ip4_hdr_set_opt_data(hdr, NULL);
 
-    ipv4_hdr_set_flags(hdr, 0);
+    ip4_hdr_set_flags(hdr, 0);
     EXPECT_TRUE(memcmp(buff, data2, 20) == 0);
 
-    ipv4_hdr_set_rf_flag(hdr, false);
-    ipv4_hdr_set_df_flag(hdr, false);
-    ipv4_hdr_set_mf_flag(hdr, false);
+    ip4_hdr_set_rf_flag(hdr, false);
+    ip4_hdr_set_df_flag(hdr, false);
+    ip4_hdr_set_mf_flag(hdr, false);
     EXPECT_TRUE(memcmp(buff, data2, 20) == 0);
 }
 
@@ -220,23 +220,23 @@ unsigned char data3[] = {
 TEST(IPV4_UTILS, GET3)
 {
     const struct ip *hdr = (struct ip *)data3;
-    EXPECT_TRUE(ipv4_hdr_get_version(hdr) == 4);
-    EXPECT_TRUE(ipv4_hdr_get_hdr_len(hdr) == 60);
-    EXPECT_TRUE(ipv4_hdr_get_tos(hdr) == 0);
-    EXPECT_TRUE(ipv4_hdr_get_total_len(hdr) == 124);
-    EXPECT_TRUE(ipv4_hdr_get_ipid(hdr) == 0);
-    EXPECT_TRUE(ipv4_hdr_get_flags(hdr) == 2);
-    EXPECT_TRUE(ipv4_hdr_get_rf_flag(hdr) == false);
-    EXPECT_TRUE(ipv4_hdr_get_df_flag(hdr) == true);
-    EXPECT_TRUE(ipv4_hdr_get_mf_flag(hdr) == false);
-    EXPECT_TRUE(ipv4_hdr_get_frag_offset(hdr) == 0);
-    EXPECT_TRUE(ipv4_hdr_get_ttl(hdr) == 64);
-    EXPECT_TRUE(ipv4_hdr_get_proto(hdr) == 1);
-    EXPECT_TRUE(ipv4_hdr_get_checksum(hdr) == 0xfd30);
-    EXPECT_TRUE(ipv4_hdr_get_src_addr(hdr) == 0x7f000001);
-    EXPECT_TRUE(ipv4_hdr_get_dst_addr(hdr) == 0x7f000001);
-    EXPECT_TRUE(ipv4_hdr_get_opt_len(hdr) == 40);
-    EXPECT_TRUE(ipv4_hdr_get_opt_data(hdr) == (const char *)(data3 + 20));
+    EXPECT_TRUE(ip4_hdr_get_version(hdr) == 4);
+    EXPECT_TRUE(ip4_hdr_get_hdr_len(hdr) == 60);
+    EXPECT_TRUE(ip4_hdr_get_tos(hdr) == 0);
+    EXPECT_TRUE(ip4_hdr_get_total_len(hdr) == 124);
+    EXPECT_TRUE(ip4_hdr_get_ipid(hdr) == 0);
+    EXPECT_TRUE(ip4_hdr_get_flags(hdr) == 2);
+    EXPECT_TRUE(ip4_hdr_get_rf_flag(hdr) == false);
+    EXPECT_TRUE(ip4_hdr_get_df_flag(hdr) == true);
+    EXPECT_TRUE(ip4_hdr_get_mf_flag(hdr) == false);
+    EXPECT_TRUE(ip4_hdr_get_frag_offset(hdr) == 0);
+    EXPECT_TRUE(ip4_hdr_get_ttl(hdr) == 64);
+    EXPECT_TRUE(ip4_hdr_get_proto(hdr) == 1);
+    EXPECT_TRUE(ip4_hdr_get_checksum(hdr) == 0xfd30);
+    EXPECT_TRUE(ip4_hdr_get_src_addr(hdr) == 0x7f000001);
+    EXPECT_TRUE(ip4_hdr_get_dst_addr(hdr) == 0x7f000001);
+    EXPECT_TRUE(ip4_hdr_get_opt_len(hdr) == 40);
+    EXPECT_TRUE(ip4_hdr_get_opt_data(hdr) == (const char *)(data3 + 20));
 }
 
 TEST(IPV4_UTILS, SET3)
@@ -244,26 +244,26 @@ TEST(IPV4_UTILS, SET3)
     char buff[60] = {0};
 
     struct ip *hdr = (struct ip *)buff;
-    ipv4_hdr_set_version(hdr, 4);
-    ipv4_hdr_set_hdr_len(hdr, 60);
-    ipv4_hdr_set_tos(hdr, 0);
-    ipv4_hdr_set_total_len(hdr, 124);
-    ipv4_hdr_set_ipid(hdr, 0);
-    ipv4_hdr_set_frag_offset(hdr, 0);
-    ipv4_hdr_set_ttl(hdr, 64);
-    ipv4_hdr_set_protocol(hdr, 1);
-    ipv4_hdr_set_checksum(hdr, 0xfd30);
-    ipv4_hdr_set_src_addr(hdr, 0x7f000001);
-    ipv4_hdr_set_dst_addr(hdr, 0x7f000001);
-    ipv4_hdr_set_opt_len(hdr, 40);
-    ipv4_hdr_set_opt_data(hdr, (const char *)(data3 + 20));
+    ip4_hdr_set_version(hdr, 4);
+    ip4_hdr_set_hdr_len(hdr, 60);
+    ip4_hdr_set_tos(hdr, 0);
+    ip4_hdr_set_total_len(hdr, 124);
+    ip4_hdr_set_ipid(hdr, 0);
+    ip4_hdr_set_frag_offset(hdr, 0);
+    ip4_hdr_set_ttl(hdr, 64);
+    ip4_hdr_set_protocol(hdr, 1);
+    ip4_hdr_set_checksum(hdr, 0xfd30);
+    ip4_hdr_set_src_addr(hdr, 0x7f000001);
+    ip4_hdr_set_dst_addr(hdr, 0x7f000001);
+    ip4_hdr_set_opt_len(hdr, 40);
+    ip4_hdr_set_opt_data(hdr, (const char *)(data3 + 20));
 
-    ipv4_hdr_set_flags(hdr, 2);
+    ip4_hdr_set_flags(hdr, 2);
     EXPECT_TRUE(memcmp(buff, data3, 60) == 0);
 
-    ipv4_hdr_set_rf_flag(hdr, false);
-    ipv4_hdr_set_df_flag(hdr, true);
-    ipv4_hdr_set_mf_flag(hdr, false);
+    ip4_hdr_set_rf_flag(hdr, false);
+    ip4_hdr_set_df_flag(hdr, true);
+    ip4_hdr_set_mf_flag(hdr, false);
     EXPECT_TRUE(memcmp(buff, data3, 60) == 0);
 }
 

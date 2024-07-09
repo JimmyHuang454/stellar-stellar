@@ -3,7 +3,7 @@
 #include "dablooms.h"
 #include "tcp_utils.h"
 #include "udp_utils.h"
-#include "ipv4_utils.h"
+#include "ip4_utils.h"
 #include "packet_def.h"
 #include "packet_layer.h"
 #include "duplicated_packet_filter.h"
@@ -47,9 +47,9 @@ static inline int duplicated_packet_key_get(const struct packet *packet, struct 
     memset(key, 0, sizeof(struct duplicated_packet_key));
 
     const struct ip *iphdr = (const struct ip *)ip_layer->hdr_ptr;
-    key->ip_id = ipv4_hdr_get_ipid(iphdr);
-    key->src_addr = ipv4_hdr_get_src_addr(iphdr);
-    key->dst_addr = ipv4_hdr_get_dst_addr(iphdr);
+    key->ip_id = ip4_hdr_get_ipid(iphdr);
+    key->src_addr = ip4_hdr_get_src_addr(iphdr);
+    key->dst_addr = ip4_hdr_get_dst_addr(iphdr);
 
     if (tcp_layer)
     {

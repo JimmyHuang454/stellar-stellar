@@ -52,47 +52,47 @@ extern "C"
  * get
  ******************************************************************************/
 
-static inline uint8_t ipv6_hdr_get_version(const struct ip6_hdr *hdr)
+static inline uint8_t ip6_hdr_get_version(const struct ip6_hdr *hdr)
 {
     return (ntohl(hdr->ip6_flow) & 0xf0000000) >> 28;
 }
 
-static inline uint8_t ipv6_hdr_get_traffic_class(const struct ip6_hdr *hdr)
+static inline uint8_t ip6_hdr_get_traffic_class(const struct ip6_hdr *hdr)
 {
     return (ntohl(hdr->ip6_flow) & 0x0ff00000) >> 20;
 }
 
-static inline uint32_t ipv6_hdr_get_flow_label(const struct ip6_hdr *hdr)
+static inline uint32_t ip6_hdr_get_flow_label(const struct ip6_hdr *hdr)
 {
     return ntohl(hdr->ip6_flow) & 0x000fffff;
 }
 
-static inline uint16_t ipv6_hdr_get_payload_len(const struct ip6_hdr *hdr)
+static inline uint16_t ip6_hdr_get_payload_len(const struct ip6_hdr *hdr)
 {
     return ntohs(hdr->ip6_plen);
 }
 
-static inline uint8_t ipv6_hdr_get_next_header(const struct ip6_hdr *hdr)
+static inline uint8_t ip6_hdr_get_next_header(const struct ip6_hdr *hdr)
 {
     return hdr->ip6_nxt;
 }
 
-static inline uint8_t ipv6_hdr_get_hop_limit(const struct ip6_hdr *hdr)
+static inline uint8_t ip6_hdr_get_hop_limit(const struct ip6_hdr *hdr)
 {
     return hdr->ip6_hlim;
 }
 
-static inline struct in6_addr ipv6_hdr_get_src_in6_addr(const struct ip6_hdr *hdr)
+static inline struct in6_addr ip6_hdr_get_src_in6_addr(const struct ip6_hdr *hdr)
 {
     return hdr->ip6_src;
 }
 
-static inline struct in6_addr ipv6_hdr_get_dst_in6_addr(const struct ip6_hdr *hdr)
+static inline struct in6_addr ip6_hdr_get_dst_in6_addr(const struct ip6_hdr *hdr)
 {
     return hdr->ip6_dst;
 }
 
-static inline struct ip6_frag *ipv6_hdr_get_frag_ext(const struct ip6_hdr *hdr)
+static inline struct ip6_frag *ip6_hdr_get_frag_ext(const struct ip6_hdr *hdr)
 {
     if (hdr->ip6_nxt != IPPROTO_FRAGMENT)
     {
@@ -105,42 +105,42 @@ static inline struct ip6_frag *ipv6_hdr_get_frag_ext(const struct ip6_hdr *hdr)
  * set
  ******************************************************************************/
 
-static inline void ipv6_hdr_set_version(struct ip6_hdr *hdr, uint8_t version)
+static inline void ip6_hdr_set_version(struct ip6_hdr *hdr, uint8_t version)
 {
     hdr->ip6_flow = htonl((ntohl(hdr->ip6_flow) & 0x0fffffff) | (version << 28));
 }
 
-static inline void ipv6_hdr_set_traffic_class(struct ip6_hdr *hdr, uint8_t traffic_class)
+static inline void ip6_hdr_set_traffic_class(struct ip6_hdr *hdr, uint8_t traffic_class)
 {
     hdr->ip6_flow = htonl((ntohl(hdr->ip6_flow) & 0xf00fffff) | (traffic_class << 20));
 }
 
-static inline void ipv6_hdr_set_flow_label(struct ip6_hdr *hdr, uint32_t flow_label)
+static inline void ip6_hdr_set_flow_label(struct ip6_hdr *hdr, uint32_t flow_label)
 {
     hdr->ip6_flow = htonl((ntohl(hdr->ip6_flow) & 0xfff00000) | flow_label);
 }
 
-static inline void ipv6_hdr_set_payload_len(struct ip6_hdr *hdr, uint16_t payload_len)
+static inline void ip6_hdr_set_payload_len(struct ip6_hdr *hdr, uint16_t payload_len)
 {
     hdr->ip6_plen = htons(payload_len);
 }
 
-static inline void ipv6_hdr_set_next_header(struct ip6_hdr *hdr, uint8_t next_header)
+static inline void ip6_hdr_set_next_header(struct ip6_hdr *hdr, uint8_t next_header)
 {
     hdr->ip6_nxt = next_header;
 }
 
-static inline void ipv6_hdr_set_hop_limit(struct ip6_hdr *hdr, uint8_t hop_limit)
+static inline void ip6_hdr_set_hop_limit(struct ip6_hdr *hdr, uint8_t hop_limit)
 {
     hdr->ip6_hlim = hop_limit;
 }
 
-static inline void ipv6_hdr_set_src_in6_addr(struct ip6_hdr *hdr, struct in6_addr src_addr)
+static inline void ip6_hdr_set_src_in6_addr(struct ip6_hdr *hdr, struct in6_addr src_addr)
 {
     hdr->ip6_src = src_addr;
 }
 
-static inline void ipv6_hdr_set_dst_in6_addr(struct ip6_hdr *hdr, struct in6_addr dst_addr)
+static inline void ip6_hdr_set_dst_in6_addr(struct ip6_hdr *hdr, struct in6_addr dst_addr)
 {
     hdr->ip6_dst = dst_addr;
 }
@@ -200,20 +200,20 @@ static inline void ipv6_frag_set_more(struct ip6_frag *frag, bool more)
  * print
  ******************************************************************************/
 
-static inline int ipv6_hdr_to_str(const struct ip6_hdr *hdr, char *buf, size_t size)
+static inline int ip6_hdr_to_str(const struct ip6_hdr *hdr, char *buf, size_t size)
 {
     memset(buf, 0, size);
     char src_addr_str[INET6_ADDRSTRLEN] = {0};
     char dst_addr_str[INET6_ADDRSTRLEN] = {0};
 
-    struct in6_addr src_addr = ipv6_hdr_get_src_in6_addr(hdr);
-    struct in6_addr dst_addr = ipv6_hdr_get_dst_in6_addr(hdr);
+    struct in6_addr src_addr = ip6_hdr_get_src_in6_addr(hdr);
+    struct in6_addr dst_addr = ip6_hdr_get_dst_in6_addr(hdr);
     inet_ntop(AF_INET6, &src_addr, src_addr_str, INET6_ADDRSTRLEN);
     inet_ntop(AF_INET6, &dst_addr, dst_addr_str, INET6_ADDRSTRLEN);
 
     return snprintf(buf, size, "IPv6: version=%u traffic_class=%u flow_label=%u payload_len=%u next_header=%u hop_limit=%u src_addr=%s dst_addr=%s",
-                    ipv6_hdr_get_version(hdr), ipv6_hdr_get_traffic_class(hdr), ipv6_hdr_get_flow_label(hdr), ipv6_hdr_get_payload_len(hdr),
-                    ipv6_hdr_get_next_header(hdr), ipv6_hdr_get_hop_limit(hdr), src_addr_str, dst_addr_str);
+                    ip6_hdr_get_version(hdr), ip6_hdr_get_traffic_class(hdr), ip6_hdr_get_flow_label(hdr), ip6_hdr_get_payload_len(hdr),
+                    ip6_hdr_get_next_header(hdr), ip6_hdr_get_hop_limit(hdr), src_addr_str, dst_addr_str);
 }
 
 #ifdef __cplusplus

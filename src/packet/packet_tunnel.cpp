@@ -49,7 +49,7 @@ static int is_gtp_tunnel(const struct raw_layer *curr, const struct raw_layer *n
 {
     if (curr && (curr->proto == LAYER_PROTO_IPV4 || curr->proto == LAYER_PROTO_IPV6) &&
         next1 && next1->proto == LAYER_PROTO_UDP &&
-        next2 && next2->proto == LAYER_PROTO_GTP)
+        next2 && next2->proto == LAYER_PROTO_GTP_U)
     {
         return 1;
     }

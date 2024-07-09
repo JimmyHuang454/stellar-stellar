@@ -46,7 +46,8 @@ enum layer_proto
 
     // L4 -- tunnel
     LAYER_PROTO_VXLAN = 61,
-    LAYER_PROTO_GTP = 62,
+    LAYER_PROTO_GTP_U = 62,
+    LAYER_PROTO_GTP_C = 63,
 };
 
 struct layer

@@ -683,21 +683,21 @@ TEST(IPV6_REASSEMBLE, NORMAL)
     layer = packet_get_innermost_raw_layer(new_pkt, LAYER_PROTO_IPV6);
     EXPECT_TRUE(layer);
     struct ip6_hdr *hdr = (struct ip6_hdr *)layer->hdr_ptr;
-    EXPECT_TRUE(ipv6_hdr_get_version(hdr) == 6);
-    EXPECT_TRUE(ipv6_hdr_get_traffic_class(hdr) == 0);
-    EXPECT_TRUE(ipv6_hdr_get_flow_label(hdr) == 0x21289);
-    EXPECT_TRUE(ipv6_hdr_get_payload_len(hdr) == 5387);
-    EXPECT_TRUE(ipv6_hdr_get_next_header(hdr) == 17); // UDP
-    EXPECT_TRUE(ipv6_hdr_get_hop_limit(hdr) == 64);
+    EXPECT_TRUE(ip6_hdr_get_version(hdr) == 6);
+    EXPECT_TRUE(ip6_hdr_get_traffic_class(hdr) == 0);
+    EXPECT_TRUE(ip6_hdr_get_flow_label(hdr) == 0x21289);
+    EXPECT_TRUE(ip6_hdr_get_payload_len(hdr) == 5387);
+    EXPECT_TRUE(ip6_hdr_get_next_header(hdr) == 17); // UDP
+    EXPECT_TRUE(ip6_hdr_get_hop_limit(hdr) == 64);
     char src_str[INET6_ADDRSTRLEN];
     char dst_str[INET6_ADDRSTRLEN];
-    struct in6_addr src_addr = ipv6_hdr_get_src_in6_addr(hdr);
-    struct in6_addr dst_addr = ipv6_hdr_get_dst_in6_addr(hdr);
+    struct in6_addr src_addr = ip6_hdr_get_src_in6_addr(hdr);
+    struct in6_addr dst_addr = ip6_hdr_get_dst_in6_addr(hdr);
     inet_ntop(AF_INET6, &src_addr, src_str, INET6_ADDRSTRLEN);
     inet_ntop(AF_INET6, &dst_addr, dst_str, INET6_ADDRSTRLEN);
     EXPECT_TRUE(strcmp(src_str, "2607:f010:3f9::1001") == 0);
     EXPECT_TRUE(strcmp(dst_str, "2607:f010:3f9::11:0") == 0);
-    EXPECT_TRUE(ipv6_hdr_get_frag_ext(hdr) == NULL);
+    EXPECT_TRUE(ip6_hdr_get_frag_ext(hdr) == NULL);
 
     // check UDP
     layer = packet_get_innermost_raw_layer(new_pkt, LAYER_PROTO_UDP);
@@ -861,21 +861,21 @@ TEST(IPV6_REASSEMBLE, DUP_FIRST_FRAG)
     layer = packet_get_innermost_raw_layer(new_pkt, LAYER_PROTO_IPV6);
     EXPECT_TRUE(layer);
     struct ip6_hdr *hdr = (struct ip6_hdr *)layer->hdr_ptr;
-    EXPECT_TRUE(ipv6_hdr_get_version(hdr) == 6);
-    EXPECT_TRUE(ipv6_hdr_get_traffic_class(hdr) == 0);
-    EXPECT_TRUE(ipv6_hdr_get_flow_label(hdr) == 0x21289);
-    EXPECT_TRUE(ipv6_hdr_get_payload_len(hdr) == 5387);
-    EXPECT_TRUE(ipv6_hdr_get_next_header(hdr) == 17); // UDP
-    EXPECT_TRUE(ipv6_hdr_get_hop_limit(hdr) == 64);
+    EXPECT_TRUE(ip6_hdr_get_version(hdr) == 6);
+    EXPECT_TRUE(ip6_hdr_get_traffic_class(hdr) == 0);
+    EXPECT_TRUE(ip6_hdr_get_flow_label(hdr) == 0x21289);
+    EXPECT_TRUE(ip6_hdr_get_payload_len(hdr) == 5387);
+    EXPECT_TRUE(ip6_hdr_get_next_header(hdr) == 17); // UDP
+    EXPECT_TRUE(ip6_hdr_get_hop_limit(hdr) == 64);
     char src_str[INET6_ADDRSTRLEN];
     char dst_str[INET6_ADDRSTRLEN];
-    struct in6_addr src_addr = ipv6_hdr_get_src_in6_addr(hdr);
-    struct in6_addr dst_addr = ipv6_hdr_get_dst_in6_addr(hdr);
+    struct in6_addr src_addr = ip6_hdr_get_src_in6_addr(hdr);
+    struct in6_addr dst_addr = ip6_hdr_get_dst_in6_addr(hdr);
     inet_ntop(AF_INET6, &src_addr, src_str, INET6_ADDRSTRLEN);
     inet_ntop(AF_INET6, &dst_addr, dst_str, INET6_ADDRSTRLEN);
     EXPECT_TRUE(strcmp(src_str, "2607:f010:3f9::1001") == 0);
     EXPECT_TRUE(strcmp(dst_str, "2607:f010:3f9::11:0") == 0);
-    EXPECT_TRUE(ipv6_hdr_get_frag_ext(hdr) == NULL);
+    EXPECT_TRUE(ip6_hdr_get_frag_ext(hdr) == NULL);
 
     // check UDP
     layer = packet_get_innermost_raw_layer(new_pkt, LAYER_PROTO_UDP);
@@ -986,21 +986,21 @@ TEST(IPV6_REASSEMBLE, DUP_LAST_FRAG)
     layer = packet_get_innermost_raw_layer(new_pkt, LAYER_PROTO_IPV6);
     EXPECT_TRUE(layer);
     struct ip6_hdr *hdr = (struct ip6_hdr *)layer->hdr_ptr;
-    EXPECT_TRUE(ipv6_hdr_get_version(hdr) == 6);
-    EXPECT_TRUE(ipv6_hdr_get_traffic_class(hdr) == 0);
-    EXPECT_TRUE(ipv6_hdr_get_flow_label(hdr) == 0x21289);
-    EXPECT_TRUE(ipv6_hdr_get_payload_len(hdr) == 5387);
-    EXPECT_TRUE(ipv6_hdr_get_next_header(hdr) == 17); // UDP
-    EXPECT_TRUE(ipv6_hdr_get_hop_limit(hdr) == 64);
+    EXPECT_TRUE(ip6_hdr_get_version(hdr) == 6);
+    EXPECT_TRUE(ip6_hdr_get_traffic_class(hdr) == 0);
+    EXPECT_TRUE(ip6_hdr_get_flow_label(hdr) == 0x21289);
+    EXPECT_TRUE(ip6_hdr_get_payload_len(hdr) == 5387);
+    EXPECT_TRUE(ip6_hdr_get_next_header(hdr) == 17); // UDP
+    EXPECT_TRUE(ip6_hdr_get_hop_limit(hdr) == 64);
     char src_str[INET6_ADDRSTRLEN];
     char dst_str[INET6_ADDRSTRLEN];
-    struct in6_addr src_addr = ipv6_hdr_get_src_in6_addr(hdr);
-    struct in6_addr dst_addr = ipv6_hdr_get_dst_in6_addr(hdr);
+    struct in6_addr src_addr = ip6_hdr_get_src_in6_addr(hdr);
+    struct in6_addr dst_addr = ip6_hdr_get_dst_in6_addr(hdr);
     inet_ntop(AF_INET6, &src_addr, src_str, INET6_ADDRSTRLEN);
     inet_ntop(AF_INET6, &dst_addr, dst_str, INET6_ADDRSTRLEN);
     EXPECT_TRUE(strcmp(src_str, "2607:f010:3f9::1001") == 0);
     EXPECT_TRUE(strcmp(dst_str, "2607:f010:3f9::11:0") == 0);
-    EXPECT_TRUE(ipv6_hdr_get_frag_ext(hdr) == NULL);
+    EXPECT_TRUE(ip6_hdr_get_frag_ext(hdr) == NULL);
 
     // check UDP
     layer = packet_get_innermost_raw_layer(new_pkt, LAYER_PROTO_UDP);

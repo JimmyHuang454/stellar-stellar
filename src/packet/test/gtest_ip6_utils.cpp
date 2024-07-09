@@ -1,6 +1,6 @@
 #include <gtest/gtest.h>
 
-#include "ipv6_utils.h"
+#include "ip6_utils.h"
 
 /*
  * Internet Protocol Version 6, Src: fe80::250:56ff:fe69:dc00, Dst: ff02::1:2
@@ -26,14 +26,14 @@ TEST(IPV6_UTILS, GET)
     char src_str[INET6_ADDRSTRLEN];
     char dst_str[INET6_ADDRSTRLEN];
     const struct ip6_hdr *hdr = (struct ip6_hdr *)data;
-    EXPECT_TRUE(ipv6_hdr_get_version(hdr) == 6);
-    EXPECT_TRUE(ipv6_hdr_get_traffic_class(hdr) == 0);
-    EXPECT_TRUE(ipv6_hdr_get_flow_label(hdr) == 0);
-    EXPECT_TRUE(ipv6_hdr_get_payload_len(hdr) == 60);
-    EXPECT_TRUE(ipv6_hdr_get_next_header(hdr) == 17);
-    EXPECT_TRUE(ipv6_hdr_get_hop_limit(hdr) == 1);
-    struct in6_addr src_addr = ipv6_hdr_get_src_in6_addr(hdr);
-    struct in6_addr dst_addr = ipv6_hdr_get_dst_in6_addr(hdr);
+    EXPECT_TRUE(ip6_hdr_get_version(hdr) == 6);
+    EXPECT_TRUE(ip6_hdr_get_traffic_class(hdr) == 0);
+    EXPECT_TRUE(ip6_hdr_get_flow_label(hdr) == 0);
+    EXPECT_TRUE(ip6_hdr_get_payload_len(hdr) == 60);
+    EXPECT_TRUE(ip6_hdr_get_next_header(hdr) == 17);
+    EXPECT_TRUE(ip6_hdr_get_hop_limit(hdr) == 1);
+    struct in6_addr src_addr = ip6_hdr_get_src_in6_addr(hdr);
+    struct in6_addr dst_addr = ip6_hdr_get_dst_in6_addr(hdr);
 
     inet_ntop(AF_INET6, &src_addr, src_str, INET6_ADDRSTRLEN);
     inet_ntop(AF_INET6, &dst_addr, dst_str, INET6_ADDRSTRLEN);
@@ -50,14 +50,14 @@ TEST(IPV6_UTILS, SET)
 
     inet_pton(AF_INET6, "fe80::250:56ff:fe69:dc00", &src_addr);
     inet_pton(AF_INET6, "ff02::1:2", &dst_addr);
-    ipv6_hdr_set_version(hdr, 6);
-    ipv6_hdr_set_traffic_class(hdr, 0);
-    ipv6_hdr_set_flow_label(hdr, 0);
-    ipv6_hdr_set_payload_len(hdr, 60);
-    ipv6_hdr_set_next_header(hdr, 17);
-    ipv6_hdr_set_hop_limit(hdr, 1);
-    ipv6_hdr_set_src_in6_addr(hdr, src_addr);
-    ipv6_hdr_set_dst_in6_addr(hdr, dst_addr);
+    ip6_hdr_set_version(hdr, 6);
+    ip6_hdr_set_traffic_class(hdr, 0);
+    ip6_hdr_set_flow_label(hdr, 0);
+    ip6_hdr_set_payload_len(hdr, 60);
+    ip6_hdr_set_next_header(hdr, 17);
+    ip6_hdr_set_hop_limit(hdr, 1);
+    ip6_hdr_set_src_in6_addr(hdr, src_addr);
+    ip6_hdr_set_dst_in6_addr(hdr, dst_addr);
 
     EXPECT_TRUE(memcmp(buff, data, 40) == 0);
 }

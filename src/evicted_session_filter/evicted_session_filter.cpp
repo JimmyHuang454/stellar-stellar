@@ -3,8 +3,8 @@
 #include "tuple.h"
 #include "dablooms.h"
 #include "udp_utils.h"
-#include "ipv4_utils.h"
-#include "ipv6_utils.h"
+#include "ip4_utils.h"
+#include "ip6_utils.h"
 #include "evicted_session_filter.h"
 
 struct evicted_session_filter
