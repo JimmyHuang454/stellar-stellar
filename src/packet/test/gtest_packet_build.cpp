@@ -5,8 +5,7 @@
 #include "udp_utils.h"
 #include "ip4_utils.h"
 #include "ip6_utils.h"
-#include "gtp1_utils.h"
-#include "gtp2_utils.h"
+#include "gtp_utils.h"
 #include "packet_def.h"
 #include "packet_dump.h"
 #include "packet_layer.h"
@@ -550,12 +549,12 @@ TEST(PACKET_BUILD_TCP, ETH_IP6_UDP_GTP_IP4_TCP)
 		{
 			continue;
 		}
-		if ((38 <= i && i <= 39) || // skip UDP length
-			(40 <= i && i <= 41))	// skip UDP checksum
+		if ((58 <= i && i <= 59) || // skip UDP length
+			(60 <= i && i <= 61))	// skip UDP checksum
 		{
 			continue;
 		}
-		if ((44 <= i && i <= 45)) // skip gtp length
+		if ((64 <= i && i <= 65)) // skip gtp length
 		{
 			continue;
 		}
