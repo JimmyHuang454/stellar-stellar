@@ -99,7 +99,7 @@ static inline uint8_t gtp1_hdr_get_version(const struct gtp1_hdr *gtp)
     return (gtp->flags & GTP1_FLAG_VERSION) >> 5;
 }
 
-static inline uint8_t gtp1_hdr_get_protocol(const struct gtp1_hdr *gtp)
+static inline uint8_t gtp1_hdr_get_proto(const struct gtp1_hdr *gtp)
 {
     return (gtp->flags & GTP1_FLAG_PROTOCOL) >> 4;
 }
@@ -178,15 +178,6 @@ static inline uint8_t gtp1_hdr_get_next_ext_type(const struct gtp1_hdr *gtp)
     }
 }
 
-static inline uint8_t peek_gtp_version(const char *data, uint16_t len)
-{
-    if (data == NULL || len == 0)
-    {
-        return 0;
-    }
-    return ((*(uint8_t *)data) >> 5) & 0x07;
-}
-
 // include gtp fixed header and optional headers and extension headers
 static inline uint16_t calc_gtp1_hdr_len(const char *data, uint16_t len)
 {
@@ -248,7 +239,7 @@ static inline void gtp1_hdr_set_version(struct gtp1_hdr *gtp, uint8_t version)
     gtp->flags = (gtp->flags & ~GTP1_FLAG_VERSION) | (version << 5);
 }
 
-static inline void gtp1_hdr_set_protocol(struct gtp1_hdr *gtp, uint8_t protocol_type)
+static inline void gtp1_hdr_set_proto(struct gtp1_hdr *gtp, uint8_t protocol_type)
 {
     gtp->flags = (gtp->flags & ~GTP1_FLAG_PROTOCOL) | (protocol_type << 4);
 }
@@ -321,11 +312,13 @@ static inline void gtp1_hdr_set_next_ext_type(struct gtp1_hdr *gtp, uint8_t next
 
 static inline int gtp1_hdr_to_str(const struct gtp1_hdr *gtp, char *buf, size_t len)
 {
+    memset(buf, 0, len);
+
     int used = 0;
     used += snprintf(buf + used, len - used, "GTP: flags=0x%02x (version=%u, protocol=%u, reserved=%u, ext_flag=%u, seq_flag=%u, npdu_flag=%u), msg_type=0x%02x, msg_len=%u, teid=%u",
                      gtp1_hdr_get_flags(gtp),
                      gtp1_hdr_get_version(gtp),
-                     gtp1_hdr_get_protocol(gtp),
+                     gtp1_hdr_get_proto(gtp),
                      gtp1_hdr_get_reserved(gtp),
                      gtp1_hdr_get_ext_flag(gtp),
                      gtp1_hdr_get_seq_flag(gtp),
