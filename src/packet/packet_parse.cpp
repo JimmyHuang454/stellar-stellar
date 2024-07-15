@@ -157,7 +157,7 @@ static inline struct raw_layer *get_free_layer(struct packet *pkt)
         (_layer)->pld_len = (_len) - (_hdr_len) - (_trim);                                                                        \
         (_pkt)->trim_len += (_trim);                                                                                              \
         (_pkt)->layers_used++;                                                                                                    \
-        PACKET_PARSE_LOG_DEBUG("layer[%d/%d]: %s, hdr_offset: %d, hdr_ptr: %p, hdr_len: %d, pld_ptr: %p, pld_len: %d",            \
+        PACKET_PARSE_LOG_DEBUG("layer[%d/%d]: %s, header: {offset: %d, ptr: %p, len: %d}, payload: {ptr: %p, len: %d}",           \
                                (_pkt)->layers_used - 1, (_pkt)->layers_size, layer_proto_to_str((_proto)),                        \
                                (_layer)->hdr_offset, (_layer)->hdr_ptr, (_layer)->hdr_len, (_layer)->pld_ptr, (_layer)->pld_len); \
     }
@@ -1001,7 +1001,7 @@ void packet_print(const struct packet *pkt)
     {
         int used = 0;
         const struct raw_layer *layer = &pkt->layers[i];
-        printf("  layer[%u]: %p, proto: %s, hdr_offset: %u, hdr_ptr: %p, hdr_len: %u, pld_ptr: %p, pld_len: %u\n",
+        printf("  layer[%u]: %p, proto: %s, header: {offset: %u, ptr: %p, len: %u}, payload: {ptr: %p, len: %u}\n",
                i, layer, layer_proto_to_str(layer->proto), layer->hdr_offset,
                layer->hdr_ptr, layer->hdr_len, layer->pld_ptr, layer->pld_len);
         switch (layer->proto)

@@ -14,8 +14,8 @@ global:
 	packet_get_raw_len;
 	packet_get_payload;
 	packet_get_payload_len;
-	imitate_tcp_packet;
-	imitate_udp_packet;
+	craft_tcp_packet;
+	craft_udp_packet;
 	craft_packet_from_scratch;
 
 	session_exdata_free;

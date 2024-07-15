@@ -723,7 +723,7 @@ static struct packet *ip_frag_reassemble(struct ip_reassembly *assy, struct ip_f
         ip4_hdr_set_mf_flag(ip4_hdr, false);                              // update more fragment flag
         ip4_hdr_set_frag_offset(ip4_hdr, 0);                              // update fragment offset
         ip4_hdr->ip_sum = 0;                                              // update checksum
-        ip4_hdr->ip_sum = checksum((const char *)ip4_hdr, flow->hdr.l3_len);
+        ip4_hdr->ip_sum = checksum((const void *)ip4_hdr, flow->hdr.l3_len);
     }
     else
     {
