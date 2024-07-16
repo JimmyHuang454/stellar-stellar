@@ -3,7 +3,6 @@
 
 #include "log.h"
 #include "macro.h"
-#include "times.h"
 #include "stellar_core.h"
 #include "id_generator.h"
 
@@ -18,7 +17,7 @@ struct id_generator
     uint64_t thread_volatile[MAX_THREAD_NUM];
 };
 
-struct id_generator global_id_generator;
+struct id_generator global_id_generator = {0};
 
 // return  0: success
 // return -1: failed
@@ -62,7 +61,7 @@ int id_generator_init(const struct id_generator_options *opts)
  * | 1bit |  12bit device_id | 8bit thread_id | 28bit timestamp in sec | 15bit sequence per thread |
  * +------+------------------+----------------+------------------------+---------------------------+
  */
-uint64_t id_generator_alloc()
+uint64_t id_generator_alloc(uint64_t now_sec)
 {
 #define MAX_ID_PER_THREAD (32768)
 #define MAX_ID_BASE_TIME (268435456L)
@@ -71,7 +70,7 @@ uint64_t id_generator_alloc()
 
     uint64_t global_id = 0;
     uint64_t id_per_thread = (global_id_generator.thread_volatile[thr_idx]++) % MAX_ID_PER_THREAD;
-    uint64_t id_base_time = stellar_get_real_time_sec() % MAX_ID_BASE_TIME;
+    uint64_t id_base_time = now_sec % MAX_ID_BASE_TIME;
     global_id = (global_id_generator.device_id << 51) |
                 (thr_idx << 43) |
                 (id_base_time << 15) |

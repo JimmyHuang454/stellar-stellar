@@ -2,10 +2,10 @@
 #include <gtest/gtest.h>
 
 #include "tuple.h"
-#include "times.h"
 #include "packet_def.h"
 #include "packet_parse.h"
 #include "packet_layer.h"
+#include "id_generator.h"
 #include "session_utils.h"
 #include "session_manager.h"
 #include "test_packets.h"
@@ -58,7 +58,6 @@ TEST(UDP_INIT_TO_OPENING_TO_ACTIVE_TO_CLOSING, TEST)
     struct session_manager *mgr = NULL;
     struct session_manager_stat *stat = NULL;
 
-    stellar_update_time_cache();
     mgr = session_manager_new(&opts, 1);
     EXPECT_TRUE(mgr != NULL);
 
@@ -157,6 +156,11 @@ TEST(UDP_INIT_TO_OPENING_TO_ACTIVE_TO_CLOSING, TEST)
 
 int main(int argc, char **argv)
 {
+    struct id_generator_options opt = {
+        .snowflake_worker_id_base = 1,
+        .snowflake_worker_id_offset = 2,
+    };
+    id_generator_init(&opt);
     ::testing::InitGoogleTest(&argc, argv);
     return RUN_ALL_TESTS();
 }

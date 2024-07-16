@@ -2,11 +2,11 @@
 #include <gtest/gtest.h>
 
 #include "tuple.h"
-#include "times.h"
 #include "ip4_utils.h"
 #include "packet_def.h"
 #include "packet_parse.h"
 #include "packet_layer.h"
+#include "id_generator.h"
 #include "session_utils.h"
 #include "session_manager.h"
 #include "test_packets.h"
@@ -63,7 +63,6 @@ TEST(TCP_INIT_TO_OPENING, BY_SYN)
     struct session_manager *mgr = NULL;
     struct session_manager_stat *stat = NULL;
 
-    stellar_update_time_cache();
     mgr = session_manager_new(&opts, 1);
     EXPECT_TRUE(mgr != NULL);
 
@@ -142,7 +141,6 @@ TEST(TCP_INIT_TO_OPENING, BY_SYNACK)
     struct session_manager *mgr = NULL;
     struct session_manager_stat *stat = NULL;
 
-    stellar_update_time_cache();
     mgr = session_manager_new(&opts, 1);
     EXPECT_TRUE(mgr != NULL);
 
@@ -221,7 +219,6 @@ TEST(TCP_INIT_TO_OPENING, BY_SYN_SYNACK)
     struct session_manager *mgr = NULL;
     struct session_manager_stat *stat = NULL;
 
-    stellar_update_time_cache();
     mgr = session_manager_new(&opts, 1);
     EXPECT_TRUE(mgr != NULL);
 
@@ -312,7 +309,6 @@ TEST(TCP_INIT_TO_OPENING, BY_SYN_SYNACK_ACK)
     struct session_manager *mgr = NULL;
     struct session_manager_stat *stat = NULL;
 
-    stellar_update_time_cache();
     mgr = session_manager_new(&opts, 1);
     EXPECT_TRUE(mgr != NULL);
 
@@ -417,7 +413,6 @@ TEST(TCP_INIT_TO_OPENING, BY_SYN_RETRANSMISSION)
     struct session_manager *mgr = NULL;
     struct session_manager_stat *stat = NULL;
 
-    stellar_update_time_cache();
     mgr = session_manager_new(&opts, 1);
     EXPECT_TRUE(mgr != NULL);
 
@@ -515,7 +510,6 @@ TEST(TCP_INIT_TO_OPENING, BY_SYNACK_RETRANSMISSION)
     struct session_manager *mgr = NULL;
     struct session_manager_stat *stat = NULL;
 
-    stellar_update_time_cache();
     mgr = session_manager_new(&opts, 1);
     EXPECT_TRUE(mgr != NULL);
 
@@ -612,7 +606,6 @@ TEST(TCP_INIT_TO_OPENING, BY_C2S_ASMMETRIC)
     struct session_manager *mgr = NULL;
     struct session_manager_stat *stat = NULL;
 
-    stellar_update_time_cache();
     mgr = session_manager_new(&opts, 1);
     EXPECT_TRUE(mgr != NULL);
 
@@ -703,7 +696,6 @@ TEST(TCP_INIT_TO_OPENING, BY_S2C_ASMMETRIC)
     struct session_manager *mgr = NULL;
     struct session_manager_stat *stat = NULL;
 
-    stellar_update_time_cache();
     mgr = session_manager_new(&opts, 1);
     EXPECT_TRUE(mgr != NULL);
 
@@ -783,6 +775,11 @@ TEST(TCP_INIT_TO_OPENING, BY_S2C_ASMMETRIC)
 
 int main(int argc, char **argv)
 {
+    struct id_generator_options opt = {
+        .snowflake_worker_id_base = 1,
+        .snowflake_worker_id_offset = 2,
+    };
+    id_generator_init(&opt);
     ::testing::InitGoogleTest(&argc, argv);
     return RUN_ALL_TESTS();
 }

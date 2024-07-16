@@ -16,7 +16,7 @@ struct id_generator_options
 // return  0: success
 // return -1: failed
 int id_generator_init(const struct id_generator_options *opts);
-uint64_t id_generator_alloc();
+uint64_t id_generator_alloc(uint64_t now_sec);
 
 #ifdef __cplusplus
 }

@@ -7,8 +7,6 @@ extern "C"
 
 #include <stdint.h>
 
-void stellar_update_time_cache();
-
 uint64_t stellar_get_monotonic_time_sec();
 uint64_t stellar_get_monotonic_time_msec();
 

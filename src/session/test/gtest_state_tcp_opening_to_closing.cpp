@@ -2,11 +2,11 @@
 #include <gtest/gtest.h>
 
 #include "tuple.h"
-#include "times.h"
 #include "tcp_utils.h"
 #include "packet_def.h"
 #include "packet_parse.h"
 #include "packet_layer.h"
+#include "id_generator.h"
 #include "session_utils.h"
 #include "session_manager.h"
 #include "test_packets.h"
@@ -63,7 +63,6 @@ TEST(TCP_OPENING_TO_CLOSING, BY_FIN_FIN)
     struct session_manager *mgr = NULL;
     struct session_manager_stat *stat = NULL;
 
-    stellar_update_time_cache();
     mgr = session_manager_new(&opts, 1);
     EXPECT_TRUE(mgr != NULL);
 
@@ -165,7 +164,6 @@ TEST(TCP_OPENING_TO_CLOSING, BY_C2S_RST)
     struct session_manager *mgr = NULL;
     struct session_manager_stat *stat = NULL;
 
-    stellar_update_time_cache();
     mgr = session_manager_new(&opts, 1);
     EXPECT_TRUE(mgr != NULL);
 
@@ -262,7 +260,6 @@ TEST(TCP_OPENING_TO_CLOSING, BY_S2C_RST)
     struct session_manager *mgr = NULL;
     struct session_manager_stat *stat = NULL;
 
-    stellar_update_time_cache();
     mgr = session_manager_new(&opts, 1);
     EXPECT_TRUE(mgr != NULL);
 
@@ -358,7 +355,6 @@ TEST(TCP_OPENING_TO_CLOSING, BY_INIT_TIMEOUT)
     struct session_manager *mgr = NULL;
     struct session_manager_stat *stat = NULL;
 
-    stellar_update_time_cache();
     mgr = session_manager_new(&opts, 1);
     EXPECT_TRUE(mgr != NULL);
 
@@ -417,7 +413,6 @@ TEST(TCP_OPENING_TO_CLOSING, BY_HANDSHAKE_TIMEOUT)
     struct session_manager *mgr = NULL;
     struct session_manager_stat *stat = NULL;
 
-    stellar_update_time_cache();
     mgr = session_manager_new(&opts, 1);
     EXPECT_TRUE(mgr != NULL);
 
@@ -508,7 +503,6 @@ TEST(TCP_OPENING_TO_CLOSING, BY_DATA_TIMEOUT)
     struct session_manager *mgr = NULL;
     struct session_manager_stat *stat = NULL;
 
-    stellar_update_time_cache();
     mgr = session_manager_new(&opts, 1);
     EXPECT_TRUE(mgr != NULL);
 
@@ -611,7 +605,6 @@ TEST(TCP_OPENING_TO_CLOSING, BY_C2S_HALF_FIN)
     struct session_manager *mgr = NULL;
     struct session_manager_stat *stat = NULL;
 
-    stellar_update_time_cache();
     mgr = session_manager_new(&opts, 1);
     EXPECT_TRUE(mgr != NULL);
 
@@ -701,7 +694,6 @@ TEST(TCP_OPENING_TO_CLOSING, BY_S2C_HALF_FIN)
     struct session_manager *mgr = NULL;
     struct session_manager_stat *stat = NULL;
 
-    stellar_update_time_cache();
     mgr = session_manager_new(&opts, 1);
     EXPECT_TRUE(mgr != NULL);
 
@@ -780,6 +772,11 @@ TEST(TCP_OPENING_TO_CLOSING, BY_S2C_HALF_FIN)
 
 int main(int argc, char **argv)
 {
+    struct id_generator_options opt = {
+        .snowflake_worker_id_base = 1,
+        .snowflake_worker_id_offset = 2,
+    };
+    id_generator_init(&opt);
     ::testing::InitGoogleTest(&argc, argv);
     return RUN_ALL_TESTS();
 }

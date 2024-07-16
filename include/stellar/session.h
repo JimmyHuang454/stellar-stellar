@@ -113,7 +113,7 @@ enum session_stat
     MAX_STAT,
 };
 
-// realtime in seconds
+// realtime in milliseconds
 enum session_timestamp
 {
     SESSION_TIMESTAMP_START,
