@@ -33,7 +33,7 @@ uint64_t packet_ldbc_hash(const struct packet *pkt, enum load_balance ldbc, enum
         return hash_value;
     }
 
-    if (inner_addr.ip_type == IP_TYPE_V4)
+    if (inner_addr.addr_family == AF_INET)
     {
         inner_src_addr = (const char *)&inner_addr.src_addr.v4;
         inner_dst_addr = (const char *)&inner_addr.dst_addr.v4;
@@ -46,7 +46,7 @@ uint64_t packet_ldbc_hash(const struct packet *pkt, enum load_balance ldbc, enum
         inner_addr_len = sizeof(struct in6_addr);
     }
 
-    if (outer_addr.ip_type == IP_TYPE_V4)
+    if (outer_addr.addr_family == AF_INET)
     {
         outer_src_addr = (const char *)&outer_addr.src_addr.v4;
         outer_dst_addr = (const char *)&outer_addr.dst_addr.v4;

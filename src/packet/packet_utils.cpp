@@ -144,7 +144,7 @@ int packet_get_innermost_tuple2(const struct packet *pkt, struct tuple2 *tuple)
         if (layer->proto == LAYER_PROTO_IPV4)
         {
             const struct ip *ip4_hdr = (const struct ip *)layer->hdr_ptr;
-            tuple->ip_type = IP_TYPE_V4;
+            tuple->addr_family = AF_INET;
             tuple->src_addr.v4 = ip4_hdr_get_src_in_addr(ip4_hdr);
             tuple->dst_addr.v4 = ip4_hdr_get_dst_in_addr(ip4_hdr);
             return 0;
@@ -152,7 +152,7 @@ int packet_get_innermost_tuple2(const struct packet *pkt, struct tuple2 *tuple)
         if (layer->proto == LAYER_PROTO_IPV6)
         {
             const struct ip6_hdr *ip6_hdr = (const struct ip6_hdr *)layer->hdr_ptr;
-            tuple->ip_type = IP_TYPE_V6;
+            tuple->addr_family = AF_INET6;
             tuple->src_addr.v6 = ip6_hdr_get_src_in6_addr(ip6_hdr);
             tuple->dst_addr.v6 = ip6_hdr_get_dst_in6_addr(ip6_hdr);
             return 0;
@@ -176,7 +176,7 @@ int packet_get_outermost_tuple2(const struct packet *pkt, struct tuple2 *tuple)
         if (layer->proto == LAYER_PROTO_IPV4)
         {
             const struct ip *ip4_hdr = (const struct ip *)layer->hdr_ptr;
-            tuple->ip_type = IP_TYPE_V4;
+            tuple->addr_family = AF_INET;
             tuple->src_addr.v4 = ip4_hdr_get_src_in_addr(ip4_hdr);
             tuple->dst_addr.v4 = ip4_hdr_get_dst_in_addr(ip4_hdr);
             return 0;
@@ -184,7 +184,7 @@ int packet_get_outermost_tuple2(const struct packet *pkt, struct tuple2 *tuple)
         if (layer->proto == LAYER_PROTO_IPV6)
         {
             const struct ip6_hdr *ip6_hdr = (const struct ip6_hdr *)layer->hdr_ptr;
-            tuple->ip_type = IP_TYPE_V6;
+            tuple->addr_family = AF_INET6;
             tuple->src_addr.v6 = ip6_hdr_get_src_in6_addr(ip6_hdr);
             tuple->dst_addr.v6 = ip6_hdr_get_dst_in6_addr(ip6_hdr);
             return 0;
@@ -229,7 +229,7 @@ int packet_get_innermost_tuple4(const struct packet *pkt, struct tuple4 *tuple)
         if (layer->proto == LAYER_PROTO_IPV4)
         {
             const struct ip *ip4_hdr = (const struct ip *)layer->hdr_ptr;
-            tuple->ip_type = IP_TYPE_V4;
+            tuple->addr_family = AF_INET;
             tuple->src_addr.v4 = ip4_hdr_get_src_in_addr(ip4_hdr);
             tuple->dst_addr.v4 = ip4_hdr_get_dst_in_addr(ip4_hdr);
             layer_l3 = layer;
@@ -238,7 +238,7 @@ int packet_get_innermost_tuple4(const struct packet *pkt, struct tuple4 *tuple)
         if (layer->proto == LAYER_PROTO_IPV6)
         {
             const struct ip6_hdr *ip6_hdr = (const struct ip6_hdr *)layer->hdr_ptr;
-            tuple->ip_type = IP_TYPE_V6;
+            tuple->addr_family = AF_INET6;
             tuple->src_addr.v6 = ip6_hdr_get_src_in6_addr(ip6_hdr);
             tuple->dst_addr.v6 = ip6_hdr_get_dst_in6_addr(ip6_hdr);
             layer_l3 = layer;
@@ -273,7 +273,7 @@ int packet_get_outermost_tuple4(const struct packet *pkt, struct tuple4 *tuple)
         if (layer->proto == LAYER_PROTO_IPV4)
         {
             const struct ip *ip4_hdr = (const struct ip *)layer->hdr_ptr;
-            tuple->ip_type = IP_TYPE_V4;
+            tuple->addr_family = AF_INET;
             tuple->src_addr.v4 = ip4_hdr_get_src_in_addr(ip4_hdr);
             tuple->dst_addr.v4 = ip4_hdr_get_dst_in_addr(ip4_hdr);
             layer_l3 = layer;
@@ -282,7 +282,7 @@ int packet_get_outermost_tuple4(const struct packet *pkt, struct tuple4 *tuple)
         if (layer->proto == LAYER_PROTO_IPV6)
         {
             const struct ip6_hdr *ip6_hdr = (const struct ip6_hdr *)layer->hdr_ptr;
-            tuple->ip_type = IP_TYPE_V6;
+            tuple->addr_family = AF_INET6;
             tuple->src_addr.v6 = ip6_hdr_get_src_in6_addr(ip6_hdr);
             tuple->dst_addr.v6 = ip6_hdr_get_dst_in6_addr(ip6_hdr);
             layer_l3 = layer;
@@ -355,7 +355,7 @@ int packet_get_innermost_tuple6(const struct packet *pkt, struct tuple6 *tuple)
         if (layer->proto == LAYER_PROTO_IPV4)
         {
             const struct ip *ip4_hdr = (const struct ip *)layer->hdr_ptr;
-            tuple->ip_type = IP_TYPE_V4;
+            tuple->addr_family = AF_INET;
             tuple->src_addr.v4 = ip4_hdr_get_src_in_addr(ip4_hdr);
             tuple->dst_addr.v4 = ip4_hdr_get_dst_in_addr(ip4_hdr);
             layer_l3 = layer;
@@ -364,7 +364,7 @@ int packet_get_innermost_tuple6(const struct packet *pkt, struct tuple6 *tuple)
         if (layer->proto == LAYER_PROTO_IPV6)
         {
             const struct ip6_hdr *ip6_hdr = (const struct ip6_hdr *)layer->hdr_ptr;
-            tuple->ip_type = IP_TYPE_V6;
+            tuple->addr_family = AF_INET6;
             tuple->src_addr.v6 = ip6_hdr_get_src_in6_addr(ip6_hdr);
             tuple->dst_addr.v6 = ip6_hdr_get_dst_in6_addr(ip6_hdr);
             layer_l3 = layer;
@@ -400,7 +400,7 @@ int packet_get_outermost_tuple6(const struct packet *pkt, struct tuple6 *tuple)
         if (layer->proto == LAYER_PROTO_IPV4)
         {
             const struct ip *ip4_hdr = (const struct ip *)layer->hdr_ptr;
-            tuple->ip_type = IP_TYPE_V4;
+            tuple->addr_family = AF_INET;
             tuple->src_addr.v4 = ip4_hdr_get_src_in_addr(ip4_hdr);
             tuple->dst_addr.v4 = ip4_hdr_get_dst_in_addr(ip4_hdr);
             layer_l3 = layer;
@@ -409,7 +409,7 @@ int packet_get_outermost_tuple6(const struct packet *pkt, struct tuple6 *tuple)
         if (layer->proto == LAYER_PROTO_IPV6)
         {
             const struct ip6_hdr *ip6_hdr = (const struct ip6_hdr *)layer->hdr_ptr;
-            tuple->ip_type = IP_TYPE_V6;
+            tuple->addr_family = AF_INET6;
             tuple->src_addr.v6 = ip6_hdr_get_src_in6_addr(ip6_hdr);
             tuple->dst_addr.v6 = ip6_hdr_get_dst_in6_addr(ip6_hdr);
             layer_l3 = layer;

@@ -6,7 +6,7 @@
 #define SESSION_KEY_IPV4_TCP(name)                        \
     struct tuple6 name;                                   \
     memset(&name, 0, sizeof(struct tuple6));              \
-    (name).ip_type = IP_TYPE_V4;                          \
+    (name).addr_family = AF_INET;                         \
     (name).src_addr.v4.s_addr = inet_addr("192.168.1.2"); \
     (name).dst_addr.v4.s_addr = inet_addr("192.168.1.3"); \
     (name).src_port = htons(1234);                        \
@@ -17,7 +17,7 @@
 #define SESSION_KEY_IPV6_UDP(name)                                           \
     struct tuple6 name;                                                      \
     memset(&name, 0, sizeof(struct tuple6));                                 \
-    (name).ip_type = IP_TYPE_V6;                                             \
+    (name).addr_family = AF_INET6;                                           \
     inet_pton(AF_INET6, "2001:db8:0:0:0:ff00:42:8329", &(name).src_addr.v6); \
     inet_pton(AF_INET6, "2001:db8:0:0:0:ff00:42:832a", &(name).dst_addr.v6); \
     (name).src_port = htons(1234);                                           \
@@ -28,7 +28,7 @@
 #define SESSION_KEY_IPV6_TCP(name)                                           \
     struct tuple6 name;                                                      \
     memset(&name, 0, sizeof(struct tuple6));                                 \
-    (name).ip_type = IP_TYPE_V6;                                             \
+    (name).addr_family = AF_INET6;                                           \
     inet_pton(AF_INET6, "2001:db8:0:0:0:ff00:42:8329", &(name).src_addr.v6); \
     inet_pton(AF_INET6, "2001:db8:0:0:0:ff00:42:832a", &(name).dst_addr.v6); \
     (name).src_port = htons(1234);                                           \

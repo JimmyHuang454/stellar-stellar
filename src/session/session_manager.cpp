@@ -1057,6 +1057,7 @@ void session_manager_free_session(struct session_manager *mgr, struct session *s
           session_clear_route_ctx(sess, FLOW_DIRECTION_S2C);
           session_clear_sids(sess, FLOW_DIRECTION_C2S);
           session_clear_sids(sess, FLOW_DIRECTION_S2C);
+          session_set_current_state(sess, SESSION_STATE_INIT);
           session_set_current_packet(sess, NULL);
           session_set_current_flow_direction(sess, FLOW_DIRECTION_NONE);
           session_pool_push(mgr->sess_pool, sess);

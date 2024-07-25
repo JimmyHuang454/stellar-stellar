@@ -7,12 +7,6 @@ extern "C"
 
 #include <arpa/inet.h>
 
-enum ip_type
-{
-    IP_TYPE_V4,
-    IP_TYPE_V6,
-};
-
 union ip_address
 {
     struct in_addr v4;  /* network order */
@@ -21,14 +15,14 @@ union ip_address
 
 struct tuple2
 {
-    enum ip_type ip_type;
+    uint32_t addr_family;
     union ip_address src_addr; /* network order */
     union ip_address dst_addr; /* network order */
 };
 
 struct tuple4
 {
-    enum ip_type ip_type;
+    uint32_t addr_family;
     union ip_address src_addr; /* network order */
     union ip_address dst_addr; /* network order */
 
@@ -38,7 +32,7 @@ struct tuple4
 
 struct tuple5
 {
-    enum ip_type ip_type;
+    uint32_t addr_family;
     union ip_address src_addr; /* network order */
     union ip_address dst_addr; /* network order */
 
@@ -50,7 +44,7 @@ struct tuple5
 
 struct tuple6
 {
-    enum ip_type ip_type;
+    uint32_t addr_family;
     union ip_address src_addr; /* network order */
     union ip_address dst_addr; /* network order */
 

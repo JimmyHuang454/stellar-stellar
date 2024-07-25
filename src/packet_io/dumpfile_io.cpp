@@ -411,7 +411,7 @@ int dumpfile_io_inject(struct dumpfile_io *handle, uint16_t thr_idx, struct pack
         memset(&tuple, 0, sizeof(struct tuple6));
         packet_get_innermost_tuple6(pkt, &tuple);
 
-        if (tuple.ip_type == IP_TYPE_V4)
+        if (tuple.addr_family == AF_INET)
         {
             inet_ntop(AF_INET, &tuple.src_addr.v4, src_addr, INET6_ADDRSTRLEN);
             inet_ntop(AF_INET, &tuple.dst_addr.v4, dst_addr, INET6_ADDRSTRLEN);

@@ -13,7 +13,7 @@ TEST(EVICTED_SESSION_FILTER, TEST)
     double error_rate = 0.00001;
 
     memset(&c2s_key, 0, sizeof(c2s_key));
-    c2s_key.ip_type = IP_TYPE_V4;
+    c2s_key.addr_family = AF_INET;
     c2s_key.src_addr.v4.s_addr = inet_addr("192.168.1.2");
     c2s_key.dst_addr.v4.s_addr = inet_addr("192.168.1.3");
     c2s_key.src_port = 0x0303;
@@ -22,7 +22,7 @@ TEST(EVICTED_SESSION_FILTER, TEST)
     c2s_key.domain = 0x0606060606060606;
 
     memset(&s2c_key, 0, sizeof(s2c_key));
-    s2c_key.ip_type = IP_TYPE_V4;
+    s2c_key.addr_family = AF_INET;
     s2c_key.src_addr.v4.s_addr = inet_addr("192.168.1.3");
     s2c_key.dst_addr.v4.s_addr = inet_addr("192.168.1.2");
     s2c_key.src_port = 0x0404;

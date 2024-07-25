@@ -17,11 +17,11 @@ TEST(TUPLE, TUPLE2)
     memset(&reversed_tuple_a, 0, sizeof(struct tuple2));
     memset(&reversed_tuple_b, 0, sizeof(struct tuple2));
 
-    tuple_a.ip_type = IP_TYPE_V4;
+    tuple_a.addr_family = AF_INET;
     tuple_a.src_addr.v4.s_addr = inet_addr("192.168.1.2");
     tuple_a.dst_addr.v4.s_addr = inet_addr("192.168.1.3");
 
-    tuple_b.ip_type = IP_TYPE_V6;
+    tuple_b.addr_family = AF_INET6;
     inet_pton(AF_INET6, "2001:db8::ff00:42:8329", &tuple_b.src_addr.v6);
     inet_pton(AF_INET6, "2001:db8::ff00:42:832a", &tuple_b.dst_addr.v6);
 
@@ -76,13 +76,13 @@ TEST(TUPLE, TUPLE4)
     memset(&reversed_tuple_a, 0, sizeof(struct tuple4));
     memset(&reversed_tuple_b, 0, sizeof(struct tuple4));
 
-    tuple_a.ip_type = IP_TYPE_V4;
+    tuple_a.addr_family = AF_INET;
     tuple_a.src_addr.v4.s_addr = inet_addr("192.168.1.2");
     tuple_a.dst_addr.v4.s_addr = inet_addr("192.168.1.3");
     tuple_a.src_port = htons(1234);
     tuple_a.dst_port = htons(5678);
 
-    tuple_b.ip_type = IP_TYPE_V6;
+    tuple_b.addr_family = AF_INET6;
     inet_pton(AF_INET6, "2001:db8::ff00:42:8329", &tuple_b.src_addr.v6);
     inet_pton(AF_INET6, "2001:db8::ff00:42:832a", &tuple_b.dst_addr.v6);
     tuple_b.src_port = htons(1234);
@@ -139,14 +139,14 @@ TEST(TUPLE, TUPLE5)
     memset(&reversed_tuple_a, 0, sizeof(struct tuple5));
     memset(&reversed_tuple_b, 0, sizeof(struct tuple5));
 
-    tuple_a.ip_type = IP_TYPE_V4;
+    tuple_a.addr_family = AF_INET;
     tuple_a.src_addr.v4.s_addr = inet_addr("192.168.1.2");
     tuple_a.dst_addr.v4.s_addr = inet_addr("192.168.1.3");
     tuple_a.src_port = htons(1234);
     tuple_a.dst_port = htons(5678);
     tuple_a.ip_proto = IPPROTO_TCP;
 
-    tuple_b.ip_type = IP_TYPE_V6;
+    tuple_b.addr_family = AF_INET6;
     inet_pton(AF_INET6, "2001:db8::ff00:42:8329", &tuple_b.src_addr.v6);
     inet_pton(AF_INET6, "2001:db8::ff00:42:832a", &tuple_b.dst_addr.v6);
     tuple_b.src_port = htons(1234);
@@ -204,7 +204,7 @@ TEST(TUPLE, TUPLE6)
     memset(&reversed_tuple_a, 0, sizeof(struct tuple6));
     memset(&reversed_tuple_b, 0, sizeof(struct tuple6));
 
-    tuple_a.ip_type = IP_TYPE_V4;
+    tuple_a.addr_family = AF_INET;
     tuple_a.src_addr.v4.s_addr = inet_addr("192.168.1.2");
     tuple_a.dst_addr.v4.s_addr = inet_addr("192.168.1.3");
     tuple_a.src_port = htons(1234);
@@ -212,7 +212,7 @@ TEST(TUPLE, TUPLE6)
     tuple_a.ip_proto = IPPROTO_TCP;
     tuple_a.domain = 0;
 
-    tuple_b.ip_type = IP_TYPE_V6;
+    tuple_b.addr_family = AF_INET6;
     inet_pton(AF_INET6, "2001:db8::ff00:42:8329", &tuple_b.src_addr.v6);
     inet_pton(AF_INET6, "2001:db8::ff00:42:832a", &tuple_b.dst_addr.v6);
     tuple_b.src_port = htons(1234);
