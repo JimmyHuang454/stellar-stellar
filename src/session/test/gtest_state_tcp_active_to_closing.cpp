@@ -61,7 +61,7 @@ static void build_active_tcp_session(struct session_manager *mgr, struct session
     printf("<= Packet Parse: done\n\n");
 
     // lookup session
-    EXPECT_TRUE(session_manager_lookup_session(mgr, &pkt, 1) == NULL);
+    EXPECT_TRUE(session_manager_lookup_session_by_packet(mgr, &pkt) == NULL);
     // new session
     sess = session_manager_new_session(mgr, &pkt, 1);
     EXPECT_TRUE(sess);
@@ -73,7 +73,7 @@ static void build_active_tcp_session(struct session_manager *mgr, struct session
     printf("<= Packet Parse: done\n\n");
 
     // lookup session
-    sess = session_manager_lookup_session(mgr, &pkt, 2);
+    sess = session_manager_lookup_session_by_packet(mgr, &pkt);
     EXPECT_TRUE(sess);
     // update session
     EXPECT_TRUE(session_manager_update_session(mgr, sess, &pkt, 2) == 0);
@@ -105,7 +105,7 @@ TEST(TCP_ACTIVE_TO_CLOSING, BY_FIN_FIN)
     printf("<= Packet Parse: done\n\n");
 
     // lookup session
-    sess = session_manager_lookup_session(mgr, &pkt, 3);
+    sess = session_manager_lookup_session_by_packet(mgr, &pkt);
     EXPECT_TRUE(sess);
     // update session
     EXPECT_TRUE(session_manager_update_session(mgr, sess, &pkt, 3) == 0);
@@ -117,7 +117,7 @@ TEST(TCP_ACTIVE_TO_CLOSING, BY_FIN_FIN)
     printf("<= Packet Parse: done\n\n");
 
     // lookup session
-    sess = session_manager_lookup_session(mgr, &pkt, 3);
+    sess = session_manager_lookup_session_by_packet(mgr, &pkt);
     EXPECT_TRUE(sess);
     // update session
     EXPECT_TRUE(session_manager_update_session(mgr, sess, &pkt, 3) == 0);
@@ -204,7 +204,7 @@ TEST(TCP_ACTIVE_TO_CLOSING, BY_C2S_RST)
     printf("<= Packet Parse: done\n\n");
 
     // lookup session
-    sess = session_manager_lookup_session(mgr, &pkt, 3);
+    sess = session_manager_lookup_session_by_packet(mgr, &pkt);
     EXPECT_TRUE(sess);
     // update session
     EXPECT_TRUE(session_manager_update_session(mgr, sess, &pkt, 3) == 0);
@@ -291,7 +291,7 @@ TEST(TCP_ACTIVE_TO_CLOSING, BY_S2C_RST)
     printf("<= Packet Parse: done\n\n");
 
     // lookup session
-    sess = session_manager_lookup_session(mgr, &pkt, 3);
+    sess = session_manager_lookup_session_by_packet(mgr, &pkt);
     EXPECT_TRUE(sess);
     // update session
     EXPECT_TRUE(session_manager_update_session(mgr, sess, &pkt, 3) == 0);
@@ -418,7 +418,7 @@ TEST(TCP_ACTIVE_TO_CLOSING, BY_C2S_HALF_CLOSED_TIMEOUT)
     printf("<= Packet Parse: done\n\n");
 
     // lookup session
-    sess = session_manager_lookup_session(mgr, &pkt, 3);
+    sess = session_manager_lookup_session_by_packet(mgr, &pkt);
     EXPECT_TRUE(sess);
     // update session
     EXPECT_TRUE(session_manager_update_session(mgr, sess, &pkt, 3) == 0);
@@ -498,7 +498,7 @@ TEST(TCP_ACTIVE_TO_CLOSING, BY_S2C_HALF_CLOSED_TIMEOUT)
     printf("<= Packet Parse: done\n\n");
 
     // lookup session
-    sess = session_manager_lookup_session(mgr, &pkt, 3);
+    sess = session_manager_lookup_session_by_packet(mgr, &pkt);
     EXPECT_TRUE(sess);
     // update session
     EXPECT_TRUE(session_manager_update_session(mgr, sess, &pkt, 3) == 0);

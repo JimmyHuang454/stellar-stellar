@@ -46,7 +46,7 @@ struct session
 {
     uint64_t id;
     uint64_t stats[MAX_FLOW_DIRECTION][MAX_STAT];
-    uint64_t timestamps[MAX_TIMESTAMP]; // realtime seconds
+    uint64_t timestamps[MAX_TIMESTAMP]; // realtime msec
     struct tcp_half tcp_halfs[MAX_FLOW_DIRECTION];
     struct timeout timeout;
     struct list_head lru;

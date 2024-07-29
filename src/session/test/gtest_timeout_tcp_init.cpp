@@ -64,7 +64,7 @@ TEST(TIMEOUT, TCP_TIMEOUT_INIT)
     printf("<= Packet Parse: done\n\n");
 
     // lookup session
-    EXPECT_TRUE(session_manager_lookup_session(mgr, &pkt, 1) == NULL);
+    EXPECT_TRUE(session_manager_lookup_session_by_packet(mgr, &pkt) == NULL);
     // new session
     sess = session_manager_new_session(mgr, &pkt, 1);
     EXPECT_TRUE(sess);

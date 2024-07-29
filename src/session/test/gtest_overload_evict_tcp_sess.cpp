@@ -136,7 +136,7 @@ TEST(TCP_OVERLOAD, EVICT_NEW_SESS)
     for (uint32_t i = 0; i < RX_BURST_MAX; i++)
     {
         packet_set_ip_src_addr(&pkt, opts.max_tcp_session_num + i);
-        EXPECT_TRUE(session_manager_lookup_session(mgr, &pkt, 1) == NULL);
+        EXPECT_TRUE(session_manager_lookup_session_by_packet(mgr, &pkt) == NULL);
         EXPECT_TRUE(session_manager_new_session(mgr, &pkt, 1) == NULL);
     }
     printf("=> Session Manager: after evicte new session\n");

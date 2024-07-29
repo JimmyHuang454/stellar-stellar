@@ -1065,10 +1065,8 @@ void session_manager_free_session(struct session_manager *mgr, struct session *s
      }
 }
 
-struct session *session_manager_lookup_session(struct session_manager *mgr, const struct packet *pkt, uint64_t now_ms)
+struct session *session_manager_lookup_session_by_packet(struct session_manager *mgr, const struct packet *pkt)
 {
-     mgr->now_ms = now_ms;
-
      struct tuple6 key;
      if (packet_get_innermost_tuple6(pkt, &key))
      {
@@ -1083,6 +1081,24 @@ struct session *session_manager_lookup_session(struct session_manager *mgr, cons
      default:
           return NULL;
      }
+}
+
+struct session *session_manager_lookup_session_by_id(struct session_manager *mgr, uint64_t sess_id)
+{
+     struct session *sess = NULL;
+     sess = session_table_find_sessid(mgr->tcp_sess_table, sess_id, 1);
+     if (sess)
+     {
+          return sess;
+     }
+
+     sess = session_table_find_sessid(mgr->udp_sess_table, sess_id, 1);
+     if (sess)
+     {
+          return sess;
+     }
+
+     return NULL;
 }
 
 int session_manager_update_session(struct session_manager *mgr, struct session *sess, const struct packet *pkt, uint64_t now_ms)
