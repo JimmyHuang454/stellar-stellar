@@ -9,7 +9,7 @@ struct ip_reassembly_options
 {
     uint8_t enable;
     uint32_t timeout;        // range: [1, 60000]
-    uint32_t bucket_entries; // range: [1, 256] (must be power of 2)
+    uint32_t bucket_entries; // range: [1, 4294967295] (must be power of 2)
     uint32_t bucket_num;     // range: [1, 4294967295]
 };
 

@@ -14,7 +14,7 @@ cpu_mask = [5]
 [ip_reassembly]
 enable = 1
 timeout = 10000    # range: [1, 60000] (ms)
-bucket_entries = 8 # range: [1, 256] (must be power of 2)
+bucket_entries = 8 # range: [1, 4294967295] (must be power of 2)
 bucket_num = 4096  # range: [1, 4294967295]
 
 [session_manager]
@@ -53,4 +53,4 @@ evicted_session_filter_error_rate = 0.00001 # range: [0.0, 1.0]
 # TCP reassembly (Per direction)
 tcp_reassembly_enable = 1
 tcp_reassembly_max_timeout = 10000 # range: [1, 60000] (ms)
-tcp_reassembly_max_segments = 128  # range: [2, 512]
+tcp_reassembly_max_segments = 128  # range: [2, 4096]
