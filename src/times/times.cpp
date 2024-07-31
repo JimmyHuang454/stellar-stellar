@@ -34,7 +34,7 @@
 uint64_t stellar_get_monotonic_time_sec()
 {
     struct timespec now;
-    clock_gettime(CLOCK_MONOTONIC, &now);
+    clock_gettime(CLOCK_MONOTONIC_COARSE, &now);
 
     return TIMESPEC_TO_SEC(now);
 }
@@ -42,7 +42,7 @@ uint64_t stellar_get_monotonic_time_sec()
 uint64_t stellar_get_monotonic_time_msec()
 {
     struct timespec now;
-    clock_gettime(CLOCK_MONOTONIC, &now);
+    clock_gettime(CLOCK_MONOTONIC_COARSE, &now);
 
     return TIMESPEC_TO_MSEC(now);
 }
@@ -50,7 +50,7 @@ uint64_t stellar_get_monotonic_time_msec()
 uint64_t stellar_get_real_time_sec()
 {
     struct timespec now;
-    clock_gettime(CLOCK_REALTIME, &now);
+    clock_gettime(CLOCK_REALTIME_COARSE, &now);
 
     return TIMESPEC_TO_SEC(now);
 }

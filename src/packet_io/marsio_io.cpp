@@ -297,7 +297,7 @@ int marsio_io_ingress(struct marsio_io *handle, uint16_t thr_idx, struct packet 
         }
 
         pkt = &pkts[nr_parsed];
-        memset(pkt, 0, sizeof(struct packet));
+        //memset(pkt, 0, sizeof(struct packet));
         packet_parse(pkt, data, len);
         metadata_from_mbuff_to_packet(mbuff, pkt);
         nr_parsed++;
