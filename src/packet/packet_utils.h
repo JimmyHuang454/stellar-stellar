@@ -12,8 +12,6 @@ extern "C"
  * metadata utils
  ******************************************************************************/
 
-void packet_set_route_ctx(struct packet *pkt, const struct route_ctx *ctx);
-const struct route_ctx *packet_get_route_ctx(const struct packet *pkt);
 
 void packet_set_sids(struct packet *pkt, const struct sids *sids);
 const struct sids *packet_get_sids(const struct packet *pkt);
@@ -37,8 +35,6 @@ enum packet_direction packet_get_direction(const struct packet *pkt);
 void packet_set_action(struct packet *pkt, enum packet_action action);
 enum packet_action packet_get_action(const struct packet *pkt);
 
-void packet_set_origin_ctx(struct packet *pkt, void *ctx);
-const void *packet_get_origin_ctx(const struct packet *pkt);
 
 /******************************************************************************
  * tuple uitls
