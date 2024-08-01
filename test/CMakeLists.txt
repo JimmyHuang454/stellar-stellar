@@ -1,2 +1,3 @@
 add_subdirectory(packet_inject)
 add_subdirectory(packet_tool)
+add_subdirectory(debug_plugin)

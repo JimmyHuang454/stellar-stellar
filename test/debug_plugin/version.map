@@ -1,0 +1,7 @@
+DEBUG_PLUGIN {
+global:
+	debug_plugin_init;
+	debug_plugin_exit;
+
+local: *;
+};

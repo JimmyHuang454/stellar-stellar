@@ -1,0 +1,4 @@
+[[plugin]]
+path = "./plugin/libdebug_plugin.so"
+init = "debug_plugin_init"
+exit = "debug_plugin_exit"

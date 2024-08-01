@@ -12,6 +12,7 @@
 #include "packet_layer.h"
 #include "packet_parse.h"
 #include "packet_craft.h"
+#include "packet_utils.h"
 
 #define PRINT_GREEN(fmt, ...) printf("\033[0;32m" fmt "\033[0m\n", ##__VA_ARGS__)
 #define PRINT_RED(fmt, ...) printf("\033[0;31m" fmt "\033[0m\n", ##__VA_ARGS__)
@@ -191,6 +192,8 @@ TEST(PACKET_CRAFT_TCP, ETH_IP4_TCP)
 		// printf(("idx: %d, orig: %02x, new: %02x\n"), i, orig_pkt_data[i], new_pkt_data[i]);
 		EXPECT_TRUE(orig_pkt_data[i] == new_pkt_data[i]);
 	}
+
+	packet_free(new_pkt);
 }
 #endif
 
@@ -336,6 +339,8 @@ TEST(PACKET_CRAFT_TCP, ETH_IP4_IP6_TCP)
 		// printf(("idx: %d, orig: %02x, new: %02x\n"), i, orig_pkt_data[i], new_pkt_data[i]);
 		EXPECT_TRUE(orig_pkt_data[i] == new_pkt_data[i]);
 	}
+
+	packet_free(new_pkt);
 }
 #endif
 
@@ -574,6 +579,8 @@ TEST(PACKET_CRAFT_TCP, ETH_IP6_UDP_GTP_IP4_TCP)
 		// printf(("idx: %d, orig: %02x, new: %02x\n"), i, orig_pkt_data[i], new_pkt_data[i]);
 		EXPECT_TRUE(orig_pkt_data[i] == new_pkt_data[i]);
 	}
+
+	packet_free(new_pkt);
 }
 #endif
 
@@ -780,6 +787,8 @@ TEST(PACKET_CRAFT_TCP, ETH_IP4_GRE_IP6_TCP)
 		// printf(("idx: %d, orig: %02x, new: %02x\n"), i, orig_pkt_data[i], new_pkt_data[i]);
 		EXPECT_TRUE(orig_pkt_data[i] == new_pkt_data[i]);
 	}
+
+	packet_free(new_pkt);
 }
 #endif
 
@@ -1011,6 +1020,8 @@ TEST(PACKET_CRAFT_UDP, ETH_VLAN_IPv6_IPv4_GRE_PPP_IPv4_UDP_DNS)
 		printf(("idx: %d, orig: %02x, new: %02x\n"), i, orig_pkt_data[i], new_pkt_data[i]);
 		EXPECT_TRUE(orig_pkt_data[i] == new_pkt_data[i]);
 	}
+
+	packet_free(new_pkt);
 }
 #endif
 
