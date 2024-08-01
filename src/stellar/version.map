@@ -18,6 +18,9 @@ global:
 	craft_udp_packet;
 	craft_packet_from_scratch;
 
+	tcp_segment_get_data;
+	tcp_segment_get_len;
+
 	session_exdata_free;
 	stellar_session_exdata_new_index;
 	session_exdata_set;
@@ -37,7 +40,6 @@ global:
 	session_get_type;
 	session_get_current_state;
 	session_get0_current_packet;
-	session_get0_current_payload;
 	session_get_closing_reason;
 	session_get_direction;
 	session_get_current_flow_direction;
