@@ -1,145 +1,17 @@
-#include <assert.h>
-#include "plugin_manager.h"
-#include "session_utils.h"
-#include "packet_utils.h"
-#include "stellar_core.h"
+#include "plugin_manager_interna.h"
+#include "stellar/session.h"
 #include "stellar/utils.h"
-#include "stellar/session_exdata.h"
-#include "stellar/session_mq.h"
-#include "tcp_reassembly.h"
-
-extern "C"
-{
-    #include "uthash/utlist.h"
-    #include "uthash/utarray.h"
-    #include "bitmap/bitmap.h"
-}
-
-struct plugin_manager_schema
-{
-	struct stellar *st;
-	UT_array *session_exdata_schema_array;
-	UT_array *plugin_load_specs_array;
-	UT_array *session_mq_schema_array;
-	UT_array *registered_session_plugin_array;
-	UT_array *registered_packet_plugin_array;
-	UT_array *registered_polling_plugin_array;
-	int topic_num;
-	int subscriber_num;
-	int tcp_topic_id;
-	int udp_topic_id;
-	int tcp_stream_topic_id;
-	int egress_topic_id;
-	int control_packet_topic_id;
-};
-
-
-struct session_exdata_schema
-{
-	char *name;
-	session_exdata_free *free_func;
-	void *free_arg;
-	int idx;
-};
-
-struct session_message
-{
-	int topic_id;
-    void *msg_data;
-    struct session_message *next, *prev;
-};
-
-typedef struct session_mq_subscriber 
-{
-	int topic_subscriber_idx;
-	int session_plugin_id;
-    on_msg_cb_func *msg_cb;
-    struct session_mq_subscriber *next, *prev;
-}session_mq_subscribers;
-
-struct session_mq_topic_schema
-{
-	char *topic_name;
-	msg_free_cb_func *free_cb;
-	void *free_cb_arg;
-	int topic_id;
-	int subscriber_cnt;
-	struct session_mq_subscriber *subscribers; 
-};
-
-enum plugin_ctx_state
-{ INIT, ACTIVE, EXIT };
-
-struct session_plugin_ctx_runtime
-{
-	enum plugin_ctx_state state;
-	int session_plugin_id;
-	void *plugin_ctx;
-};
-
-struct plugin_exdata
-{
-	void *exdata;
-};
-
-struct plugin_manager_runtime
-{
-	struct plugin_manager_schema *plug_mgr;
-	struct session *sess;
-	struct session_message *pending_mq;// message list
-	struct session_message *delivered_mq;// message list
-	struct bitmap *session_mq_status; //N * M bits, N topic, M subscriber
-	struct plugin_exdata *plugin_exdata_array;
-	struct session_plugin_ctx_runtime *plugin_ctx_array;//N plugins TODO: call alloc and free
-	int current_session_plugin_id;
-};
-
-struct registered_packet_plugin_schema
-{
-	char ip_protocol;
-	plugin_on_packet_func *on_packet;
-	void *plugin_env;
-};
-
-struct registered_polling_plugin_schema
-{
-	plugin_on_polling_func *on_polling;
-	void *plugin_env;
-};
-
-struct session_mq_subscriber_info
-{
-	int topic_id;
-	int subscriber_idx;
-};
-
-struct registered_session_plugin_schema
-{
-	session_ctx_new_func *on_ctx_new;
-	session_ctx_free_func *on_ctx_free;
-	void *plugin_env;
-	UT_array *registed_session_mq_subscriber_info;
-};
-
-#define PACKET_PULGIN_ID_BASE 0x10000
-#define POLLING_PULGIN_ID_BASE 0x20000
-
-/*******************************
- * PLUGIN MANAGER INIT & EXIT *
- *******************************/
-
-#include <dlfcn.h>
 #include "toml/toml.h"
+#include "uthash/utlist.h"
 
-struct plugin_specific
-{
-	char plugin_name[256];
-	plugin_on_load_func *load_cb;
-	plugin_on_unload_func *unload_cb;
-	void *plugin_ctx;
-};
+#include "stellar/stellar_core.h"
+#include "session/session_utils.h"
+#include "tuple/tuple.h"
+#include "packet/packet_utils.h"
 
+UT_icd plugin_specs_icd = {sizeof(struct plugin_specific), NULL, NULL, NULL};
 
+// TODO: set scratch_sess to per_thread_data
 thread_local struct session *per_thread_scratch_sess;
 
 inline static void plugin_manager_scratch_session_set(struct session *sess)
@@ -152,7 +24,6 @@ inline static struct session *plugin_manager_scratch_session_get()
 	return per_thread_scratch_sess;
 }
 
-UT_icd plugin_specs_icd = {sizeof(struct plugin_specific), NULL, NULL, NULL};
 
 static struct plugin_specific *plugin_specs_load(const char *toml_conf_path, int *spec_num)
 {
@@ -169,7 +40,7 @@ static struct plugin_specific *plugin_specs_load(const char *toml_conf_path, int
     toml_array_t* plugin_array = toml_array_in(conf, "plugin");
 	if(plugin_array==NULL)return NULL;
     *spec_num = toml_array_nelem(plugin_array);
-     struct plugin_specific* plugins = ALLOC(struct plugin_specific, *spec_num);
+     struct plugin_specific* plugins = CALLOC(struct plugin_specific, *spec_num);
 
     for (int i = 0; i < *spec_num; i++) {
         toml_table_t* plugin = toml_table_at(plugin_array, i);
@@ -212,6 +83,28 @@ PLUGIN_SPEC_LOAD_ERROR:
 	return NULL;	
 }
 
+static struct plugin_manger_per_thread_data *plugin_manager_per_thread_data_new(struct stellar *st)
+{
+	if(st == NULL)return NULL;
+	int thread_num=stellar_get_worker_thread_num(st);
+	struct plugin_manger_per_thread_data *per_thread_data = CALLOC(struct plugin_manger_per_thread_data, thread_num);
+	return per_thread_data;
+}
+
+static void plugin_manager_per_thread_data_free(struct plugin_manger_per_thread_data *per_thread_data, struct stellar *st)
+{
+	if(per_thread_data == NULL || st == NULL)return;
+	int thread_num=stellar_get_worker_thread_num(st);
+	struct plugin_manger_per_thread_data *p_data;
+	for (int i = 0; i < thread_num; i++)
+	{
+		p_data=per_thread_data+i;
+		if(p_data->per_thread_pkt_exdata_array.exdata_array)FREE(p_data->per_thread_pkt_exdata_array.exdata_array);
+	}
+	FREE(per_thread_data);
+	return;
+}
+
 static void tcp_stream_msg_free_fn(void *msg, void *msg_free_arg)
 {
 	struct session *cur_sess = plugin_manager_scratch_session_get();
@@ -226,39 +119,39 @@ struct plugin_manager_schema *plugin_manager_init(struct stellar *st, const char
 	{
 		return NULL;
 	}
-	struct plugin_manager_schema *pm = ALLOC(struct plugin_manager_schema, 1);
+	struct plugin_manager_schema *plug_mgr = CALLOC(struct plugin_manager_schema, 1);
+	plug_mgr->max_message_dispatch=MAX_MSG_PER_DISPATCH;
 	if(spec_num > 0)
 	{
-		utarray_new(pm->plugin_load_specs_array,&plugin_specs_icd);
-		utarray_reserve(pm->plugin_load_specs_array, spec_num);
+		utarray_new(plug_mgr->plugin_load_specs_array,&plugin_specs_icd);
+		utarray_reserve(plug_mgr->plugin_load_specs_array, spec_num);
 	}
 
-	pm->st = st;
-	stellar_set_plugin_manger(st, pm);
-	pm->tcp_topic_id=stellar_session_mq_create_topic(st, TOPIC_TCP, NULL, NULL);
-	pm->tcp_stream_topic_id=stellar_session_mq_create_topic(st, TOPIC_TCP_STREAM, tcp_stream_msg_free_fn, NULL);
-	pm->udp_topic_id=stellar_session_mq_create_topic(st, TOPIC_UDP, NULL, NULL);
-	pm->egress_topic_id=stellar_session_mq_create_topic(st, TOPIC_EGRESS, NULL, NULL);
-	pm->control_packet_topic_id=stellar_session_mq_create_topic(st, TOPIC_CONTROL_PACKET, NULL, NULL);
+	plug_mgr->st = st;
+	stellar_set_plugin_manger(st, plug_mgr);
+
+
+	plug_mgr->tcp_topic_id=stellar_mq_create_topic(st, TOPIC_TCP, NULL, NULL);
+	plug_mgr->tcp_stream_topic_id=stellar_mq_create_topic(st, TOPIC_TCP_STREAM, tcp_stream_msg_free_fn, NULL);
+	plug_mgr->udp_topic_id=stellar_mq_create_topic(st, TOPIC_UDP, NULL, NULL);
+	plug_mgr->egress_topic_id=stellar_mq_create_topic(st, TOPIC_EGRESS, NULL, NULL);
+	plug_mgr->control_packet_topic_id=stellar_mq_create_topic(st, TOPIC_CONTROL_PACKET, NULL, NULL);
 
 	for(int i = 0; i < spec_num; i++)
 	{
 		if (specs[i].load_cb != NULL)
 		{
 			specs[i].plugin_ctx=specs[i].load_cb(st);
-			utarray_push_back(pm->plugin_load_specs_array, &specs[i]);
+			utarray_push_back(plug_mgr->plugin_load_specs_array, &specs[i]);
 		}
 	}
 	FREE(specs);
-	return pm;
+	plug_mgr->per_thread_data = plugin_manager_per_thread_data_new(st);	
+	return plug_mgr;
 }
 
 void plugin_manager_exit(struct plugin_manager_schema *plug_mgr)
 {
-	if (plug_mgr == NULL)
-	{
-		return;
-	}
 	struct plugin_specific *p=NULL;
     if (plug_mgr->plugin_load_specs_array)
     {
@@ -269,17 +162,25 @@ void plugin_manager_exit(struct plugin_manager_schema *plug_mgr)
         }
         utarray_free(plug_mgr->plugin_load_specs_array);
     }
-    if(plug_mgr->session_mq_schema_array)
+    if(plug_mgr->stellar_mq_schema_array)
 	{
-		for(unsigned int i = 0; i < utarray_len(plug_mgr->session_mq_schema_array); i++)
+		for(unsigned int i = 0; i < utarray_len(plug_mgr->stellar_mq_schema_array); i++)
 		{
-			stellar_session_mq_destroy_topic(plug_mgr->st, i);
+			stellar_mq_destroy_topic( plug_mgr->st, i);
 		}
-		utarray_free(plug_mgr->session_mq_schema_array);
+		utarray_free(plug_mgr->stellar_mq_schema_array);
 	}
-	if(plug_mgr->session_exdata_schema_array)utarray_free(plug_mgr->session_exdata_schema_array);
-	if(plug_mgr->registered_packet_plugin_array)utarray_free(plug_mgr->registered_packet_plugin_array);
+	if(plug_mgr->stellar_exdata_schema_array)utarray_free(plug_mgr->stellar_exdata_schema_array);
 	if(plug_mgr->registered_polling_plugin_array)utarray_free(plug_mgr->registered_polling_plugin_array);
+	if(plug_mgr->registered_packet_plugin_array)
+	{
+        struct registered_packet_plugin_schema *s = NULL;
+        while ((s = (struct registered_packet_plugin_schema *)utarray_next(plug_mgr->registered_packet_plugin_array, s)))
+        {
+			if(s->registed_packet_mq_subscriber_info)utarray_free(s->registed_packet_mq_subscriber_info);
+        }
+        utarray_free(plug_mgr->registered_packet_plugin_array);
+	}	
 	if(plug_mgr->registered_session_plugin_array)
 	{
         struct registered_session_plugin_schema *s = NULL;
@@ -289,94 +190,162 @@ void plugin_manager_exit(struct plugin_manager_schema *plug_mgr)
         }
         utarray_free(plug_mgr->registered_session_plugin_array);
 	}
+	plugin_manager_per_thread_data_free(plug_mgr->per_thread_data, plug_mgr->st);
 	FREE(plug_mgr);
 	return;
 }
 
-
 /*******************************
- * SESSION EXDATA *
+ * STELLAR EXDATA *
  *******************************/
 
-static void session_exdata_met_copy(void *_dst, const void *_src)
+static void stellar_exdata_met_copy(void *_dst, const void *_src)
 {
-    struct session_exdata_schema *dst = (struct session_exdata_schema *)_dst, *src = (struct session_exdata_schema *)_src;
+    struct stellar_exdata_schema *dst = (struct stellar_exdata_schema *)_dst, *src = (struct stellar_exdata_schema *)_src;
     dst->free_func = src->free_func;
     dst->free_arg = src->free_arg;
     dst->idx = src->idx;
     dst->name = src->name ? strdup(src->name) : NULL;
 }
 
-static void session_exdata_met_dtor(void *_elt)
+static void stellar_exdata_met_dtor(void *_elt)
 {
-    struct session_exdata_schema *elt = (struct session_exdata_schema *)_elt;
+    struct stellar_exdata_schema *elt = (struct stellar_exdata_schema *)_elt;
     if (elt->name)
         FREE(elt->name);
 }
 
-UT_icd session_exdata_meta_icd = {sizeof(struct session_exdata_schema), NULL, session_exdata_met_copy, session_exdata_met_dtor};
+UT_icd stellar_exdata_meta_icd = {sizeof(struct stellar_exdata_schema), NULL, stellar_exdata_met_copy, stellar_exdata_met_dtor};
 
-
-int stellar_session_exdata_new_index(struct stellar *st, const char *name, session_exdata_free *free_func,void *free_arg) 
+int stellar_exdata_new_index(struct stellar *st, const char *name, stellar_exdata_free *free_func,void *free_arg) 
 {
+	if(st==NULL || name==NULL)return -1;
 	struct plugin_manager_schema *plug_mgr = stellar_get_plugin_manager(st);
-	if(plug_mgr->session_exdata_schema_array == NULL)
+	if(plug_mgr->stellar_exdata_schema_array == NULL)
 	{
-		utarray_new(plug_mgr->session_exdata_schema_array, &session_exdata_meta_icd);
+		utarray_new(plug_mgr->stellar_exdata_schema_array, &stellar_exdata_meta_icd);
 	}
-	if(plug_mgr->session_exdata_schema_array == NULL)return -1;
-	unsigned int len = utarray_len(plug_mgr->session_exdata_schema_array);
-	struct session_exdata_schema *t_schema;
+	if(plug_mgr->stellar_exdata_schema_array == NULL)return -1;
+	unsigned int len = utarray_len(plug_mgr->stellar_exdata_schema_array);
+	struct stellar_exdata_schema *t_schema;
 	for(unsigned int i = 0; i < len; i++)
 	{
-		t_schema = (struct session_exdata_schema *)utarray_eltptr(plug_mgr->session_exdata_schema_array, i);
+		t_schema = (struct stellar_exdata_schema *)utarray_eltptr(plug_mgr->stellar_exdata_schema_array, i);
 		if(strcmp(t_schema->name, name) == 0)
 		{
+			t_schema->free_func=free_func;
+			t_schema->free_arg=free_arg;
 			return t_schema->idx;
 		}
 	}
-	struct session_exdata_schema new_schema;
-	memset(&new_schema, 0, sizeof(struct session_exdata_schema));
+	struct stellar_exdata_schema new_schema;
+	memset(&new_schema, 0, sizeof(struct stellar_exdata_schema));
 	new_schema.free_func=free_func;
 	new_schema.name=(char *)name;
 	new_schema.idx=len;
 	new_schema.free_arg=free_arg;
-	utarray_push_back(plug_mgr->session_exdata_schema_array, &new_schema);
+	utarray_push_back(plug_mgr->stellar_exdata_schema_array, &new_schema);
 	return new_schema.idx;
 }
+
+int stellar_exdata_set(UT_array *exdata_schema, struct stellar_exdata *exdata_array, int idx, void *ex_ptr)
+{
+	if(exdata_schema == NULL|| exdata_array == NULL)return -1;
+	unsigned int len=utarray_len(exdata_schema);
+	if(len < (unsigned int)idx)return -1;
+	if((exdata_array+idx)->state == EXIT)return -1;
+	(exdata_array+idx)->exdata=ex_ptr;
+	return 0;
+}
+
+void *stellar_exdata_get(UT_array *exdata_schema, struct stellar_exdata *exdata_array, int idx)
+{
+	if(exdata_schema == NULL|| exdata_array == NULL)return NULL;
+	unsigned int len = utarray_len(exdata_schema);
+	if(len < (unsigned int)idx)return NULL;
+	if((exdata_array+idx)->state == EXIT)return NULL;
+	return (exdata_array+idx)->exdata;
+}
+
+/*******************************
+ * PACKET EXDATA *
+ *******************************/
+static struct stellar_exdata *per_thread_packet_exdata_arrary_get(struct plugin_manager_schema *plug_mgr)
+{
+	if(plug_mgr==NULL || plug_mgr->stellar_exdata_schema_array == NULL)return NULL;
+	int tid=stellar_get_current_thread_index();
+	if(plug_mgr->per_thread_data[tid].per_thread_pkt_exdata_array.exdata_array == NULL)
+	{
+		unsigned int len = utarray_len(plug_mgr->stellar_exdata_schema_array);
+		plug_mgr->per_thread_data[tid].per_thread_pkt_exdata_array.exdata_array = CALLOC(struct stellar_exdata, len);
+	}
+	return plug_mgr->per_thread_data[tid].per_thread_pkt_exdata_array.exdata_array;	
+}
+
+static void per_thread_packet_exdata_arrary_clean(struct plugin_manager_schema *plug_mgr)
+{
+	if(plug_mgr==NULL || plug_mgr->stellar_exdata_schema_array == NULL)return;
+	unsigned int len=utarray_len(plug_mgr->stellar_exdata_schema_array);
+	struct stellar_exdata *per_thread_pkt_exdata_arrary = per_thread_packet_exdata_arrary_get(plug_mgr);
+	if(per_thread_pkt_exdata_arrary == NULL)return;
+	for (unsigned int i = 0; i < len; i++)
+	{
+		void *exdata = (per_thread_pkt_exdata_arrary + i)->exdata;
+		(per_thread_pkt_exdata_arrary + i)->state=EXIT;
+		struct stellar_exdata_schema *schema = (struct stellar_exdata_schema *)utarray_eltptr(plug_mgr->stellar_exdata_schema_array, i);
+		if (exdata)
+		{
+			if (schema->free_func)
+			{
+				schema->free_func(i, exdata, schema->free_arg);
+			}
+			(per_thread_pkt_exdata_arrary + i)->exdata=NULL;
+		}
+		(per_thread_pkt_exdata_arrary + i)->state=INIT;
+	}
+}
+
+int packet_exdata_set(struct packet *pkt, int idx, void *ex_ptr)
+{
+	if(pkt == NULL)return -1;
+	struct plugin_manager_schema *plug_mgr = (struct plugin_manager_schema *)packet_get_user_data(pkt);
+	return stellar_exdata_set(plug_mgr->stellar_exdata_schema_array, per_thread_packet_exdata_arrary_get(plug_mgr), idx, ex_ptr);
+}
+
+void *packet_exdata_get(struct packet *pkt, int idx)
+{
+	if(pkt == NULL)return NULL;
+	struct plugin_manager_schema *plug_mgr = (struct plugin_manager_schema *)packet_get_user_data(pkt);
+	return stellar_exdata_get( plug_mgr->stellar_exdata_schema_array, per_thread_packet_exdata_arrary_get(plug_mgr), idx);
+}
+
+/*******************************
+ * SESSION EXDATA *
+ *******************************/
 
 int session_exdata_set(struct session *sess, int idx, void *ex_ptr)
 {
 	struct plugin_manager_runtime *plug_mgr_rt = (struct plugin_manager_runtime *)session_get_user_data(sess);
 	if(plug_mgr_rt == NULL)return -1;
-	if(plug_mgr_rt->plug_mgr->session_exdata_schema_array == NULL)return -1;
-	unsigned int len=utarray_len(plug_mgr_rt->plug_mgr->session_exdata_schema_array);
-	if(len < (unsigned int)idx)return -1;
-	if(plug_mgr_rt->plugin_exdata_array==NULL)return -1;
-	(plug_mgr_rt->plugin_exdata_array+idx)->exdata=ex_ptr;
-	return 0;
+	if(plug_mgr_rt->plug_mgr->stellar_exdata_schema_array == NULL)return -1;
+	return stellar_exdata_set(plug_mgr_rt->plug_mgr->stellar_exdata_schema_array, plug_mgr_rt->sess_exdata_array, idx, ex_ptr);
 }
 
 void *session_exdata_get(struct session *sess, int idx)
 {
-	struct plugin_manager_runtime *plug_mgr_rt =  (struct plugin_manager_runtime *)session_get_user_data(sess);
+	struct plugin_manager_runtime *plug_mgr_rt = (struct plugin_manager_runtime *)session_get_user_data(sess);
 	if(plug_mgr_rt == NULL)return NULL;
-	if(plug_mgr_rt->plug_mgr->session_exdata_schema_array==NULL)return NULL;
-	unsigned int len = utarray_len(plug_mgr_rt->plug_mgr->session_exdata_schema_array);
-	if(len < (unsigned int)idx)return NULL;
-	return (plug_mgr_rt->plugin_exdata_array+idx)->exdata;
+	if(plug_mgr_rt->plug_mgr->stellar_exdata_schema_array==NULL)return NULL;
+	return stellar_exdata_get(plug_mgr_rt->plug_mgr->stellar_exdata_schema_array, plug_mgr_rt->sess_exdata_array, idx);
 }
 
 /*******************************
- * SESSION MQ *
+ * STELLAR MQ *
  *******************************/
-
-
-
-static void session_mq_topic_schema_copy(void *_dst, const void *_src)
+static void stellar_mq_topic_schema_copy(void *_dst, const void *_src)
 {
-    struct session_mq_topic_schema *dst = (struct session_mq_topic_schema *)_dst,
-                                   *src = (struct session_mq_topic_schema *)_src;
+    struct stellar_mq_topic_schema *dst = (struct stellar_mq_topic_schema *)_dst,
+                                   *src = (struct stellar_mq_topic_schema *)_src;
     dst->subscribers = src->subscribers;
     dst->free_cb = src->free_cb;
     dst->free_cb_arg = src->free_cb_arg;
@@ -385,36 +354,27 @@ static void session_mq_topic_schema_copy(void *_dst, const void *_src)
     dst->topic_name = src->topic_name ? strdup(src->topic_name) : NULL;
 }
 
-static void session_mq_topic_schema_dtor(void *_elt)
+static void stellar_mq_topic_schema_dtor(void *_elt)
 {
-    struct session_mq_topic_schema *elt = (struct session_mq_topic_schema *)_elt;
+    struct stellar_mq_topic_schema *elt = (struct stellar_mq_topic_schema *)_elt;
     if (elt->topic_name)
         FREE(elt->topic_name);
     // FREE(elt); // free the item
 }
 
-UT_icd session_mq_topic_schema_icd = {sizeof(struct session_mq_topic_schema), NULL, session_mq_topic_schema_copy, session_mq_topic_schema_dtor};
+UT_icd stellar_mq_topic_schema_icd = {sizeof(struct stellar_mq_topic_schema), NULL, stellar_mq_topic_schema_copy, stellar_mq_topic_schema_dtor};
 
-void session_mq_free(struct session_message *head)
+int stellar_mq_get_topic_id(struct stellar *st, const char *topic_name)
 {
-	struct session_message *elt, *tmp;
-    DL_FOREACH_SAFE(head, elt, tmp)
-    {
-        DL_DELETE(head, elt);
-        FREE(elt);
-    }
-	FREE(head);
-}
+	struct plugin_manager_schema *plug_mgr = stellar_get_plugin_manager(st);
+	UT_array *mq_schema_array=plug_mgr->stellar_mq_schema_array;
 
-int stellar_session_mq_get_topic_id(struct stellar *st, const char *topic_name)
-{
-	struct plugin_manager_schema *plug_mgr = stellar_get_plugin_manager(st);;
-	if(topic_name == NULL || plug_mgr == NULL || plug_mgr->session_mq_schema_array == NULL)return -1;
-	unsigned int len = utarray_len(plug_mgr->session_mq_schema_array);
-	struct session_mq_topic_schema *t_schema;
+	if(topic_name == NULL || mq_schema_array == NULL )return -1;
+	unsigned int len = utarray_len(mq_schema_array);
+	struct stellar_mq_topic_schema *t_schema;
 	for(unsigned int i = 0; i < len; i++)
 	{
-		t_schema = (struct session_mq_topic_schema *)utarray_eltptr(plug_mgr->session_mq_schema_array, i);
+		t_schema = (struct stellar_mq_topic_schema *)utarray_eltptr(mq_schema_array, i);
 		if(strcmp(t_schema->topic_name, topic_name) == 0)
 		{
 			return i;
@@ -423,78 +383,338 @@ int stellar_session_mq_get_topic_id(struct stellar *st, const char *topic_name)
 	return -1;
 }
 
-int stellar_session_mq_update_topic(struct stellar *st, int topic_id, msg_free_cb_func *msg_free_cb, void *msg_free_arg)
+int stellar_mq_update_topic(struct stellar *st, int topic_id, stellar_msg_free_cb_func *msg_free_cb, void *msg_free_arg)
 {
 	struct plugin_manager_schema *plug_mgr = stellar_get_plugin_manager(st);
-	if(plug_mgr->session_mq_schema_array == NULL)return -1;
-	unsigned int len = utarray_len(plug_mgr->session_mq_schema_array);
+	UT_array *mq_schema_array=plug_mgr->stellar_mq_schema_array;
+	if(mq_schema_array == NULL)return -1;
+	unsigned int len = utarray_len(mq_schema_array);
 	if(len < (unsigned int)topic_id)return -1;
-	struct session_mq_topic_schema *t_schema = (struct session_mq_topic_schema *)utarray_eltptr(plug_mgr->session_mq_schema_array, (unsigned int)topic_id);
+	struct stellar_mq_topic_schema *t_schema = (struct stellar_mq_topic_schema *)utarray_eltptr(mq_schema_array, (unsigned int)topic_id);
 	if(t_schema == NULL)return -1;
 	t_schema->free_cb=msg_free_cb;
 	t_schema->free_cb_arg=msg_free_arg;
 	return 0;
 }
 
-int stellar_session_mq_create_topic(struct stellar *st, const char *topic_name, msg_free_cb_func *msg_free_cb, void *msg_free_arg)
+int stellar_mq_create_topic(struct stellar *st, const char *topic_name, stellar_msg_free_cb_func *msg_free_cb, void *msg_free_arg)
 {
 	struct plugin_manager_schema *plug_mgr = stellar_get_plugin_manager(st);
-	if(plug_mgr->session_mq_schema_array == NULL)
+	if(plug_mgr->stellar_mq_schema_array == NULL)
 	{
-		utarray_new(plug_mgr->session_mq_schema_array, &session_mq_topic_schema_icd);
+		utarray_new(plug_mgr->stellar_mq_schema_array, &stellar_mq_topic_schema_icd);
 	}
-	unsigned int len = utarray_len(plug_mgr->session_mq_schema_array);
-	if(stellar_session_mq_get_topic_id(st, topic_name) >= 0)
+	unsigned int len = utarray_len(plug_mgr->stellar_mq_schema_array);
+	if(stellar_mq_get_topic_id(st, topic_name) >= 0)
 	{
 		return -1;
 	}
-	struct session_mq_topic_schema t_schema;
-	memset(&t_schema, 0, sizeof(struct session_mq_topic_schema));
+	struct stellar_mq_topic_schema t_schema;
+	memset(&t_schema, 0, sizeof(struct stellar_mq_topic_schema));
 	t_schema.free_cb=msg_free_cb;
 	t_schema.topic_name=(char *)topic_name;
 	t_schema.topic_id=len;//topid_id equals arrary index
 	t_schema.free_cb_arg=msg_free_arg;
 	t_schema.subscribers=NULL;
 	t_schema.subscriber_cnt=0;
-	utarray_push_back(plug_mgr->session_mq_schema_array, &t_schema);
-	plug_mgr->topic_num+=1;
+	utarray_push_back(plug_mgr->stellar_mq_schema_array, &t_schema);
+	plug_mgr->stellar_mq_topic_num+=1;
 	return t_schema.topic_id;	
 }
 
-int stellar_session_mq_destroy_topic(struct stellar *st, int topic_id)
+int stellar_mq_destroy_topic(struct stellar *st, int topic_id)
 {
 	struct plugin_manager_schema *plug_mgr = stellar_get_plugin_manager(st);
-	if(plug_mgr->session_mq_schema_array==NULL)return 0;
-    unsigned int len = utarray_len(plug_mgr->session_mq_schema_array);
+	if(plug_mgr->stellar_mq_schema_array==NULL)return -1;
+    unsigned int len = utarray_len(plug_mgr->stellar_mq_schema_array);
     if (len <= (unsigned int)topic_id)
         return -1;
-    struct session_mq_topic_schema *topic =
-        (struct session_mq_topic_schema *)utarray_eltptr(plug_mgr->session_mq_schema_array, (unsigned int)topic_id);
-    struct session_mq_subscriber *sub_elt, *sub_tmp;
+    struct stellar_mq_topic_schema *topic =
+        (struct stellar_mq_topic_schema *)utarray_eltptr(plug_mgr->stellar_mq_schema_array, (unsigned int)topic_id);
+    struct stellar_mq_subscriber *sub_elt, *sub_tmp;
 
+	if(topic == NULL)return -1;
+
+    if (topic->is_destroyed == 1)return 0;
+
+    DL_FOREACH_SAFE(topic->subscribers, sub_elt, sub_tmp)
+    {
+        DL_DELETE(topic->subscribers, sub_elt);
+        FREE(sub_elt);
+    }
+    topic->is_destroyed = 1;
+	plug_mgr->stellar_mq_topic_num-=1;
+    return 1; // success
+}
+
+static int stellar_mq_publish_message(enum stellar_topic_type type, int topic_id, void *data, UT_array *stellar_mq_schema, struct stellar_message *priority_mq[], enum stellar_mq_priority priority)
+{
+	if(stellar_mq_schema==NULL || topic_id < 0)return -1;
+    unsigned int len = utarray_len(stellar_mq_schema);
+    if (len <= (unsigned int)topic_id)return -1;
+	struct stellar_message *msg= CALLOC(struct stellar_message,1);
+	msg->header.topic_id = topic_id;
+	msg->header.type=type;
+	msg->header.priority = priority;
+	msg->body = data;
+	DL_APPEND(priority_mq[priority], msg);
+	return 0;
+}
+
+UT_icd stellar_mq_subscriber_info_icd = {sizeof(struct stellar_mq_subscriber_info), NULL, NULL, NULL};
+
+static int stellar_mq_subscribe(struct plugin_manager_schema *plug_mgr, int topic_id, void *plugin_on_msg_cb, int plugin_idx, UT_array *registed_mq_subscriber_info)
+{
+	if(plug_mgr == NULL || plug_mgr->stellar_mq_schema_array==NULL || registed_mq_subscriber_info == NULL)return -1;
+
+    unsigned int len = utarray_len(plug_mgr->stellar_mq_schema_array);
+    if (len <= (unsigned int)topic_id)return -1;
+
+    struct stellar_mq_topic_schema *topic = (struct stellar_mq_topic_schema *)utarray_eltptr(plug_mgr->stellar_mq_schema_array, (unsigned int)topic_id);
+	if(topic==NULL)return -1;
+
+	// if plugin already subscribe current topic, return 0
+	struct stellar_mq_subscriber_info *p=NULL;
+  	while( (p=(struct stellar_mq_subscriber_info *)utarray_next(registed_mq_subscriber_info,p))) 
+	{
+		if(p->topic_id==topic_id)
+		{
+			struct stellar_mq_subscriber *tmp_subscriber=topic->subscribers;
+			int cnt=0;
+			while(tmp_subscriber)
+			{
+				if(cnt==p->subscriber_idx)
+				{
+					tmp_subscriber->msg_cb=plugin_on_msg_cb;
+					return 0;
+				}
+				cnt++;
+				tmp_subscriber=tmp_subscriber->next;
+			}
+		}
+	};
+
+	struct stellar_mq_subscriber *new_subscriber = CALLOC(struct stellar_mq_subscriber,1);
+	new_subscriber->topic_subscriber_idx = topic->subscriber_cnt;
+	new_subscriber->plugin_idx = plugin_idx;
+    new_subscriber->msg_cb = plugin_on_msg_cb;
+	DL_APPEND(topic->subscribers, new_subscriber);
+
+	struct stellar_mq_subscriber_info sub_info;
+	memset(&sub_info, 0, sizeof(struct stellar_mq_subscriber_info));
+	sub_info.topic_id=topic_id;
+	sub_info.subscriber_idx=topic->subscriber_cnt;	
+	utarray_push_back(registed_mq_subscriber_info, &sub_info);
+	topic->subscriber_cnt+=1;
+	plug_mgr->session_topic_subscriber_num+=1;
+	return 0;
+}
+
+static void stellar_mq_dispatch_one_session_message(struct session *sess, struct stellar_message *mq_elt)
+{
+	struct plugin_manager_runtime *plug_mgr_rt = (struct plugin_manager_runtime *)session_get_user_data(sess);
+    struct stellar_mq_subscriber *sub_elt, *sub_tmp;
+	struct registered_session_plugin_schema *session_plugin_schema;
+	struct session_plugin_ctx_runtime *plugin_ctx_rt;
+    struct stellar_mq_topic_schema *topic = (struct stellar_mq_topic_schema *)utarray_eltptr(plug_mgr_rt->plug_mgr->stellar_mq_schema_array, 
+																							(unsigned int)(mq_elt->header.topic_id));
+
+    if (topic)
+    {
+        int cur_sub_idx = 0;
+        DL_FOREACH_SAFE(topic->subscribers, sub_elt, sub_tmp)
+        {
+            plug_mgr_rt->current_session_plugin_id = sub_elt->plugin_idx;
+            if (bitmap_get(plug_mgr_rt->session_mq_status, cur_sub_idx, mq_elt->header.topic_id) != 0)
+            {
+                plugin_ctx_rt = (plug_mgr_rt->plugin_ctx_array + sub_elt->plugin_idx);
+                session_plugin_schema = (struct registered_session_plugin_schema *)utarray_eltptr(
+                    plug_mgr_rt->plug_mgr->registered_session_plugin_array, (unsigned int)sub_elt->plugin_idx);
+                if (session_plugin_schema)
+                {
+                    if (plugin_ctx_rt->state == INIT)
+                    {
+                        if (session_plugin_schema->on_ctx_new)
+                        {
+                            plugin_ctx_rt->plugin_ctx =
+                                session_plugin_schema->on_ctx_new(sess, session_plugin_schema->plugin_env);
+                            if (plugin_ctx_rt->state == EXIT && session_plugin_schema->on_ctx_free)
+                            {
+                                session_plugin_schema->on_ctx_free(sess, plugin_ctx_rt->plugin_ctx,
+                                                                session_plugin_schema->plugin_env);
+                                plugin_ctx_rt->plugin_ctx = NULL;
+                            }
+                            else
+                            {
+                                plugin_ctx_rt->state = ACTIVE;
+                            }
+                        }
+                    }
+                    if (sub_elt->sess_msg_cb &&
+                        bitmap_get(plug_mgr_rt->session_mq_status, cur_sub_idx, mq_elt->header.topic_id) !=
+                            0) // ctx_new maybe call detach, need check again
+                    {
+                        sub_elt->sess_msg_cb(sess, mq_elt->header.topic_id, mq_elt->body, plugin_ctx_rt->plugin_ctx,
+                                            session_plugin_schema->plugin_env);
+                    }
+                }
+            }
+            cur_sub_idx++;
+        }
+        if (cur_sub_idx == 0)
+            bitmap_set(plug_mgr_rt->session_topic_status, 0, mq_elt->header.topic_id, 0);
+    }
+}
+
+static void stellar_mq_dispatch_one_packet_message(struct packet *pkt, struct stellar_message *mq_elt)
+{
+	struct plugin_manager_schema *plug_mgr = (struct plugin_manager_schema *)packet_get_user_data(pkt);
+    struct stellar_mq_subscriber *sub_elt, *sub_tmp;
+	struct registered_packet_plugin_schema *packet_plugin_schema;
+    struct stellar_mq_topic_schema *topic = (struct stellar_mq_topic_schema *)utarray_eltptr(plug_mgr->stellar_mq_schema_array, 
+																							(unsigned int)(mq_elt->header.topic_id));
     if (topic)
     {
         DL_FOREACH_SAFE(topic->subscribers, sub_elt, sub_tmp)
         {
-            DL_DELETE(topic->subscribers, sub_elt);
-            FREE(sub_elt);
+            if (sub_elt->pkt_msg_cb)
+            {
+                packet_plugin_schema = (struct registered_packet_plugin_schema *)utarray_eltptr(
+                    plug_mgr->registered_packet_plugin_array, (unsigned int)sub_elt->plugin_idx);
+                if (packet_plugin_schema)
+                {
+                    sub_elt->pkt_msg_cb(pkt, mq_elt->header.topic_id, mq_elt->body, packet_plugin_schema->plugin_env);
+                }
+            }
         }
     }
-    return 0; // success
+}
+
+static void stellar_mq_dispatch(struct stellar_message *priority_mq[], struct stellar_message ** dealth_letter_queue, struct session *sess, struct packet *pkt)
+{
+	struct stellar_message *mq_elt=NULL, *mq_tmp=NULL;
+	int cur_priority = STELLAR_MQ_PRIORITY_HIGH;
+	while(cur_priority >= STELLAR_MQ_PRIORITY_LOW)
+	{
+		if(priority_mq[cur_priority]==NULL)
+		{
+			cur_priority--;
+			continue;
+		}
+        DL_FOREACH_SAFE(priority_mq[cur_priority], mq_elt, mq_tmp)
+        {
+			if(mq_elt->header.type==ON_SESSION_TOPIC)stellar_mq_dispatch_one_session_message(sess, mq_elt);
+			if(mq_elt->header.type==ON_PACKET_TOPIC)stellar_mq_dispatch_one_packet_message(pkt, mq_elt);
+			DL_DELETE(priority_mq[mq_elt->header.priority], mq_elt);
+    		DL_APPEND(*dealth_letter_queue, mq_elt); // move to dlq list
+
+			cur_priority=STELLAR_MQ_PRIORITY_HIGH;
+			break;
+        }		
+	}
+	return;
+}
+
+static void stellar_mq_free(struct stellar_message **head, UT_array *mq_schema_array)
+{
+	struct stellar_message *mq_elt, *tmp;
+	struct stellar_mq_topic_schema *topic;
+    DL_FOREACH_SAFE(*head, mq_elt, tmp)
+    {
+		topic = (struct stellar_mq_topic_schema *)utarray_eltptr(mq_schema_array,
+                                                                    (unsigned int)(mq_elt->header.topic_id));
+        if (topic && topic->free_cb)
+        {
+			topic->free_cb(mq_elt->body, topic->free_cb_arg);
+        }
+        DL_DELETE(*head, mq_elt);
+        FREE(mq_elt);
+    }
+}
+
+/*******************************
+ * PACKET MQ *
+ *******************************/
+
+//return 0 if success, otherwise return -1.
+int stellar_packet_mq_subscribe(struct stellar *st, int topic_id, on_packet_msg_cb_func *plugin_on_msg_cb, int plugin_id)
+{
+	if(plugin_id < PACKET_PULGIN_ID_BASE || plugin_id >= POLLING_PULGIN_ID_BASE)return -1;// ignore session or polling  plugin
+	int plugin_idx=plugin_id-PACKET_PULGIN_ID_BASE;
+
+	struct plugin_manager_schema *plug_mgr = stellar_get_plugin_manager(st);
+	if(plug_mgr == NULL || plug_mgr->registered_packet_plugin_array == NULL)return -1;
+
+	struct registered_packet_plugin_schema *packet_plugin_schema = (struct registered_packet_plugin_schema *)utarray_eltptr(plug_mgr->registered_packet_plugin_array, (unsigned)plugin_idx);
+	if(packet_plugin_schema==NULL)return -1;
+
+	if(packet_plugin_schema->registed_packet_mq_subscriber_info==NULL)
+	{
+		utarray_new(packet_plugin_schema->registed_packet_mq_subscriber_info, &stellar_mq_subscriber_info_icd);
+	}
+
+	return stellar_mq_subscribe(plug_mgr,topic_id, (void *)plugin_on_msg_cb, plugin_idx, packet_plugin_schema->registed_packet_mq_subscriber_info);
+}
+
+int packet_mq_publish_message_with_priority(struct packet *pkt, int topic_id, void *data, enum stellar_mq_priority priority)
+{
+	struct plugin_manager_schema *plug_mgr = (struct plugin_manager_schema *)packet_get_user_data(pkt);
+	int tid = stellar_get_current_thread_index();
+	if(plug_mgr->per_thread_data[tid].pub_packet_msg_cnt == -1)return -1;
+	if(plug_mgr->per_thread_data[tid].pub_packet_msg_cnt >= plug_mgr->max_message_dispatch)return -1;
+	if(stellar_mq_publish_message(ON_PACKET_TOPIC ,topic_id, data, plug_mgr->stellar_mq_schema_array, plug_mgr->per_thread_data[tid].priority_mq,priority)==0)
+	{
+		plug_mgr->per_thread_data[tid].pub_packet_msg_cnt+=1;
+		return 0;
+	}
+	return -1;	
+}
+
+int packet_mq_publish_message(struct packet *pkt, int topic_id, void *data)
+{
+	return packet_mq_publish_message_with_priority(pkt, topic_id, data, STELLAR_MQ_PRIORITY_NORMAL);
+}
+
+/*******************************
+ * SESSION MQ *
+ *******************************/
+
+int session_mq_publish_message_with_priority(struct session *sess, int topic_id, void *data, enum stellar_mq_priority priority)
+{
+	struct plugin_manager_runtime *plug_mgr_rt = (struct plugin_manager_runtime *)session_get_user_data(sess);
+	assert(plug_mgr_rt);
+	if(plug_mgr_rt->session_mq_status==NULL)return -1;//runtime free stage , mq_status alaway null, ignore publish message
+	if(plug_mgr_rt->pub_session_msg_cnt == -1)return -1;
+	if(plug_mgr_rt->pub_session_msg_cnt >= plug_mgr_rt->plug_mgr->max_message_dispatch)return -1;
+	int tid = stellar_get_current_thread_index();
+	if(stellar_mq_publish_message(ON_SESSION_TOPIC ,topic_id, data, plug_mgr_rt->plug_mgr->stellar_mq_schema_array,plug_mgr_rt->plug_mgr->per_thread_data[tid].priority_mq,priority)==0)
+	{
+		plug_mgr_rt->pub_session_msg_cnt+=1;
+		return 0;
+	}
+	return -1;
 }
 
 int session_mq_publish_message(struct session *sess, int topic_id, void *data)
 {
-	struct plugin_manager_runtime *plug_mgr_rt =  (struct plugin_manager_runtime *)session_get_user_data(sess);
-	if(plug_mgr_rt==NULL || topic_id < 0)return -1;
-	if(plug_mgr_rt->plug_mgr->session_mq_schema_array==NULL)return -1;
-    unsigned int len = utarray_len(plug_mgr_rt->plug_mgr->session_mq_schema_array);
-    if (len <= (unsigned int)topic_id)return -1;
-	struct session_message *msg= ALLOC(struct session_message,1);
-	msg->topic_id = topic_id;
-	msg->msg_data = data;
-	DL_APPEND(plug_mgr_rt->pending_mq, msg);
-	return 0;
+	return session_mq_publish_message_with_priority(sess, topic_id, data, STELLAR_MQ_PRIORITY_NORMAL);
+}
+
+static void session_mq_update_topic_status(struct plugin_manager_runtime *plug_mgr_rt, struct stellar_mq_topic_schema *topic)
+{
+		//update topic status
+		switch (bitmap_is_all_zero(plug_mgr_rt->session_mq_status, 0, topic->topic_id, topic->subscriber_cnt))
+		{
+		case 1:
+			bitmap_set(plug_mgr_rt->session_topic_status, 0, topic->topic_id, 0);
+			break;
+		case 0:
+			bitmap_set(plug_mgr_rt->session_topic_status, 0, topic->topic_id, 1);
+			break;
+		default:
+			break;
+		}
+		return;
 }
 
 static int session_mq_set_message_status(struct session *sess, int topic_id, int plugin_id, int bit_value)
@@ -502,10 +722,10 @@ static int session_mq_set_message_status(struct session *sess, int topic_id, int
 	if(bit_value!=0 && bit_value!=1)return -1;
 	if(plugin_id >= PACKET_PULGIN_ID_BASE)return -1;// ignore packet plugin
 	if(topic_id < 0 || plugin_id < 0)return -1;
-	struct plugin_manager_runtime *plug_mgr_rt =  (struct plugin_manager_runtime *)session_get_user_data(sess);
+	struct plugin_manager_runtime *plug_mgr_rt = (struct plugin_manager_runtime *)session_get_user_data(sess);
 	if(plug_mgr_rt==NULL)return -1;
-	if(topic_id >= plug_mgr_rt->plug_mgr->topic_num)return -1;// topic_id out of range
-	struct session_mq_topic_schema *topic = (struct session_mq_topic_schema *)utarray_eltptr(plug_mgr_rt->plug_mgr->session_mq_schema_array, (unsigned int)topic_id);
+	if(topic_id >= plug_mgr_rt->plug_mgr->stellar_mq_topic_num)return -1;// topic_id out of range
+	struct stellar_mq_topic_schema *topic = (struct stellar_mq_topic_schema *)utarray_eltptr(plug_mgr_rt->plug_mgr->stellar_mq_schema_array, (unsigned int)topic_id);
 	if(topic==NULL)return -1;
 
 	struct registered_session_plugin_schema *session_plugin_schema = (struct registered_session_plugin_schema *)utarray_eltptr(plug_mgr_rt->plug_mgr->registered_session_plugin_array, (unsigned int)plugin_id);
@@ -516,17 +736,17 @@ static int session_mq_set_message_status(struct session *sess, int topic_id, int
 	{
 		for(unsigned int i=0; i < plugin_subscriber_num; i++)
 		{
-			struct session_mq_subscriber_info *session_plugin_sub_info = (struct session_mq_subscriber_info *)utarray_eltptr(session_plugin_schema->registed_session_mq_subscriber_info, i);
+			struct stellar_mq_subscriber_info *session_plugin_sub_info = (struct stellar_mq_subscriber_info *)utarray_eltptr(session_plugin_schema->registed_session_mq_subscriber_info, i);
 			if(topic_id==session_plugin_sub_info->topic_id)
 			{
-				bitmap_set(plug_mgr_rt->session_mq_status, topic_id, session_plugin_sub_info->subscriber_idx, bit_value);
+				bitmap_set(plug_mgr_rt->session_mq_status, session_plugin_sub_info->subscriber_idx, topic_id, bit_value);
 			}
 		}
+		session_mq_update_topic_status(plug_mgr_rt, topic);
 		return 0;
 	}
 	return -1;
 }
-
 
 int session_mq_ignore_message(struct session *sess, int topic_id, int plugin_id)
 {
@@ -539,131 +759,63 @@ int session_mq_unignore_message(struct session *sess, int topic_id, int plugin_i
 	return session_mq_set_message_status(sess, topic_id, plugin_id, 1);
 }
 
-UT_icd session_mq_subscriber_info_icd = {sizeof(struct session_mq_subscriber_info), NULL, NULL, NULL};
-
-int stellar_session_mq_subscribe(struct stellar *st, int topic_id, on_msg_cb_func *plugin_on_msg_cb, int plugin_id)
+int stellar_session_mq_subscribe(struct stellar *st, int topic_id, on_session_msg_cb_func *plugin_on_msg_cb, int plugin_id)
 {
-	if(plugin_id >= PACKET_PULGIN_ID_BASE)return -1;// ignore packet plugin
+	if(plugin_id >= PACKET_PULGIN_ID_BASE || plugin_on_msg_cb == NULL)return -1;// ignore packet plugin
 	struct plugin_manager_schema *plug_mgr = stellar_get_plugin_manager(st);
-	if(plug_mgr->session_mq_schema_array==NULL)return -1;
-    unsigned int len = utarray_len(plug_mgr->session_mq_schema_array);
-    if (len <= (unsigned int)topic_id)return -1;
+
+	if(plug_mgr == NULL || plug_mgr->registered_session_plugin_array == NULL)return -1;
 
 	struct registered_session_plugin_schema *session_plugin_schema = (struct registered_session_plugin_schema *)utarray_eltptr(plug_mgr->registered_session_plugin_array, (unsigned)plugin_id);
-	if(session_plugin_schema==NULL)return -1;
-
-    struct session_mq_topic_schema *topic = (struct session_mq_topic_schema *)utarray_eltptr(plug_mgr->session_mq_schema_array, (unsigned int)topic_id);
-	if(topic==NULL)return -1;
-
+	if(session_plugin_schema==NULL)return -1;	
 	if(session_plugin_schema->registed_session_mq_subscriber_info==NULL)
 	{
-		utarray_new(session_plugin_schema->registed_session_mq_subscriber_info, &session_mq_subscriber_info_icd);
-	}
-
-	// if plugin already subscribe current topic, return 0
-	struct session_mq_subscriber_info *p=NULL;
-  	while( (p=(struct session_mq_subscriber_info *)utarray_next(session_plugin_schema->registed_session_mq_subscriber_info,p))) 
-	{
-		if(p->topic_id==topic_id)
-		return 0;
-	};
-
-	struct session_mq_subscriber *new_subscriber = ALLOC(struct session_mq_subscriber,1);
-	new_subscriber->topic_subscriber_idx = topic->subscriber_cnt;
-	new_subscriber->session_plugin_id = plugin_id;
-    new_subscriber->msg_cb = plugin_on_msg_cb;
-	DL_APPEND(topic->subscribers, new_subscriber);
-
-	struct session_mq_subscriber_info sub_info;
-	memset(&sub_info, 0, sizeof(struct session_mq_subscriber_info));
-	sub_info.topic_id=topic_id;
-	sub_info.subscriber_idx=topic->subscriber_cnt;	
-	utarray_push_back(session_plugin_schema->registed_session_mq_subscriber_info, &sub_info);
-	topic->subscriber_cnt+=1;
-	plug_mgr->subscriber_num+=1;
-	return 0;
+		utarray_new(session_plugin_schema->registed_session_mq_subscriber_info, &stellar_mq_subscriber_info_icd);
+	}	
+	//session plugin id equals to plugin idx
+	return stellar_mq_subscribe(plug_mgr,topic_id, (void *)plugin_on_msg_cb, plugin_id, session_plugin_schema->registed_session_mq_subscriber_info);
 }
 
-static void plugin_manager_session_message_dispatch(struct session *sess)
+int session_mq_topic_is_active(struct session *sess, int topic_id)
 {
-	struct plugin_manager_runtime *plug_mgr_rt =  (struct plugin_manager_runtime *)session_get_user_data(sess);
-	if(plug_mgr_rt==NULL)return;
-
-	struct session_message *mq_elt=NULL, *mq_tmp=NULL;
-	struct session_mq_subscriber *sub_elt, *sub_tmp;
-	struct session_mq_topic_schema *topic;
-	struct registered_session_plugin_schema *session_plugin_schema;
-	struct session_plugin_ctx_runtime *plugin_ctx_rt;
-    while (plug_mgr_rt->pending_mq != NULL)
-    {
-        DL_FOREACH_SAFE(plug_mgr_rt->pending_mq, mq_elt, mq_tmp)
-        {
-            topic = (struct session_mq_topic_schema *)utarray_eltptr(plug_mgr_rt->plug_mgr->session_mq_schema_array,
-                                                                    (unsigned int)(mq_elt->topic_id));
-            if (topic)
-            {
-                int cur_sub_idx = 0;
-                DL_FOREACH_SAFE(topic->subscribers, sub_elt, sub_tmp)
-                {
-                    if (bitmap_get(plug_mgr_rt->session_mq_status, mq_elt->topic_id, cur_sub_idx) != 0)
-                    {
-						plugin_ctx_rt=(plug_mgr_rt->plugin_ctx_array+sub_elt->session_plugin_id);
-						session_plugin_schema = (struct registered_session_plugin_schema *)utarray_eltptr(plug_mgr_rt->plug_mgr->registered_session_plugin_array, (unsigned int)sub_elt->session_plugin_id);
-						if(plugin_ctx_rt->state==INIT)
-						{
-							if(session_plugin_schema->on_ctx_new)
-							{
-								plugin_ctx_rt->plugin_ctx=session_plugin_schema->on_ctx_new(sess, session_plugin_schema->plugin_env);
-								plugin_ctx_rt->state=ACTIVE;
-							}
-						}
-						if(sub_elt->msg_cb)sub_elt->msg_cb(sess, mq_elt->topic_id, mq_elt->msg_data, plugin_ctx_rt->plugin_ctx,
-                                        session_plugin_schema->plugin_env); 
-                    }
-                    cur_sub_idx++;
-                }
-                if (topic->free_cb)
-                {
-                    topic->free_cb(mq_elt->msg_data, topic->free_cb_arg);
-                }
-            }
-            DL_DELETE(plug_mgr_rt->pending_mq, mq_elt);
-			DL_APPEND(plug_mgr_rt->delivered_mq, mq_elt);// move to delivered message list
-        }
-    }
-	return;
+	struct plugin_manager_runtime *plug_mgr_rt = (struct plugin_manager_runtime *)session_get_user_data(sess);
+	assert(plug_mgr_rt);
+	if(plug_mgr_rt->session_topic_status==NULL)return -1;//runtime free stage , mq_status alaway null, ignore publish message	
+	if(topic_id >= plug_mgr_rt->plug_mgr->stellar_mq_topic_num)return -1;// topic_id out of range
+	if(bitmap_get(plug_mgr_rt->session_topic_status, 0, topic_id) == 0)return 0;
+	return 1;
 }
 
 /*******************************
  * PLUGIN MANAGER SESSION RUNTIME *
  *******************************/
-
-static struct plugin_exdata *session_exdata_runtime_new(struct plugin_manager_schema *plug_mgr)
+static struct stellar_exdata *session_exdata_runtime_new(struct plugin_manager_schema *plug_mgr)
 {
-	struct plugin_exdata *exdata_rt = NULL;
-	if(plug_mgr->session_exdata_schema_array==NULL)return NULL;
-	unsigned int len = utarray_len(plug_mgr->session_exdata_schema_array);
+	struct stellar_exdata *exdata_rt = NULL;
+	if(plug_mgr->stellar_exdata_schema_array==NULL)return NULL;
+	unsigned int len = utarray_len(plug_mgr->stellar_exdata_schema_array);
 	if(len > 0)
 	{
-		exdata_rt=ALLOC(struct plugin_exdata, len);
+		exdata_rt=CALLOC(struct stellar_exdata, len);
 	}
 	return exdata_rt;
 }
 
-static void session_exdata_runtime_free(struct plugin_manager_schema *plug_mgr, struct session *sess, struct plugin_exdata *exdata_rt)
+static void session_exdata_runtime_free(struct plugin_manager_schema *plug_mgr, struct stellar_exdata *exdata_rt)
 {
 	if(exdata_rt==NULL)return;
-	if(plug_mgr->session_exdata_schema_array==NULL)return;
-	unsigned int len=utarray_len(plug_mgr->session_exdata_schema_array);
+	if(plug_mgr->stellar_exdata_schema_array==NULL)return;
+	unsigned int len=utarray_len(plug_mgr->stellar_exdata_schema_array);
 	for (unsigned int i = 0; i < len; i++)
 	{
 		void *exdata = (exdata_rt + i)->exdata;
-		struct session_exdata_schema *schema = (struct session_exdata_schema *)utarray_eltptr(plug_mgr->session_exdata_schema_array, i);
+		(exdata_rt + i)->state=EXIT;
+		struct stellar_exdata_schema *schema = (struct stellar_exdata_schema *)utarray_eltptr(plug_mgr->stellar_exdata_schema_array, i);
 		if (exdata)
 		{
 			if (schema->free_func)
 			{
-				schema->free_func(sess, i, exdata, schema->free_arg);
+				schema->free_func(i, exdata, schema->free_arg);
 			}
 		}
 	}
@@ -671,15 +823,14 @@ static void session_exdata_runtime_free(struct plugin_manager_schema *plug_mgr, 
 
 struct plugin_manager_runtime *plugin_manager_session_runtime_new(struct plugin_manager_schema *plug_mgr, struct session *sess)
 {
-	if(plug_mgr->registered_session_plugin_array==NULL)return NULL;
-	struct plugin_manager_runtime *rt = ALLOC(struct plugin_manager_runtime, 1);
+	struct plugin_manager_runtime *rt = CALLOC(struct plugin_manager_runtime, 1);
 	rt->plug_mgr = plug_mgr;
 	rt->sess = sess;
-	rt->pending_mq = NULL;
-	rt->delivered_mq = NULL;
-	rt->session_mq_status=bitmap_new(plug_mgr->topic_num, plug_mgr->subscriber_num, 1);
-	rt->plugin_exdata_array = (struct plugin_exdata *)session_exdata_runtime_new(plug_mgr);
-	rt->plugin_ctx_array = ALLOC(struct session_plugin_ctx_runtime, utarray_len(plug_mgr->registered_session_plugin_array));
+	rt->session_mq_status=bitmap_new(plug_mgr->session_topic_subscriber_num, plug_mgr->stellar_mq_topic_num, 1);
+	rt->session_topic_status=bitmap_new(1, plug_mgr->stellar_mq_topic_num, 1);
+	rt->sess_exdata_array = (struct stellar_exdata *)session_exdata_runtime_new(plug_mgr);
+	if(plug_mgr->registered_session_plugin_array)
+		rt->plugin_ctx_array = CALLOC(struct session_plugin_ctx_runtime, utarray_len(plug_mgr->registered_session_plugin_array));
 	return rt;
 
 }
@@ -687,34 +838,35 @@ struct plugin_manager_runtime *plugin_manager_session_runtime_new(struct plugin_
 void plugin_manager_session_runtime_free(struct plugin_manager_runtime *rt)
 {
 	if(rt==NULL)return;
-	if(rt->pending_mq != NULL)
-	{
-		session_mq_free(rt->pending_mq);
-		rt->pending_mq=NULL;
-	}
-	if(rt->delivered_mq != NULL)
-	{
-		session_mq_free(rt->delivered_mq);
-		rt->delivered_mq=NULL;
-	}	
+
 	if(rt->session_mq_status != NULL)
 	{
 		bitmap_free(rt->session_mq_status);
+		rt->session_mq_status=NULL;
 	}
-	unsigned int len = utarray_len(rt->plug_mgr->registered_session_plugin_array);
-	for(unsigned int i = 0; i < len; i++)
+	if(rt->session_topic_status != NULL)
 	{
-		struct session_plugin_ctx_runtime *plugin_ctx_rt=(rt->plugin_ctx_array+i);
-		struct registered_session_plugin_schema *session_plugin_schema = (struct registered_session_plugin_schema *)utarray_eltptr(rt->plug_mgr->registered_session_plugin_array, i);
-		if(session_plugin_schema->on_ctx_free && plugin_ctx_rt->state==ACTIVE)
-		{
-			session_plugin_schema->on_ctx_free(rt->sess, plugin_ctx_rt->plugin_ctx, session_plugin_schema->plugin_env);
-		}
+		bitmap_free(rt->session_topic_status);
+		rt->session_topic_status=NULL;
 	}
-	FREE(rt->plugin_ctx_array);
-
-	session_exdata_runtime_free(rt->plug_mgr, rt->sess, rt->plugin_exdata_array);
-	FREE(rt->plugin_exdata_array);
+    if (rt->plug_mgr->registered_session_plugin_array)
+    {
+        unsigned int len = utarray_len(rt->plug_mgr->registered_session_plugin_array);
+        for (unsigned int i = 0; i < len; i++)
+        {
+            struct session_plugin_ctx_runtime *plugin_ctx_rt = (rt->plugin_ctx_array + i);
+            struct registered_session_plugin_schema *session_plugin_schema =
+                (struct registered_session_plugin_schema *)utarray_eltptr(rt->plug_mgr->registered_session_plugin_array, i);
+            if (session_plugin_schema->on_ctx_free && plugin_ctx_rt->state == ACTIVE)
+            {
+                session_plugin_schema->on_ctx_free(rt->sess, plugin_ctx_rt->plugin_ctx,
+                                                session_plugin_schema->plugin_env);
+            }
+        }
+        FREE(rt->plugin_ctx_array);
+    }
+    session_exdata_runtime_free(rt->plug_mgr, rt->sess_exdata_array);
+	FREE(rt->sess_exdata_array);
 	FREE(rt);
 }
 
@@ -722,11 +874,9 @@ void plugin_manager_session_runtime_free(struct plugin_manager_runtime *rt)
 /*********************************************
  * PLUGIN MANAGER PACKET PLUGIN *
  *********************************************/
-
-
 UT_icd registered_packet_plugin_array_icd = {sizeof(struct registered_packet_plugin_schema), NULL, NULL, NULL};
 
-int stellar_packet_plugin_register(struct stellar *st, unsigned char ip_protocol, plugin_on_packet_func on_packet, void *plugin_env)
+int stellar_packet_plugin_register(struct stellar *st, unsigned char ip_proto, plugin_on_packet_func on_packet_cb, void *plugin_env)
 {
 	struct plugin_manager_schema *plug_mgr = stellar_get_plugin_manager(st);
 	if(plug_mgr->registered_packet_plugin_array == NULL)
@@ -735,20 +885,26 @@ int stellar_packet_plugin_register(struct stellar *st, unsigned char ip_protocol
 	}
 	struct registered_packet_plugin_schema packet_plugin_schema;
 	memset(&packet_plugin_schema, 0, sizeof(packet_plugin_schema));
-	packet_plugin_schema.ip_protocol = ip_protocol;
-	packet_plugin_schema.on_packet = on_packet;
+	packet_plugin_schema.ip_protocol = ip_proto;
+	packet_plugin_schema.on_packet = on_packet_cb;
 	packet_plugin_schema.plugin_env = plugin_env;
 	utarray_push_back(plug_mgr->registered_packet_plugin_array, &packet_plugin_schema);
-	return (PACKET_PULGIN_ID_BASE+utarray_len(plug_mgr->registered_packet_plugin_array));// return packet plugin_id
+	return (PACKET_PULGIN_ID_BASE+utarray_len(plug_mgr->registered_packet_plugin_array)-1);// return packet plugin_id, equals to packet plugin arrary index + PACKET_PULGIN_ID_BASE
 }
 
-void plugin_manager_on_packet(struct plugin_manager_schema *plug_mgr, struct packet *pkt)
+void plugin_manager_on_packet_ingress(struct plugin_manager_schema *plug_mgr, struct packet *pkt)
 {
-	if(plug_mgr == NULL || pkt == NULL)return;
 	if(plug_mgr->registered_packet_plugin_array == NULL || pkt == NULL)return;
 	struct registered_packet_plugin_schema *p=NULL;
-	//unsigned char ip_proto=packet_get_layers(pkt); // FIXME get ip_proto
-	unsigned char ip_proto=0;
+
+	//TODO: get  innermost layer ip protocol by packet api
+	struct tuple6 t6;
+	packet_get_innermost_tuple6(pkt, &t6);
+	unsigned char ip_proto=t6.ip_proto;
+	
+	int tid=stellar_get_current_thread_index();
+	//TODO : provide public api to reset pub_msg_cnt
+	plug_mgr->per_thread_data[tid].pub_packet_msg_cnt=0;//reset pub_msg_cnt
 	while ((p = (struct registered_packet_plugin_schema *)utarray_next(plug_mgr->registered_packet_plugin_array, p)))
 	{
 		if(p->ip_protocol == ip_proto && p->on_packet)
@@ -756,14 +912,24 @@ void plugin_manager_on_packet(struct plugin_manager_schema *plug_mgr, struct pac
 			p->on_packet(pkt, ip_proto, p->plugin_env);
 		}
 	}
+	stellar_mq_dispatch(plug_mgr->per_thread_data[tid].priority_mq, &plug_mgr->per_thread_data[tid].dealth_letter_queue, NULL, pkt);
 	return;
+}
+
+void plugin_manager_on_packet_egress(struct plugin_manager_schema *plug_mgr, struct packet *pkt)
+{
+	if(plug_mgr->registered_packet_plugin_array == NULL || pkt == NULL)return;
+	int tid=stellar_get_current_thread_index();
+	stellar_mq_dispatch(plug_mgr->per_thread_data[tid].priority_mq, &plug_mgr->per_thread_data[tid].dealth_letter_queue, NULL, pkt);
+	plug_mgr->per_thread_data[tid].pub_packet_msg_cnt=-1;//disable packet message publish
+	stellar_mq_free(&plug_mgr->per_thread_data[tid].dealth_letter_queue, 
+					plug_mgr->stellar_mq_schema_array);
+	per_thread_packet_exdata_arrary_clean(plug_mgr);
 }
 
 /*********************************************
  * PLUGIN MANAGER POLLING PLUGIN *
  *********************************************/
-
-
 UT_icd registered_polling_plugin_array_icd = {sizeof(struct registered_polling_plugin_schema), NULL, NULL, NULL};
 
 int stellar_polling_plugin_register(struct stellar *st, plugin_on_polling_func on_polling, void *plugin_env)
@@ -778,7 +944,7 @@ int stellar_polling_plugin_register(struct stellar *st, plugin_on_polling_func o
 	polling_plugin_schema.on_polling = on_polling;
 	polling_plugin_schema.plugin_env = plugin_env;
 	utarray_push_back(plug_mgr->registered_polling_plugin_array, &polling_plugin_schema);
-	return (POLLING_PULGIN_ID_BASE+utarray_len(plug_mgr->registered_polling_plugin_array));// return polling plugin_id
+	return (POLLING_PULGIN_ID_BASE+utarray_len(plug_mgr->registered_polling_plugin_array)-1);// return polling plugin_id, equals to polling plugin arrary index + POLLING_PULGIN_ID_BASE
 }
 
 int plugin_manager_on_polling(struct plugin_manager_schema *plug_mgr)
@@ -802,11 +968,7 @@ int plugin_manager_on_polling(struct plugin_manager_schema *plug_mgr)
 /*********************************************
  * PLUGIN MANAGER SESSION PLUGIN *
  *********************************************/
-
-
-
 UT_icd registered_session_plugin_schema_icd = {sizeof(struct registered_session_plugin_schema), NULL, NULL, NULL};
-
 
 int stellar_session_plugin_register(struct stellar *st, 
 									session_ctx_new_func session_ctx_new, 
@@ -827,13 +989,13 @@ int stellar_session_plugin_register(struct stellar *st,
 	return (utarray_len(plug_mgr->registered_session_plugin_array)-1);// return session plugin_id, equals to session plugin arrary index
 }
 
-void plugin_manager_on_session_ingress(struct session *sess,const struct packet *pkt)
+void plugin_manager_on_session_ingress(struct session *sess, struct packet *pkt)
 {
-	if(sess == NULL || pkt == NULL)return;
-	struct plugin_manager_runtime *plug_mgr_rt =  (struct plugin_manager_runtime *)session_get_user_data(sess);
+	struct plugin_manager_runtime *plug_mgr_rt = (struct plugin_manager_runtime *)session_get_user_data(sess);
 	if(plug_mgr_rt==NULL)return;
-	plugin_manager_scratch_session_set(sess);
-#if 0    
+#if 0	
+	int topic_id = -1;
+	//FIXME: get topic and tcp data by stellar api
 	switch (packet_get_type(pkt))
 	{
 	case TCP:
@@ -850,29 +1012,37 @@ void plugin_manager_on_session_ingress(struct session *sess,const struct packet 
 		break;			
 	default:
 		break;
-	}    
+	}
+
+	plug_mgr_rt->pub_session_msg_cnt=0;
+	session_mq_publish_message_with_priority(sess, topic_id ,(void *)pkt, STELLAR_MQ_PRIORITY_HIGH);
+	int tid=stellar_get_current_thread_index();
+	stellar_mq_dispatch(plug_mgr_rt->plug_mgr->per_thread_data[tid].priority_mq, &plug_mgr_rt->plug_mgr->per_thread_data[tid].dealth_letter_queue, sess, pkt);
 #endif
+
+	plug_mgr_rt->pub_session_msg_cnt=0;
+	plugin_manager_scratch_session_set(sess);
 	struct tcp_segment *seg;
     enum session_type type = session_get_type(sess);
 
     if (packet_is_ctrl(pkt))
     {
-		session_mq_publish_message(sess,  plug_mgr_rt->plug_mgr->control_packet_topic_id ,(void *)pkt);
+		session_mq_publish_message_with_priority(sess, plug_mgr_rt->plug_mgr->control_packet_topic_id ,(void *)pkt, STELLAR_MQ_PRIORITY_HIGH);
     }
     else
     {
         switch (type)
         {
         case SESSION_TYPE_TCP:
-           	session_mq_publish_message(sess, plug_mgr_rt->plug_mgr->tcp_topic_id ,(void *)pkt);
+			session_mq_publish_message_with_priority(sess, plug_mgr_rt->plug_mgr->tcp_topic_id ,(void *)pkt, STELLAR_MQ_PRIORITY_HIGH);
             if((seg = session_get_tcp_segment(sess)) != NULL)
             {
-           		session_mq_publish_message(sess, plug_mgr_rt->plug_mgr->tcp_stream_topic_id ,(void *)seg);
+				session_mq_publish_message_with_priority(sess, plug_mgr_rt->plug_mgr->tcp_stream_topic_id ,(void *)seg, STELLAR_MQ_PRIORITY_HIGH);
                 //session_free_tcp_segment(sess, seg);
             }
             break;
         case SESSION_TYPE_UDP:
-			session_mq_publish_message(sess, plug_mgr_rt->plug_mgr->udp_topic_id ,(void *)pkt);
+			session_mq_publish_message_with_priority(sess, plug_mgr_rt->plug_mgr->udp_topic_id ,(void *)pkt, STELLAR_MQ_PRIORITY_HIGH);
             break;
         default:
             assert(0);
@@ -880,48 +1050,79 @@ void plugin_manager_on_session_ingress(struct session *sess,const struct packet 
         }
     }
     //TODO: check TCP topic active subscirber num, if 0, return disable assembler state, to reduce tcp reassemble overhead
-	plugin_manager_session_message_dispatch(sess);
+	int tid=stellar_get_current_thread_index();
+	stellar_mq_dispatch(plug_mgr_rt->plug_mgr->per_thread_data[tid].priority_mq, &plug_mgr_rt->plug_mgr->per_thread_data[tid].dealth_letter_queue, sess, pkt);
 	plugin_manager_scratch_session_set(NULL);
+
+
+
     return;
 }
 
-void plugin_manager_on_session_egress(struct session *sess,const struct packet *pkt)
+void plugin_manager_on_session_egress(struct session *sess, struct packet *pkt)
 {
-	if(sess == NULL || pkt == NULL)return;
-	struct plugin_manager_runtime *plug_mgr_rt =  (struct plugin_manager_runtime *)session_get_user_data(sess);
+	struct plugin_manager_runtime *plug_mgr_rt = (struct plugin_manager_runtime *)session_get_user_data(sess);
 	if(plug_mgr_rt==NULL)return;
 	plugin_manager_scratch_session_set(sess);
-	session_mq_publish_message(sess, plug_mgr_rt->plug_mgr->egress_topic_id ,(void *)pkt);
-	plugin_manager_session_message_dispatch(sess);
-	session_mq_free(plug_mgr_rt->delivered_mq);
-	plug_mgr_rt->delivered_mq=NULL;
+	session_mq_publish_message_with_priority(sess, plug_mgr_rt->plug_mgr->egress_topic_id ,pkt, STELLAR_MQ_PRIORITY_HIGH);
+	int tid=stellar_get_current_thread_index();
+	stellar_mq_dispatch(plug_mgr_rt->plug_mgr->per_thread_data[tid].priority_mq, &plug_mgr_rt->plug_mgr->per_thread_data[tid].dealth_letter_queue, sess, pkt);
+	plug_mgr_rt->pub_session_msg_cnt=-1;//disable session message publish
+	stellar_mq_free(&plug_mgr_rt->plug_mgr->per_thread_data[tid].dealth_letter_queue, plug_mgr_rt->plug_mgr->stellar_mq_schema_array);
 	plugin_manager_scratch_session_set(NULL);
+	return;
+}
+
+void plugin_manager_on_session_closing(struct session *sess)
+{
+	struct plugin_manager_runtime *plug_mgr_rt = (struct plugin_manager_runtime *)session_get_user_data(sess);
+	if(plug_mgr_rt==NULL)return;
+	plug_mgr_rt->pub_session_msg_cnt=0;// reset pub_msg_cnt
+	switch (session_get_type(sess))
+	{
+		case SESSION_TYPE_TCP:
+			session_mq_publish_message_with_priority(sess, plug_mgr_rt->plug_mgr->tcp_topic_id ,NULL, STELLAR_MQ_PRIORITY_HIGH);
+			session_mq_publish_message_with_priority(sess, plug_mgr_rt->plug_mgr->tcp_stream_topic_id , NULL, STELLAR_MQ_PRIORITY_HIGH);
+			break;
+		case SESSION_TYPE_UDP:
+			session_mq_publish_message_with_priority(sess, plug_mgr_rt->plug_mgr->udp_topic_id ,NULL, STELLAR_MQ_PRIORITY_HIGH);
+			break;
+		default:
+			break;
+	}
+	int tid=stellar_get_current_thread_index();
+	stellar_mq_dispatch(plug_mgr_rt->plug_mgr->per_thread_data[tid].priority_mq, &plug_mgr_rt->plug_mgr->per_thread_data[tid].dealth_letter_queue, sess, NULL);
+	plug_mgr_rt->pub_session_msg_cnt=-1;//disable session message publish
+	stellar_mq_free(&plug_mgr_rt->plug_mgr->per_thread_data[tid].dealth_letter_queue, plug_mgr_rt->plug_mgr->stellar_mq_schema_array);
     return;
 }
 
 void stellar_session_plugin_dettach_current_session(struct session *sess)
 {
-	struct plugin_manager_runtime *plug_mgr_rt =  (struct plugin_manager_runtime *)session_get_user_data(sess);
+	struct plugin_manager_runtime *plug_mgr_rt = (struct plugin_manager_runtime *)session_get_user_data(sess);
 	struct registered_session_plugin_schema *session_plugin_schema = (struct registered_session_plugin_schema *)utarray_eltptr(plug_mgr_rt->plug_mgr->registered_session_plugin_array, (unsigned int)plug_mgr_rt->current_session_plugin_id);
 	if(session_plugin_schema==NULL)return;
-
+	struct stellar_mq_topic_schema *topic=NULL;
 	unsigned int plugin_subscriber_num = utarray_len(session_plugin_schema->registed_session_mq_subscriber_info);
-	//TODO: maybe no need to clear session_mq_status, check plugin_ctx before message dispatch
+	//Won't Do: maybe no need to clear session_mq_status, check plugin_ctx before message dispatch
+	//allow plugin register with null ctx_new and ctx_free
 	if(plug_mgr_rt->session_mq_status)
 	{
 		for(unsigned int i=0; i < plugin_subscriber_num; i++)
 		{
-			struct session_mq_subscriber_info *session_plugin_sub_info = (struct session_mq_subscriber_info *)utarray_eltptr(session_plugin_schema->registed_session_mq_subscriber_info, i);
-				bitmap_set(plug_mgr_rt->session_mq_status, session_plugin_sub_info->topic_id, session_plugin_sub_info->subscriber_idx, 0);
+			struct stellar_mq_subscriber_info *session_plugin_sub_info = (struct stellar_mq_subscriber_info *)utarray_eltptr(session_plugin_schema->registed_session_mq_subscriber_info, i);
+			bitmap_set(plug_mgr_rt->session_mq_status,  session_plugin_sub_info->subscriber_idx,session_plugin_sub_info->topic_id, 0);
+			topic = (struct stellar_mq_topic_schema *)utarray_eltptr(plug_mgr_rt->plug_mgr->stellar_mq_schema_array, (unsigned int)session_plugin_sub_info->topic_id);
+			session_mq_update_topic_status(plug_mgr_rt, topic);
 		}
 	}	
-
-	if(session_plugin_schema->on_ctx_free)
+	//dettach in ctx INIT, do not call on_ctx_free immidiately
+	if(plug_mgr_rt->plugin_ctx_array[plug_mgr_rt->current_session_plugin_id].state != INIT && (session_plugin_schema->on_ctx_free))
 	{
-		session_plugin_schema->on_ctx_free(sess, (plug_mgr_rt->plugin_ctx_array+plug_mgr_rt->current_session_plugin_id)->plugin_ctx, session_plugin_schema->plugin_env);
+		session_plugin_schema->on_ctx_free(sess, plug_mgr_rt->plugin_ctx_array[plug_mgr_rt->current_session_plugin_id].plugin_ctx, session_plugin_schema->plugin_env);
+		plug_mgr_rt->plugin_ctx_array[plug_mgr_rt->current_session_plugin_id].plugin_ctx=NULL;
 	}
-	(plug_mgr_rt->plugin_ctx_array+plug_mgr_rt->current_session_plugin_id)->plugin_ctx=NULL;
-	(plug_mgr_rt->plugin_ctx_array+plug_mgr_rt->current_session_plugin_id)->state=EXIT;
+	plug_mgr_rt->plugin_ctx_array[plug_mgr_rt->current_session_plugin_id].state=EXIT;
+
 	return;
 }
-

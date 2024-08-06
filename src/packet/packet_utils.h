@@ -36,6 +36,9 @@ void packet_set_action(struct packet *pkt, enum packet_action action);
 enum packet_action packet_get_action(const struct packet *pkt);
 
 
+void *packet_get_user_data(struct packet *pkt);
+void packet_set_user_data(struct packet *pkt, void *data);
+
 /******************************************************************************
  * tuple uitls
  ******************************************************************************/

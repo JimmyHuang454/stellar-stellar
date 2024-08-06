@@ -3,7 +3,7 @@
 
 #include "log.h"
 #include "macro.h"
-#include "stellar_core.h"
+#include "stellar.h"
 #include "id_generator.h"
 
 #define ID_GENERATOR_LOG_ERROR(format, ...) LOG_ERROR("id generator", format, ##__VA_ARGS__)
@@ -66,7 +66,7 @@ uint64_t id_generator_alloc(uint64_t now_sec)
 #define MAX_ID_PER_THREAD (32768)
 #define MAX_ID_BASE_TIME (268435456L)
 
-    uint64_t thr_idx = stellar_get_current_thread_index();
+    uint64_t thr_idx = (uint16_t)stellar_get_current_thread_index();
 
     uint64_t global_id = 0;
     uint64_t id_per_thread = (global_id_generator.thread_volatile[thr_idx]++) % MAX_ID_PER_THREAD;

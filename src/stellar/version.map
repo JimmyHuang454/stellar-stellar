@@ -26,10 +26,10 @@ global:
 	session_exdata_set;
 	session_exdata_get;
 
-	stellar_session_mq_create_topic;
-	stellar_session_mq_get_topic_id;
-	stellar_session_mq_update_topic;
-	stellar_session_mq_destroy_topic;
+	stellar_mq_create_topic;
+	stellar_mq_get_topic_id;
+	stellar_mq_update_topic;
+	stellar_mq_destroy_topic;
 	stellar_session_mq_subscribe;
 	session_mq_publish_message;
 	session_mq_ignore_message;
