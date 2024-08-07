@@ -17,7 +17,7 @@ struct id_generator
     uint64_t thread_volatile[MAX_THREAD_NUM];
 };
 
-struct id_generator global_id_generator = {0};
+struct id_generator global_id_generator = {};
 
 // return  0: success
 // return -1: failed

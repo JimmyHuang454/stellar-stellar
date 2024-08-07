@@ -279,8 +279,13 @@ static void usage(char *cmd)
 int main(int argc, char **argv)
 {
     int opt = 0;
+<<<<<<< HEAD
     struct runtime rte = {0};
     while ((opt = getopt(argc, argv, "f:tvh")) != -1)
+=======
+    struct runtime rte = {};
+    while ((opt = getopt(argc, argv, "f:tvch")) != -1)
+>>>>>>> 654eee3 (🔧 build(compile Werror): reduce warning)
     {
         switch (opt)
         {

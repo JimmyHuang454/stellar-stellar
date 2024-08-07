@@ -435,7 +435,7 @@ static void stellar_thread_join(struct stellar_runtime *runtime, struct stellar_
 
 int stellar_run(int argc, char **argv)
 {
-    static struct stellar st = {0};
+    static struct stellar st={};
     struct stellar_runtime *runtime = &st.runtime;
     struct stellar_config *config = &st.config;
 

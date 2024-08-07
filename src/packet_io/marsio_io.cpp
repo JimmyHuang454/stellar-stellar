@@ -28,10 +28,9 @@ struct marsio_io
 
 static void metadata_from_mbuff_to_packet(marsio_buff_t *mbuff, struct packet *pkt)
 {
-    struct route_ctx route_ctx = {0};
-    struct sids sids = {0};
+    struct route_ctx route_ctx = {};
+    struct sids sids = {};
     uint64_t session_id = {0};
-    uint64_t domain = {0};
     uint16_t link_id = {0};
     int is_ctrl = {0};
     enum packet_direction direction = PACKET_DIRECTION_OUTGOING;
@@ -107,7 +106,7 @@ static void metadata_from_packet_to_mbuff(struct packet *pkt, marsio_buff_t *mbu
     const struct route_ctx *route_ctx = packet_get_route_ctx(pkt);
     const struct sids *sids = packet_get_sids(pkt);
     uint64_t session_id = packet_get_session_id(pkt);
-    uint64_t domain = packet_get_domain(pkt);
+    //uint64_t domain = packet_get_domain(pkt);
     uint16_t link_id = packet_get_link_id(pkt);
     int is_ctrl = packet_is_ctrl(pkt);
     enum packet_direction direction = packet_get_direction(pkt);

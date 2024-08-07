@@ -19,7 +19,7 @@ struct session_exdata_manager
     uint8_t count;
 };
 
-static struct session_exdata_manager g_ex_manager = {0};
+static struct session_exdata_manager g_ex_manager = {};
 
 /******************************************************************************
  * session set/get

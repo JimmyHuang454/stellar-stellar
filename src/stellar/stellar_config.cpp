@@ -413,7 +413,7 @@ int stellar_config_load(struct stellar_config *config, const char *file)
     char errbuf[200];
     FILE *fp = NULL;
     toml_table_t *table = NULL;
-    memset(config, 0, sizeof(*config));
+    //memset(config, 0, sizeof(struct stellar_config));
 
     fp = fopen(file, "r");
     if (fp == NULL)
