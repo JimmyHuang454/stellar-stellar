@@ -3,6 +3,8 @@
 #include "session_def.h"
 #include "session_utils.h"
 
+#pragma GCC diagnostic ignored "-Wunused-parameter"
+
 #define SESSION_KEY_IPV4_TCP(name)                        \
     struct tuple6 name;                                   \
     memset(&name, 0, sizeof(struct tuple6));              \

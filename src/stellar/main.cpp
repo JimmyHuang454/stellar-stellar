@@ -1,4 +1,4 @@
-#include "stellar_core.h"
+#include "stellar/stellar.h"
 
 int main(int argc, char **argv)
 {

@@ -442,10 +442,14 @@ void __rb_erase_color(struct rb_node *parent, struct rb_root *root,
  * We use dummy augmented callbacks here, and have the compiler optimize them
  * out of the rb_insert_color() and rb_erase() function definitions.
  */
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wunused-parameter"
 
 static inline void dummy_propagate(struct rb_node *node, struct rb_node *stop) {}
 static inline void dummy_copy(struct rb_node *old, struct rb_node *new_node) {}
 static inline void dummy_rotate(struct rb_node *old, struct rb_node *new_node) {}
+
+#pragma GCC diagnostic pop
 
 static const struct rb_augment_callbacks dummy_callbacks = {
 	.propagate = dummy_propagate,

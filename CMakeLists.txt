@@ -10,9 +10,7 @@ set(CMAKE_CXX_STANDARD 11)
 set(CMAKE_C_STANDARD 11)
 
 #set warning as error
-add_compile_options(-Wall -Wextra -Werror 
-					-Wno-error=implicit-fallthrough 
-					-Wno-error=unused-parameter)
+add_compile_options(-Wall -Wextra -Werror)
 
 if(NOT CMAKE_BUILD_TYPE)
 	set(CMAKE_BUILD_TYPE RelWithDebInfo)
@@ -49,7 +47,8 @@ if (CMAKE_CXX_CPPCHECK)
             "--suppress=duplicateValueTernary"
             "--suppress=funcArgOrderDifferent"
 			"--suppress=*:${PROJECT_SOURCE_DIR}/vendors/*"
-            "--suppress=*:${PROJECT_SOURCE_DIR}/deps/*"
+            "--suppress=*:${PROJECT_SOURCE_DIR}/deps/toml/*"
+            "--suppress=*:${PROJECT_SOURCE_DIR}/deps/rbtree/*"
     )
     set(CMAKE_C_CPPCHECK ${CMAKE_CXX_CPPCHECK})
 else()

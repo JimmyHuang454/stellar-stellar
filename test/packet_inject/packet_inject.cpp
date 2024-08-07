@@ -10,6 +10,9 @@
 #include "stellar/session.h"
 #include "stellar/stellar_mq.h"
 
+
+#pragma GCC diagnostic ignored "-Wunused-parameter"
+
 #define LOG_ERR(fmt, ...) printf("ERROR [packet inject] " fmt, ##__VA_ARGS__)
 #define LOG_INFO(fmt, ...) printf("INFO [packet inject] " fmt, ##__VA_ARGS__)
 
