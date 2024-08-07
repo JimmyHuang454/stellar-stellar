@@ -166,7 +166,7 @@ void session_table_del(struct session_table *table, struct session *sess)
     HASH_DELETE(hh1, table->root_tuple6, sess);
     HASH_DELETE(hh2, table->root_tuple4, sess);
     HASH_DELETE(hh3, table->root_sessid, sess);
-    if (table->free_cb && sess)
+    if (table->free_cb)
     {
         table->free_cb(sess, table->arg);
     }

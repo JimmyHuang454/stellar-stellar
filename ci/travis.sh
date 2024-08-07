@@ -32,21 +32,6 @@ env | sort
 : "${NO_RTTI:=OFF}"
 : "${COMPILER_IS_GNUCXX:=OFF}"
 
-# Install dependency from YUM
-yum install -y mrzcpd-corei7
-yum install -y numactl-libs # required by mrzcpd
-yum install -y libibverbs   # required by mrzcpd
-yum install -y libfieldstat4-devel
-yum install -y tcpdump
-dnf install -y epel-release
-dnf install -y wireshark wireshark-cli
-dnf install -y libpcap-devel
-dnf install -y jq
-
-if [ $ASAN_OPTION ] && [ -f "/opt/rh/devtoolset-7/enable" ]; then
-  source /opt/rh/devtoolset-7/enable
-fi
-
 mkdir build || true
 cd build
 
@@ -56,17 +41,11 @@ cmake3 -DCMAKE_CXX_FLAGS=$CXX_FLAGS \
   -DCMAKE_INSTALL_PREFIX=$INSTALL_PREFIX \
   -DVERSION_DAILY_BUILD=$TESTING_VERSION_BUILD \
   ..
-make -j 4
-ctest --output-on-failure
+  
+make -j $NPROCESSORS
 
 if [ -n "${PACKAGE}" ]; then
   make package
   cp ~/rpm_upload_tools.py ./
   python3 rpm_upload_tools.py ${PULP3_REPO_NAME} ${PULP3_DIST_NAME} *.rpm
-fi
-
-if [ -n "${UPLOAD_SYMBOL_FILES}" ]; then
-  rpm -i stellar*debuginfo*.rpm
-  cp /usr/lib/debug/opt/tsg/stellar/bin/stellar*debug /tmp/stellar.debuginfo.${CI_COMMIT_SHORT_SHA}
-  sentry-cli upload-dif -t elf /tmp/stellar.debuginfo.${CI_COMMIT_SHORT_SHA}
 fi

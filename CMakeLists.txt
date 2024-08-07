@@ -39,16 +39,9 @@ if (CMAKE_CXX_CPPCHECK)
             "--suppress=uselessAssignmentArg"
             "--suppress=uninitvar"
             "--suppress=unusedStructMember"
+            "--suppress=funcArgOrderDifferent"
             "--suppress=unreachableCode"
             "--suppress=internalAstError"
-            "--suppress=nullPointerRedundantCheck"
-            "--suppress=ctunullpointer"
-            "--suppress=redundantAssignment"
-            "--suppress=duplicateValueTernary"
-            "--suppress=funcArgOrderDifferent"
-			"--suppress=*:${PROJECT_SOURCE_DIR}/vendors/*"
-            "--suppress=*:${PROJECT_SOURCE_DIR}/deps/toml/*"
-            "--suppress=*:${PROJECT_SOURCE_DIR}/deps/rbtree/*"
     )
     set(CMAKE_C_CPPCHECK ${CMAKE_CXX_CPPCHECK})
 else()
