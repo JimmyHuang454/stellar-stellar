@@ -152,6 +152,7 @@ struct plugin_manager_schema *plugin_manager_init(struct stellar *st, const char
 
 void plugin_manager_exit(struct plugin_manager_schema *plug_mgr)
 {
+	if(plug_mgr==NULL)return;
 	struct plugin_specific *p=NULL;
     if (plug_mgr->plugin_load_specs_array)
     {
