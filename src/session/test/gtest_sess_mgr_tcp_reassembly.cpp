@@ -51,7 +51,7 @@ struct session_manager_options opts = {
 
 static void hex_dump(const char *payload, uint32_t len)
 {
-    printf("Payload Length: %d\n", len);
+    printf("Payload Length: %u\n", len);
     for (uint32_t i = 0; i < len; i++)
     {
         if (i > 0 && i % 16 == 0)
