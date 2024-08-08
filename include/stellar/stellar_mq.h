@@ -1,4 +1,6 @@
 #pragma once
+
+#include "utils.h"	
 #include "stellar.h"
 
 #ifdef __cplusplus
@@ -8,6 +10,11 @@ extern "C"
 
 //topic api
 typedef void stellar_msg_free_cb_func(void *msg, void *msg_free_arg);
+
+inline static void stellar_msg_free_default(void *msg, void *msg_free_arg __unused)
+{
+	if(msg)FREE(msg);
+}
 
 //return topic_id
 int stellar_mq_create_topic(struct stellar *st, const char *topic_name, stellar_msg_free_cb_func *msg_free_cb, void *msg_free_arg);
