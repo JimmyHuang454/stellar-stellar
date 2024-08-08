@@ -22,7 +22,7 @@ global:
 	tcp_segment_get_len;
 
 	session_exdata_free;
-	stellar_session_exdata_new_index;
+	stellar_exdata_new_index;
 	session_exdata_set;
 	session_exdata_get;
 
