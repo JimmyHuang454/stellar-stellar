@@ -995,7 +995,7 @@ int packet_to_str(const struct packet *pkt, char *buff, int size)
 
     int used = 0;
     memset(buff, 0, size);
-    used += snprintf(buff + used, size - used, "packet: %p, data_ptr: %p, data_len: %u, trim_len: %u, layers_used: %u, layers_size: %u\n",
+    used += snprintf(buff + used, size - used, "packet: %p, data_ptr: %p, data_len: %u, trim_len: %u, layers_used: %d, layers_size: %d\n",
                      pkt, pkt->data_ptr, pkt->data_len, pkt->trim_len,
                      pkt->layers_used, pkt->layers_size);
     for (uint8_t i = 0; i < pkt->layers_used; i++)
