@@ -56,15 +56,16 @@ struct layer
     uint16_t hdr_len;
     union
     {
-        struct ethhdr *eth;
-        struct ip *ip4;
-        struct ip6_hdr *ip6;
-        struct tcphdr *tcp;
-        struct udphdr *udp;
-        struct icmphdr *icmp4;
-        struct icmp6_hdr *icmp6;
-        struct mpls_label *mpls;
-        char *raw;
+        // all hdr ptr refer to raw packet, read-only
+        const struct ethhdr *eth;
+        const struct ip *ip4;
+        const struct ip6_hdr *ip6;
+        const struct tcphdr *tcp;
+        const struct udphdr *udp;
+        const struct icmphdr *icmp4;
+        const struct icmp6_hdr *icmp6;
+        const struct mpls_label *mpls;
+        const char *raw; // e.g. pppoe, l2tp, gre, gtp, etc.
     } hdr;
 };
 
