@@ -14,6 +14,7 @@
 #include "packet_dump.h"
 #include "stellar/packet.h"
 #include "stellar/stellar_mq.h"
+#include "stellar/stellar_exdata.h"
 
 #pragma GCC diagnostic ignored "-Wunused-parameter"
 
@@ -57,18 +58,38 @@ static void log_print(int fd, const char *module, const char *fmt, ...)
 struct plugin_ctx
 {
     struct stellar *st;
+    int sess_exdata_idx;
     int sess_plug_id;
     int tcp_topic_id;
     int udp_topic_id;
     int tcp_stream_topic_id;
     int fd;
+    int c2s_tcp_seg_hexdump_fd;
+    int s2c_tcp_seg_hexdump_fd;
     pthread_spinlock_t lock; // for hexdump thread safe
+};
+
+struct sess_exdta
+{
+    uint64_t c2s_rx_pkts;
+    uint64_t s2c_rx_pkts;
+
+    uint64_t c2s_rx_bytes;
+    uint64_t s2c_rx_bytes;
+
+    uint64_t c2s_rx_tcp_seg;
+    uint64_t s2c_rx_tcp_seg;
+
+    uint64_t c2s_rx_tcp_bytes;
+    uint64_t s2c_rx_tcp_bytes;
 };
 
 static void *on_sess_new(struct session *sess, void *plugin_ctx)
 {
     char buff[4096];
     struct plugin_ctx *ctx = (struct plugin_ctx *)plugin_ctx;
+    struct sess_exdta *stat = (struct sess_exdta *)calloc(1, sizeof(struct sess_exdta));
+    session_exdata_set(sess, ctx->sess_exdata_idx, stat);
 
     memset(buff, 0, sizeof(buff));
     session_to_str(sess, 1, buff, sizeof(buff) - 1);
@@ -81,10 +102,21 @@ static void on_sess_free(struct session *sess, void *sess_ctx, void *plugin_ctx)
 {
     char buff[4096];
     struct plugin_ctx *ctx = (struct plugin_ctx *)plugin_ctx;
+    struct sess_exdta *stat = (struct sess_exdta *)session_exdata_get(sess, ctx->sess_exdata_idx);
 
     memset(buff, 0, sizeof(buff));
     session_to_str(sess, 0, buff, sizeof(buff) - 1);
     log_print(ctx->fd, "debug plugin", "sess free: %s", buff);
+    log_print(ctx->fd, "debug plugin", "session %lu %s stat:\n"
+                                       "C2S rx      packets: %6lu, C2S rx     bytes: %6lu\n"
+                                       "S2C rx      packets: %6lu, S2C rx     bytes: %6lu\n"
+                                       "C2S rx TCP segments: %6lu, C2S rx TCP bytes: %6lu\n"
+                                       "S2C rx TCP segments: %6lu, S2C rx TCP bytes: %6lu\n",
+              session_get_id(sess), session_get0_readable_addr(sess),
+              stat->c2s_rx_pkts, stat->c2s_rx_bytes,
+              stat->s2c_rx_pkts, stat->s2c_rx_bytes,
+              stat->c2s_rx_tcp_seg, stat->c2s_rx_tcp_bytes,
+              stat->s2c_rx_tcp_seg, stat->s2c_rx_tcp_bytes);
 }
 
 static void on_sess_udp_msg(struct session *sess, int topic_id, const void *msg, void *sess_ctx, void *plugin_ctx)
@@ -97,6 +129,17 @@ static void on_sess_udp_msg(struct session *sess, int topic_id, const void *msg,
     char buff[4096];
     struct packet *pkt = (struct packet *)msg;
     struct plugin_ctx *ctx = (struct plugin_ctx *)plugin_ctx;
+    struct sess_exdta *stat = (struct sess_exdta *)session_exdata_get(sess, ctx->sess_exdata_idx);
+    if (session_get_current_flow_direction(sess) == FLOW_DIRECTION_C2S)
+    {
+        stat->c2s_rx_pkts++;
+        stat->c2s_rx_bytes += packet_get_raw_len(pkt);
+    }
+    else
+    {
+        stat->s2c_rx_pkts++;
+        stat->s2c_rx_bytes += packet_get_raw_len(pkt);
+    }
 
     memset(buff, 0, sizeof(buff));
     session_to_str(sess, 1, buff, sizeof(buff) - 1);
@@ -121,6 +164,17 @@ static void on_sess_tcp_msg(struct session *sess, int topic_id, const void *msg,
     char buff[4096];
     struct packet *pkt = (struct packet *)msg;
     struct plugin_ctx *ctx = (struct plugin_ctx *)plugin_ctx;
+    struct sess_exdta *stat = (struct sess_exdta *)session_exdata_get(sess, ctx->sess_exdata_idx);
+    if (session_get_current_flow_direction(sess) == FLOW_DIRECTION_C2S)
+    {
+        stat->c2s_rx_pkts++;
+        stat->c2s_rx_bytes += packet_get_raw_len(pkt);
+    }
+    else
+    {
+        stat->s2c_rx_pkts++;
+        stat->s2c_rx_bytes += packet_get_raw_len(pkt);
+    }
 
     memset(buff, 0, sizeof(buff));
     session_to_str(sess, 1, buff, sizeof(buff) - 1);
@@ -147,15 +201,31 @@ static void on_sess_tcp_stream_msg(struct session *sess, int topic_id, const voi
     struct plugin_ctx *ctx = (struct plugin_ctx *)plugin_ctx;
     const char *data = tcp_segment_get_data(seg);
     uint16_t len = tcp_segment_get_len(seg);
+    struct sess_exdta *stat = (struct sess_exdta *)session_exdata_get(sess, ctx->sess_exdata_idx);
 
     memset(buff, 0, sizeof(buff));
     session_to_str(sess, 1, buff, sizeof(buff) - 1);
     log_print(ctx->fd, "debug plugin", "on TCP stream msg: %s", buff);
 
-    log_print(ctx->fd, "debug plugin", "rx TCP segment: len: %d, data: %p\n", len, data);
-
     pthread_spin_lock(&ctx->lock);
-    hexdump_to_fd(ctx->fd, data, len);
+    if (session_get_current_flow_direction(sess) == FLOW_DIRECTION_C2S)
+    {
+        log_print(ctx->fd, "debug plugin", "rx C2S TCP segment: len: %d, data: %p\n", len, data);
+        hexdump_to_fd(ctx->fd, stat->c2s_rx_tcp_bytes, data, len);
+        hexdump_to_fd(ctx->c2s_tcp_seg_hexdump_fd, stat->c2s_rx_tcp_bytes, data, len);
+
+        stat->c2s_rx_tcp_seg++;
+        stat->c2s_rx_tcp_bytes += len;
+    }
+    else
+    {
+        log_print(ctx->fd, "debug plugin", "rx S2C TCP segment: len: %d, data: %p\n", len, data);
+        hexdump_to_fd(ctx->fd, stat->s2c_rx_tcp_bytes, data, len);
+        hexdump_to_fd(ctx->s2c_tcp_seg_hexdump_fd, stat->s2c_rx_tcp_bytes, data, len);
+
+        stat->s2c_rx_tcp_seg++;
+        stat->s2c_rx_tcp_bytes += len;
+    }
     pthread_spin_unlock(&ctx->lock);
 }
 
@@ -173,14 +243,19 @@ extern "C"
             return NULL;
         }
 
-        ctx->fd = open("./log/debug_plugin.log", O_WRONLY | O_APPEND | O_CREAT, 0644);
-        if (ctx->fd == -1)
+        ctx->fd = open("./log/debug_plugin_log", O_WRONLY | O_APPEND | O_CREAT, 0644);
+        ctx->c2s_tcp_seg_hexdump_fd = open("./log/debug_plugin_log_c2s_tcp_segment", O_WRONLY | O_APPEND | O_CREAT, 0644);
+        ctx->s2c_tcp_seg_hexdump_fd = open("./log/debug_plugin_log_s2c_tcp_segment", O_WRONLY | O_APPEND | O_CREAT, 0644);
+        if (ctx->fd == -1 || ctx->c2s_tcp_seg_hexdump_fd == -1 || ctx->s2c_tcp_seg_hexdump_fd == -1)
         {
-            ctx->fd = STDOUT_FILENO;
+            free(ctx);
+            return NULL;
         }
+
         pthread_spin_init(&ctx->lock, PTHREAD_PROCESS_PRIVATE);
 
         ctx->st = st;
+        ctx->sess_exdata_idx = stellar_exdata_new_index(st, "DEBUG_PLUGIN_SESS_EXDATA", stellar_exdata_free_default, NULL);
         ctx->sess_plug_id = stellar_session_plugin_register(st, on_sess_new, on_sess_free, ctx);
         ctx->udp_topic_id = stellar_mq_get_topic_id(st, TOPIC_UDP);
         ctx->tcp_topic_id = stellar_mq_get_topic_id(st, TOPIC_TCP);
@@ -204,6 +279,14 @@ extern "C"
             if (ctx->fd > 0)
             {
                 close(ctx->fd);
+            }
+            if (ctx->c2s_tcp_seg_hexdump_fd > 0)
+            {
+                close(ctx->c2s_tcp_seg_hexdump_fd);
+            }
+            if (ctx->s2c_tcp_seg_hexdump_fd > 0)
+            {
+                close(ctx->s2c_tcp_seg_hexdump_fd);
             }
             pthread_spin_destroy(&ctx->lock);
             free(ctx);

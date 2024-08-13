@@ -8,7 +8,7 @@ extern "C"
 #include <stdint.h>
 #include <stdio.h>
 
-void hexdump_to_fd(int fd, const char *data, uint16_t len);
+void hexdump_to_fd(int fd, uint32_t idx, const char *data, uint16_t len);
 
 #ifdef __cplusplus
 }
