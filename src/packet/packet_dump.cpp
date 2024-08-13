@@ -6,7 +6,20 @@
 
 #include "log.h"
 #include "hexdump.h"
+#include "eth_utils.h"
+#include "gre_utils.h"
+#include "udp_utils.h"
+#include "tcp_utils.h"
+#include "ip4_utils.h"
+#include "ip6_utils.h"
+#include "gtp_utils.h"
+#include "mpls_utils.h"
+#include "l2tp_utils.h"
+#include "vlan_utils.h"
+#include "vxlan_utils.h"
+#include "packet_def.h"
 #include "packet_dump.h"
+#include "packet_parse.h"
 #include "packet_utils.h"
 
 #define PACKET_DUMP_LOG_ERROR(format, ...) LOG_ERROR("packet dump", format, ##__VA_ARGS__)
@@ -83,4 +96,96 @@ void packet_dump_hex(const struct packet *pkt, int fd)
     const char *data = packet_get_raw_data(pkt);
 
     hexdump_to_fd(fd, data, len);
+}
+
+int packet_dump_str(const struct packet *pkt, char *buff, int size)
+{
+    if (pkt == NULL)
+    {
+        return 0;
+    }
+
+    int used = 0;
+    memset(buff, 0, size);
+    used += snprintf(buff + used, size - used, "packet: %p, data_ptr: %p, data_len: %u, trim_len: %u, layers_used: %d, layers_size: %d\n",
+                     pkt, pkt->data_ptr, pkt->data_len, pkt->trim_len,
+                     pkt->layers_used, pkt->layers_size);
+    for (uint8_t i = 0; i < pkt->layers_used; i++)
+    {
+        const struct raw_layer *layer = &pkt->layers[i];
+        used += snprintf(buff + used, size - used, "=> layer[%u]: %p, proto: %s, header: {offset: %u, ptr: %p, len: %u}, payload: {ptr: %p, len: %u}\n",
+                         i, layer, layer_proto_to_str(layer->proto), layer->hdr_offset,
+                         layer->hdr_ptr, layer->hdr_len, layer->pld_ptr, layer->pld_len);
+        switch (layer->proto)
+        {
+        case LAYER_PROTO_ETHER:
+            used += eth_hdr_to_str((const struct ethhdr *)layer->hdr_ptr, buff + used, size - used);
+            used += snprintf(buff + used, size - used, "\n");
+            break;
+        case LAYER_PROTO_PWETH:
+            break;
+        case LAYER_PROTO_PPP:
+            break;
+        case LAYER_PROTO_L2TP:
+            used += l2tp_hdr_to_str((const struct l2tp_hdr *)layer->hdr_ptr, buff + used, size - used);
+            used += snprintf(buff + used, size - used, "\n");
+            break;
+        case LAYER_PROTO_VLAN:
+            used += vlan_hdr_to_str((const struct vlan_hdr *)layer->hdr_ptr, buff + used, size - used);
+            used += snprintf(buff + used, size - used, "\n");
+            break;
+        case LAYER_PROTO_PPPOE:
+            break;
+        case LAYER_PROTO_MPLS:
+            used += mpls_label_to_str((const struct mpls_label *)layer->hdr_ptr, buff + used, size - used);
+            used += snprintf(buff + used, size - used, "\n");
+            break;
+        case LAYER_PROTO_IPV4:
+            used += ip4_hdr_to_str((const struct ip *)layer->hdr_ptr, buff + used, size - used);
+            used += snprintf(buff + used, size - used, "\n");
+            break;
+        case LAYER_PROTO_IPV6:
+            used += ip6_hdr_to_str((const struct ip6_hdr *)layer->hdr_ptr, buff + used, size - used);
+            used += snprintf(buff + used, size - used, "\n");
+            break;
+        case LAYER_PROTO_IPAH:
+            break;
+        case LAYER_PROTO_GRE:
+            used += gre_hdr_to_str(layer->hdr_ptr, layer->hdr_len, buff + used, size - used);
+            used += snprintf(buff + used, size - used, "\n");
+            break;
+        case LAYER_PROTO_UDP:
+            used += udp_hdr_to_str((const struct udphdr *)layer->hdr_ptr, buff + used, size - used);
+            used += snprintf(buff + used, size - used, "\n");
+            break;
+        case LAYER_PROTO_TCP:
+            used += tcp_hdr_to_str((const struct tcphdr *)layer->hdr_ptr, buff + used, size - used);
+            used += snprintf(buff + used, size - used, "\n");
+            break;
+        case LAYER_PROTO_ICMP:
+            break;
+        case LAYER_PROTO_ICMP6:
+            break;
+        case LAYER_PROTO_VXLAN:
+            used += vxlan_hdr_to_str((const struct vxlan_hdr *)layer->hdr_ptr, buff + used, size - used);
+            used += snprintf(buff + used, size - used, "\n");
+            break;
+        case LAYER_PROTO_GTP_C:
+        case LAYER_PROTO_GTP_U:
+            used += gtp_hdr_to_str(layer->hdr_ptr, layer->hdr_len, buff + used, size - used);
+            used += snprintf(buff + used, size - used, "\n");
+            break;
+        default:
+            break;
+        }
+    }
+
+    return used;
+}
+
+void packet_dump_stdio(const struct packet *pkt)
+{
+    char buff[4096] = {};
+    packet_dump_str(pkt, buff, sizeof(buff));
+    printf("%s\n", buff);
 }
