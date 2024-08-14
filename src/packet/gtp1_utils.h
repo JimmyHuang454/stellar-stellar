@@ -203,25 +203,22 @@ static inline uint16_t calc_gtp1_hdr_len(const char *data, uint16_t len)
         uint8_t next_ext_hdr = gtp_long->next_ext_hdr;
         uint16_t offset = sizeof(struct gtp1_hdr_long);
 
-        if (gtp1_hdr_get_flags(gtp) & GTP1_FLAG_EXT_HDR)
+        while (next_ext_hdr)
         {
-            while (next_ext_hdr)
+            if (offset + 1 > len)
             {
-                if (offset + 1 > len)
-                {
-                    return 0;
-                }
-                uint8_t ext_hdr_len = *((char *)data + offset) * 4 - 2;
-                if (offset + ext_hdr_len > len)
-                {
-                    return 0;
-                }
-                offset += ext_hdr_len + 1; // skip extension header
-                next_ext_hdr = *((char *)data + offset);
+                return 0;
             }
-            offset+=1; //next_ext_hdr==0 occupy 1 byte
+            uint16_t ext_hdr_len = *((char *)data + offset) * 4;
+            if (ext_hdr_len == 0 || offset + ext_hdr_len > len)
+            {
+                return 0;
+            }
+            offset += ext_hdr_len; // skip extension header
+            next_ext_hdr = *((char *)data + offset - 1);
         }
-        return offset; 
+
+        return offset;
     }
     else
     {
