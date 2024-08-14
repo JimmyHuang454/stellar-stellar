@@ -403,7 +403,7 @@ static void stellar_thread_clean(struct stellar_runtime *runtime, struct stellar
         struct stellar_thread *thread = &runtime->threads[i];
         if (ATOMIC_READ(&thread->is_runing) == 0)
         {
-            STELLAR_LOG_STATE("wait worker thread %d free context", i);
+            STELLAR_LOG_STATE("clean worker thread %d context", i);
             session_manager_free(thread->sess_mgr);
             ip_reassembly_free(thread->ip_mgr);
         }
