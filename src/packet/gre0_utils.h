@@ -230,6 +230,10 @@ static inline uint16_t gre0_hdr_get_routing_len(const struct gre0_hdr *hdr)
 
 static inline uint16_t calc_gre0_hdr_len(const char *data, uint32_t len)
 {
+    if (data == NULL || len < sizeof(struct gre0_hdr))
+    {
+        return 0;
+    }
     const struct gre0_hdr *hdr = (const struct gre0_hdr *)data;
     uint16_t hdr_len = 4;
     uint16_t flags = ntohs(hdr->flags);

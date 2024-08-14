@@ -253,7 +253,10 @@ static inline void ip4_hdr_set_opt_len(struct ip *hdr, uint8_t opt_len)
 // must be called after ip4_hdr_set_opt_len
 static inline void ip4_hdr_set_opt_data(struct ip *hdr, const char *opt_data)
 {
-    if(opt_data)memcpy((char *)hdr + sizeof(struct ip), opt_data, ip4_hdr_get_opt_len(hdr));
+    if (opt_data)
+    {
+        memcpy((char *)hdr + sizeof(struct ip), opt_data, ip4_hdr_get_opt_len(hdr));
+    }
 }
 
 /******************************************************************************

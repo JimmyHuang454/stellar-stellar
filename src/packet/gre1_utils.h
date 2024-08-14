@@ -117,7 +117,10 @@ static inline uint32_t gre1_hdr_get_ack(const struct gre1_hdr *hdr)
 
 static inline uint16_t calc_gre1_hdr_len(const char *data, uint32_t len)
 {
-    if(data==NULL||len<sizeof(struct gre1_hdr))return 0;
+    if (data == NULL || len < sizeof(struct gre1_hdr))
+    {
+        return 0;
+    }
     const struct gre1_hdr *hdr = (const struct gre1_hdr *)data;
     uint16_t hdr_len = 8;
     uint16_t flags = gre1_hdr_get_flags(hdr);

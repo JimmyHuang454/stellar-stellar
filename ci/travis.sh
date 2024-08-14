@@ -41,11 +41,5 @@ cmake3 -DCMAKE_CXX_FLAGS=$CXX_FLAGS \
   -DCMAKE_INSTALL_PREFIX=$INSTALL_PREFIX \
   -DVERSION_DAILY_BUILD=$TESTING_VERSION_BUILD \
   ..
-  
-make -j $NPROCESSORS
 
-if [ -n "${PACKAGE}" ]; then
-  make package
-  cp ~/rpm_upload_tools.py ./
-  python3 rpm_upload_tools.py ${PULP3_REPO_NAME} ${PULP3_DIST_NAME} *.rpm
-fi
+make -j $NPROCESSORS

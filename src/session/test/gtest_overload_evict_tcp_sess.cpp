@@ -30,9 +30,8 @@ struct session_manager_options opts = {
     // udp timeout
     .udp_data_timeout = 8,
     .udp_discard_timeout = 0,
-    
-    // duplicate packet filter
 
+    // duplicate packet filter
     .duplicated_packet_filter_enable = 1,
     .duplicated_packet_filter_capacity = 1000,
     .duplicated_packet_filter_timeout = 10,

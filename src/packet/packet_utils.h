@@ -12,7 +12,6 @@ extern "C"
  * metadata utils
  ******************************************************************************/
 
-
 void packet_set_sids(struct packet *pkt, const struct sids *sids);
 const struct sids *packet_get_sids(const struct packet *pkt);
 void packet_prepend_sids(struct packet *pkt, const struct sids *sids);
@@ -34,7 +33,6 @@ enum packet_direction packet_get_direction(const struct packet *pkt);
 
 void packet_set_action(struct packet *pkt, enum packet_action action);
 enum packet_action packet_get_action(const struct packet *pkt);
-
 
 void *packet_get_user_data(struct packet *pkt);
 void packet_set_user_data(struct packet *pkt, void *data);

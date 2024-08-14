@@ -9,12 +9,11 @@ add_definitions(-D_GNU_SOURCE)
 set(CMAKE_CXX_STANDARD 11)
 set(CMAKE_C_STANDARD 11)
 
-#set warning as error
+# set warning as error
 add_compile_options(-Wall -Wextra -Werror)
 
 if(NOT CMAKE_BUILD_TYPE)
-    set(CMAKE_BUILD_TYPE "RelWithDebInfo" CACHE STRING
-        "Build type (default: RelWithDebInfo)" FORCE)
+    set(CMAKE_BUILD_TYPE "RelWithDebInfo" CACHE STRING "Build type (default: RelWithDebInfo)" FORCE)
 endif()
 
 set_property(CACHE CMAKE_BUILD_TYPE PROPERTY STRINGS Debug Release RelWithDebInfo MinSizeRel)
@@ -48,22 +47,12 @@ if (CMAKE_CXX_CPPCHECK)
     )
     set(CMAKE_C_CPPCHECK ${CMAKE_CXX_CPPCHECK})
 else()
-  message(FATAL_ERROR "Could not find the program cppcheck.")
+    message(FATAL_ERROR "Could not find the program cppcheck.")
 endif()
-
-#option(ENABLE_PIC "Generate position independent code (necessary for shared libraries)" TRUE)
-#if(ENABLE_PIC)
-#	set(CMAKE_POSITION_INDEPENDENT_CODE 1)
-#endif()
-#option(ENABLE_WARNING_ALL "Enable all optional warnings which are desirable for normal code" TRUE)
-#if(ENABLE_WARNING_ALL)
-#	set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -Wall")
-#	set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -Wall")
-#endif()
 
 set(CMAKE_POSITION_INDEPENDENT_CODE 1)
 
-#for ASAN
+# for ASAN
 set(ASAN_OPTION "OFF" CACHE STRING " set asan type chosen by the user, using OFF as default")
 set_property(CACHE ASAN_OPTION  PROPERTY STRINGS OFF ADDRESS THREAD)
 message(STATUS "ASAN_OPTION='${ASAN_OPTION}'")

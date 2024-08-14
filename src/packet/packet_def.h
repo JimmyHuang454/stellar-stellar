@@ -44,7 +44,7 @@ struct raw_layer
 
 struct packet
 {
-    void * user_data;
+    void *user_data;
     struct raw_layer layers[PACKET_MAX_LAYERS];
     struct raw_layer *frag_layer; // fragment layer
     int8_t layers_used;
