@@ -53,37 +53,37 @@ static inline uint64_t get_ip6_flow_fail_many_frag(struct thread_stat *thr_stat)
 static inline uint64_t get_ip6_flow_fail_invalid_length(struct thread_stat *thr_stat) { return thr_stat->ip_reassembly->ip6_flow_fail_invalid_length; }
 static inline uint64_t get_ip6_flow_bypass_dup_fist_frag(struct thread_stat *thr_stat) { return thr_stat->ip_reassembly->ip6_flow_bypass_dup_fist_frag; }
 static inline uint64_t get_ip6_flow_bypass_dup_last_frag(struct thread_stat *thr_stat) { return thr_stat->ip_reassembly->ip6_flow_bypass_dup_last_frag; }
-static inline uint64_t get_total_nr_tcp_sess_used(struct thread_stat *thr_stat) { return thr_stat->session_mgr->total_nr_tcp_sess_used; }
-static inline uint64_t get_curr_nr_tcp_sess_used(struct thread_stat *thr_stat) { return thr_stat->session_mgr->curr_nr_tcp_sess_used; }
-static inline uint64_t get_curr_nr_tcp_sess_opening(struct thread_stat *thr_stat) { return thr_stat->session_mgr->curr_nr_tcp_sess_opening; }
-static inline uint64_t get_curr_nr_tcp_sess_active(struct thread_stat *thr_stat) { return thr_stat->session_mgr->curr_nr_tcp_sess_active; }
-static inline uint64_t get_curr_nr_tcp_sess_closing(struct thread_stat *thr_stat) { return thr_stat->session_mgr->curr_nr_tcp_sess_closing; }
-static inline uint64_t get_curr_nr_tcp_sess_discard(struct thread_stat *thr_stat) { return thr_stat->session_mgr->curr_nr_tcp_sess_discard; }
-static inline uint64_t get_curr_nr_tcp_sess_closed(struct thread_stat *thr_stat) { return thr_stat->session_mgr->curr_nr_tcp_sess_closed; }
-static inline uint64_t get_total_nr_udp_sess_used(struct thread_stat *thr_stat) { return thr_stat->session_mgr->total_nr_udp_sess_used; }
-static inline uint64_t get_curr_nr_udp_sess_used(struct thread_stat *thr_stat) { return thr_stat->session_mgr->curr_nr_udp_sess_used; }
-static inline uint64_t get_curr_nr_udp_sess_opening(struct thread_stat *thr_stat) { return thr_stat->session_mgr->curr_nr_udp_sess_opening; }
-static inline uint64_t get_curr_nr_udp_sess_active(struct thread_stat *thr_stat) { return thr_stat->session_mgr->curr_nr_udp_sess_active; }
-static inline uint64_t get_curr_nr_udp_sess_closing(struct thread_stat *thr_stat) { return thr_stat->session_mgr->curr_nr_udp_sess_closing; }
-static inline uint64_t get_curr_nr_udp_sess_discard(struct thread_stat *thr_stat) { return thr_stat->session_mgr->curr_nr_udp_sess_discard; }
-static inline uint64_t get_curr_nr_udp_sess_closed(struct thread_stat *thr_stat) { return thr_stat->session_mgr->curr_nr_udp_sess_closed; }
-static inline uint64_t get_nr_tcp_sess_evicted(struct thread_stat *thr_stat) { return thr_stat->session_mgr->nr_tcp_sess_evicted; }
-static inline uint64_t get_nr_udp_sess_evicted(struct thread_stat *thr_stat) { return thr_stat->session_mgr->nr_udp_sess_evicted; }
-static inline uint64_t get_nr_udp_pkts_nospace_bypass(struct thread_stat *thr_stat) { return thr_stat->session_mgr->nr_udp_pkts_nospace_bypass; }
-static inline uint64_t get_nr_tcp_pkts_nospace_bypass(struct thread_stat *thr_stat) { return thr_stat->session_mgr->nr_tcp_pkts_nospace_bypass; }
-static inline uint64_t get_nr_tcp_pkts_nosess_bypass(struct thread_stat *thr_stat) { return thr_stat->session_mgr->nr_tcp_pkts_nosess_bypass; }
-static inline uint64_t get_nr_tcp_pkts_duped_bypass(struct thread_stat *thr_stat) { return thr_stat->session_mgr->nr_tcp_pkts_duped_bypass; }
-static inline uint64_t get_nr_udp_pkts_duped_bypass(struct thread_stat *thr_stat) { return thr_stat->session_mgr->nr_udp_pkts_duped_bypass; }
-static inline uint64_t get_nr_udp_pkts_evctd_bypass(struct thread_stat *thr_stat) { return thr_stat->session_mgr->nr_udp_pkts_evctd_bypass; }
-static inline uint64_t get_nr_tcp_seg_received(struct thread_stat *thr_stat) { return thr_stat->session_mgr->nr_tcp_seg_received; }
-static inline uint64_t get_nr_tcp_seg_expired(struct thread_stat *thr_stat) { return thr_stat->session_mgr->nr_tcp_seg_expired; }
-static inline uint64_t get_nr_tcp_seg_retransmit(struct thread_stat *thr_stat) { return thr_stat->session_mgr->nr_tcp_seg_retransmit; }
-static inline uint64_t get_nr_tcp_seg_overlap(struct thread_stat *thr_stat) { return thr_stat->session_mgr->nr_tcp_seg_overlap; }
-static inline uint64_t get_nr_tcp_seg_no_space(struct thread_stat *thr_stat) { return thr_stat->session_mgr->nr_tcp_seg_no_space; }
-static inline uint64_t get_nr_tcp_seg_inorder(struct thread_stat *thr_stat) { return thr_stat->session_mgr->nr_tcp_seg_inorder; }
-static inline uint64_t get_nr_tcp_seg_reorded(struct thread_stat *thr_stat) { return thr_stat->session_mgr->nr_tcp_seg_reorded; }
-static inline uint64_t get_nr_tcp_seg_buffered(struct thread_stat *thr_stat) { return thr_stat->session_mgr->nr_tcp_seg_buffered; }
-static inline uint64_t get_nr_tcp_seg_released(struct thread_stat *thr_stat) { return thr_stat->session_mgr->nr_tcp_seg_released; }
+static inline uint64_t get_total_tcp_sess_used(struct thread_stat *thr_stat) { return thr_stat->session_mgr->total_tcp_sess_used; }
+static inline uint64_t get_curr_tcp_sess_used(struct thread_stat *thr_stat) { return thr_stat->session_mgr->curr_tcp_sess_used; }
+static inline uint64_t get_curr_tcp_sess_opening(struct thread_stat *thr_stat) { return thr_stat->session_mgr->curr_tcp_sess_opening; }
+static inline uint64_t get_curr_tcp_sess_active(struct thread_stat *thr_stat) { return thr_stat->session_mgr->curr_tcp_sess_active; }
+static inline uint64_t get_curr_tcp_sess_closing(struct thread_stat *thr_stat) { return thr_stat->session_mgr->curr_tcp_sess_closing; }
+static inline uint64_t get_curr_tcp_sess_discard(struct thread_stat *thr_stat) { return thr_stat->session_mgr->curr_tcp_sess_discard; }
+static inline uint64_t get_curr_tcp_sess_closed(struct thread_stat *thr_stat) { return thr_stat->session_mgr->curr_tcp_sess_closed; }
+static inline uint64_t get_total_udp_sess_used(struct thread_stat *thr_stat) { return thr_stat->session_mgr->total_udp_sess_used; }
+static inline uint64_t get_curr_udp_sess_used(struct thread_stat *thr_stat) { return thr_stat->session_mgr->curr_udp_sess_used; }
+static inline uint64_t get_curr_udp_sess_opening(struct thread_stat *thr_stat) { return thr_stat->session_mgr->curr_udp_sess_opening; }
+static inline uint64_t get_curr_udp_sess_active(struct thread_stat *thr_stat) { return thr_stat->session_mgr->curr_udp_sess_active; }
+static inline uint64_t get_curr_udp_sess_closing(struct thread_stat *thr_stat) { return thr_stat->session_mgr->curr_udp_sess_closing; }
+static inline uint64_t get_curr_udp_sess_discard(struct thread_stat *thr_stat) { return thr_stat->session_mgr->curr_udp_sess_discard; }
+static inline uint64_t get_curr_udp_sess_closed(struct thread_stat *thr_stat) { return thr_stat->session_mgr->curr_udp_sess_closed; }
+static inline uint64_t get_tcp_sess_evicted(struct thread_stat *thr_stat) { return thr_stat->session_mgr->tcp_sess_evicted; }
+static inline uint64_t get_udp_sess_evicted(struct thread_stat *thr_stat) { return thr_stat->session_mgr->udp_sess_evicted; }
+static inline uint64_t get_udp_pkts_nospace_bypass(struct thread_stat *thr_stat) { return thr_stat->session_mgr->udp_pkts_nospace_bypass; }
+static inline uint64_t get_tcp_pkts_nospace_bypass(struct thread_stat *thr_stat) { return thr_stat->session_mgr->tcp_pkts_nospace_bypass; }
+static inline uint64_t get_tcp_pkts_nosess_bypass(struct thread_stat *thr_stat) { return thr_stat->session_mgr->tcp_pkts_nosess_bypass; }
+static inline uint64_t get_tcp_pkts_duped_bypass(struct thread_stat *thr_stat) { return thr_stat->session_mgr->tcp_pkts_duped_bypass; }
+static inline uint64_t get_udp_pkts_duped_bypass(struct thread_stat *thr_stat) { return thr_stat->session_mgr->udp_pkts_duped_bypass; }
+static inline uint64_t get_udp_pkts_evctd_bypass(struct thread_stat *thr_stat) { return thr_stat->session_mgr->udp_pkts_evctd_bypass; }
+static inline uint64_t get_tcp_seg_received(struct thread_stat *thr_stat) { return thr_stat->session_mgr->tcp_seg_received; }
+static inline uint64_t get_tcp_seg_expired(struct thread_stat *thr_stat) { return thr_stat->session_mgr->tcp_seg_expired; }
+static inline uint64_t get_tcp_seg_retransmit(struct thread_stat *thr_stat) { return thr_stat->session_mgr->tcp_seg_retransmit; }
+static inline uint64_t get_tcp_seg_overlap(struct thread_stat *thr_stat) { return thr_stat->session_mgr->tcp_seg_overlap; }
+static inline uint64_t get_tcp_seg_no_space(struct thread_stat *thr_stat) { return thr_stat->session_mgr->tcp_seg_no_space; }
+static inline uint64_t get_tcp_seg_inorder(struct thread_stat *thr_stat) { return thr_stat->session_mgr->tcp_seg_inorder; }
+static inline uint64_t get_tcp_seg_reorded(struct thread_stat *thr_stat) { return thr_stat->session_mgr->tcp_seg_reorded; }
+static inline uint64_t get_tcp_seg_buffered(struct thread_stat *thr_stat) { return thr_stat->session_mgr->tcp_seg_buffered; }
+static inline uint64_t get_tcp_seg_released(struct thread_stat *thr_stat) { return thr_stat->session_mgr->tcp_seg_released; }
 
 struct metric_schema
 {
@@ -138,41 +138,41 @@ struct metric_schema
         {"ip6_flow_bypass_dup_fist_frag", get_ip6_flow_bypass_dup_fist_frag},
         {"ip6_flow_bypass_dup_last_frag", get_ip6_flow_bypass_dup_last_frag},
         // TCP session
-        {"total_nr_tcp_sess_used", get_total_nr_tcp_sess_used},
-        {"curr_nr_tcp_sess_used", get_curr_nr_tcp_sess_used},
-        {"curr_nr_tcp_sess_opening", get_curr_nr_tcp_sess_opening},
-        {"curr_nr_tcp_sess_active", get_curr_nr_tcp_sess_active},
-        {"curr_nr_tcp_sess_closing", get_curr_nr_tcp_sess_closing},
-        {"curr_nr_tcp_sess_discard", get_curr_nr_tcp_sess_discard},
-        {"curr_nr_tcp_sess_closed", get_curr_nr_tcp_sess_closed},
+        {"total_tcp_sess_used", get_total_tcp_sess_used},
+        {"curr_tcp_sess_used", get_curr_tcp_sess_used},
+        {"curr_tcp_sess_opening", get_curr_tcp_sess_opening},
+        {"curr_tcp_sess_active", get_curr_tcp_sess_active},
+        {"curr_tcp_sess_closing", get_curr_tcp_sess_closing},
+        {"curr_tcp_sess_discard", get_curr_tcp_sess_discard},
+        {"curr_tcp_sess_closed", get_curr_tcp_sess_closed},
         // UDP session
-        {"total_nr_udp_sess_used", get_total_nr_udp_sess_used},
-        {"curr_nr_udp_sess_used", get_curr_nr_udp_sess_used},
-        {"curr_nr_udp_sess_opening", get_curr_nr_udp_sess_opening},
-        {"curr_nr_udp_sess_active", get_curr_nr_udp_sess_active},
-        {"curr_nr_udp_sess_closing", get_curr_nr_udp_sess_closing},
-        {"curr_nr_udp_sess_discard", get_curr_nr_udp_sess_discard},
-        {"curr_nr_udp_sess_closed", get_curr_nr_udp_sess_closed},
+        {"total_udp_sess_used", get_total_udp_sess_used},
+        {"curr_udp_sess_used", get_curr_udp_sess_used},
+        {"curr_udp_sess_opening", get_curr_udp_sess_opening},
+        {"curr_udp_sess_active", get_curr_udp_sess_active},
+        {"curr_udp_sess_closing", get_curr_udp_sess_closing},
+        {"curr_udp_sess_discard", get_curr_udp_sess_discard},
+        {"curr_udp_sess_closed", get_curr_udp_sess_closed},
         // Evicted session
-        {"nr_tcp_sess_evicted", get_nr_tcp_sess_evicted},
-        {"nr_udp_sess_evicted", get_nr_udp_sess_evicted},
+        {"tcp_sess_evicted", get_tcp_sess_evicted},
+        {"udp_sess_evicted", get_udp_sess_evicted},
         // Packet
-        {"nr_udp_pkts_nospace_bypass", get_nr_udp_pkts_nospace_bypass},
-        {"nr_tcp_pkts_nospace_bypass", get_nr_tcp_pkts_nospace_bypass},
-        {"nr_tcp_pkts_nosess_bypass", get_nr_tcp_pkts_nosess_bypass},
-        {"nr_tcp_pkts_duped_bypass", get_nr_tcp_pkts_duped_bypass},
-        {"nr_udp_pkts_duped_bypass", get_nr_udp_pkts_duped_bypass},
-        {"nr_udp_pkts_evctd_bypass", get_nr_udp_pkts_evctd_bypass},
+        {"udp_pkts_nospace_bypass", get_udp_pkts_nospace_bypass},
+        {"tcp_pkts_nospace_bypass", get_tcp_pkts_nospace_bypass},
+        {"tcp_pkts_nosess_bypass", get_tcp_pkts_nosess_bypass},
+        {"tcp_pkts_duped_bypass", get_tcp_pkts_duped_bypass},
+        {"udp_pkts_duped_bypass", get_udp_pkts_duped_bypass},
+        {"udp_pkts_evctd_bypass", get_udp_pkts_evctd_bypass},
         // TCP segments
-        {"nr_tcp_seg_received", get_nr_tcp_seg_received},
-        {"nr_tcp_seg_expired", get_nr_tcp_seg_expired},
-        {"nr_tcp_seg_retransmit", get_nr_tcp_seg_retransmit},
-        {"nr_tcp_seg_overlap", get_nr_tcp_seg_overlap},
-        {"nr_tcp_seg_no_space", get_nr_tcp_seg_no_space},
-        {"nr_tcp_seg_inorder", get_nr_tcp_seg_inorder},
-        {"nr_tcp_seg_reorded", get_nr_tcp_seg_reorded},
-        {"nr_tcp_seg_buffered", get_nr_tcp_seg_buffered},
-        {"nr_tcp_seg_released", get_nr_tcp_seg_released},
+        {"tcp_seg_received", get_tcp_seg_received},
+        {"tcp_seg_expired", get_tcp_seg_expired},
+        {"tcp_seg_retransmit", get_tcp_seg_retransmit},
+        {"tcp_seg_overlap", get_tcp_seg_overlap},
+        {"tcp_seg_no_space", get_tcp_seg_no_space},
+        {"tcp_seg_inorder", get_tcp_seg_inorder},
+        {"tcp_seg_reorded", get_tcp_seg_reorded},
+        {"tcp_seg_buffered", get_tcp_seg_buffered},
+        {"tcp_seg_released", get_tcp_seg_released},
 };
 
 struct stellar_stat

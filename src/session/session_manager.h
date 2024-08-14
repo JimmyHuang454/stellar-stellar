@@ -48,45 +48,45 @@ struct session_manager_options
 struct session_manager_stat
 {
     // TCP session
-    uint64_t total_nr_tcp_sess_used;
-    uint64_t curr_nr_tcp_sess_used;
-    uint64_t curr_nr_tcp_sess_opening;
-    uint64_t curr_nr_tcp_sess_active;
-    uint64_t curr_nr_tcp_sess_closing;
-    uint64_t curr_nr_tcp_sess_discard;
-    uint64_t curr_nr_tcp_sess_closed;
+    uint64_t total_tcp_sess_used;
+    uint64_t curr_tcp_sess_used;
+    uint64_t curr_tcp_sess_opening;
+    uint64_t curr_tcp_sess_active;
+    uint64_t curr_tcp_sess_closing;
+    uint64_t curr_tcp_sess_discard;
+    uint64_t curr_tcp_sess_closed;
 
     // UDP session
-    uint64_t total_nr_udp_sess_used;
-    uint64_t curr_nr_udp_sess_used;
-    uint64_t curr_nr_udp_sess_opening;
-    uint64_t curr_nr_udp_sess_active;
-    uint64_t curr_nr_udp_sess_closing;
-    uint64_t curr_nr_udp_sess_discard;
-    uint64_t curr_nr_udp_sess_closed;
+    uint64_t total_udp_sess_used;
+    uint64_t curr_udp_sess_used;
+    uint64_t curr_udp_sess_opening;
+    uint64_t curr_udp_sess_active;
+    uint64_t curr_udp_sess_closing;
+    uint64_t curr_udp_sess_discard;
+    uint64_t curr_udp_sess_closed;
 
     // Evicted session
-    uint64_t nr_tcp_sess_evicted; // sum
-    uint64_t nr_udp_sess_evicted; // sum
+    uint64_t tcp_sess_evicted; // sum
+    uint64_t udp_sess_evicted; // sum
 
     // Packet
-    uint64_t nr_udp_pkts_nospace_bypass; // sum
-    uint64_t nr_tcp_pkts_nospace_bypass; // sum
-    uint64_t nr_tcp_pkts_nosess_bypass;  // sum
-    uint64_t nr_tcp_pkts_duped_bypass;   // sum
-    uint64_t nr_udp_pkts_duped_bypass;   // sum
-    uint64_t nr_udp_pkts_evctd_bypass;   // sum
+    uint64_t udp_pkts_nospace_bypass; // sum
+    uint64_t tcp_pkts_nospace_bypass; // sum
+    uint64_t tcp_pkts_nosess_bypass;  // sum
+    uint64_t tcp_pkts_duped_bypass;   // sum
+    uint64_t udp_pkts_duped_bypass;   // sum
+    uint64_t udp_pkts_evctd_bypass;   // sum
 
     // TCP segments
-    uint64_t nr_tcp_seg_received;   // sum
-    uint64_t nr_tcp_seg_expired;    // sum
-    uint64_t nr_tcp_seg_retransmit; // sum
-    uint64_t nr_tcp_seg_overlap;    // sum
-    uint64_t nr_tcp_seg_no_space;   // sum
-    uint64_t nr_tcp_seg_inorder;    // sum
-    uint64_t nr_tcp_seg_reorded;    // sum
-    uint64_t nr_tcp_seg_buffered;   // sum
-    uint64_t nr_tcp_seg_released;   // sum
+    uint64_t tcp_seg_received;   // sum
+    uint64_t tcp_seg_expired;    // sum
+    uint64_t tcp_seg_retransmit; // sum
+    uint64_t tcp_seg_overlap;    // sum
+    uint64_t tcp_seg_no_space;   // sum
+    uint64_t tcp_seg_inorder;    // sum
+    uint64_t tcp_seg_reorded;    // sum
+    uint64_t tcp_seg_buffered;   // sum
+    uint64_t tcp_seg_released;   // sum
 };
 
 struct session_manager;

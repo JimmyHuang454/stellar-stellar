@@ -82,14 +82,14 @@ TEST(TCP_OVERLOAD, EVICT_OLD_SESS)
     printf("=> Session Manager: after add %lu new sessions\n", opts.max_tcp_session_num);
     stat = session_manager_stat(mgr);
     EXPECT_TRUE(stat);
-    EXPECT_TRUE(stat->curr_nr_tcp_sess_used == opts.max_tcp_session_num);
-    EXPECT_TRUE(stat->curr_nr_tcp_sess_opening == RX_BURST_MAX);
-    EXPECT_TRUE(stat->curr_nr_tcp_sess_active == 0);
-    EXPECT_TRUE(stat->curr_nr_tcp_sess_closing == 0);
-    EXPECT_TRUE(stat->curr_nr_tcp_sess_closed == RX_BURST_MAX); // have evicted, have't free
-    EXPECT_TRUE(stat->nr_tcp_sess_evicted == RX_BURST_MAX);
-    EXPECT_TRUE(stat->nr_tcp_pkts_nospace_bypass == 0);
-    EXPECT_TRUE(stat->nr_tcp_pkts_nosess_bypass == 0);
+    EXPECT_TRUE(stat->curr_tcp_sess_used == opts.max_tcp_session_num);
+    EXPECT_TRUE(stat->curr_tcp_sess_opening == RX_BURST_MAX);
+    EXPECT_TRUE(stat->curr_tcp_sess_active == 0);
+    EXPECT_TRUE(stat->curr_tcp_sess_closing == 0);
+    EXPECT_TRUE(stat->curr_tcp_sess_closed == RX_BURST_MAX); // have evicted, have't free
+    EXPECT_TRUE(stat->tcp_sess_evicted == RX_BURST_MAX);
+    EXPECT_TRUE(stat->tcp_pkts_nospace_bypass == 0);
+    EXPECT_TRUE(stat->tcp_pkts_nosess_bypass == 0);
 
     session_manager_free(mgr);
 }
@@ -123,14 +123,14 @@ TEST(TCP_OVERLOAD, EVICT_NEW_SESS)
     printf("=> Session Manager: after add %lu new sessions\n", opts.max_tcp_session_num);
     stat = session_manager_stat(mgr);
     EXPECT_TRUE(stat);
-    EXPECT_TRUE(stat->curr_nr_tcp_sess_used == opts.max_tcp_session_num);
-    EXPECT_TRUE(stat->curr_nr_tcp_sess_opening == opts.max_tcp_session_num);
-    EXPECT_TRUE(stat->curr_nr_tcp_sess_active == 0);
-    EXPECT_TRUE(stat->curr_nr_tcp_sess_closing == 0);
-    EXPECT_TRUE(stat->curr_nr_tcp_sess_closed == 0);
-    EXPECT_TRUE(stat->nr_tcp_sess_evicted == 0);
-    EXPECT_TRUE(stat->nr_tcp_pkts_nospace_bypass == 0);
-    EXPECT_TRUE(stat->nr_tcp_pkts_nosess_bypass == 0);
+    EXPECT_TRUE(stat->curr_tcp_sess_used == opts.max_tcp_session_num);
+    EXPECT_TRUE(stat->curr_tcp_sess_opening == opts.max_tcp_session_num);
+    EXPECT_TRUE(stat->curr_tcp_sess_active == 0);
+    EXPECT_TRUE(stat->curr_tcp_sess_closing == 0);
+    EXPECT_TRUE(stat->curr_tcp_sess_closed == 0);
+    EXPECT_TRUE(stat->tcp_sess_evicted == 0);
+    EXPECT_TRUE(stat->tcp_pkts_nospace_bypass == 0);
+    EXPECT_TRUE(stat->tcp_pkts_nosess_bypass == 0);
 
     // table full, evict new session
     for (uint32_t i = 0; i < RX_BURST_MAX; i++)
@@ -142,14 +142,14 @@ TEST(TCP_OVERLOAD, EVICT_NEW_SESS)
     printf("=> Session Manager: after evicte new session\n");
     stat = session_manager_stat(mgr);
     EXPECT_TRUE(stat);
-    EXPECT_TRUE(stat->curr_nr_tcp_sess_used == opts.max_tcp_session_num);
-    EXPECT_TRUE(stat->curr_nr_tcp_sess_opening == opts.max_tcp_session_num);
-    EXPECT_TRUE(stat->curr_nr_tcp_sess_active == 0);
-    EXPECT_TRUE(stat->curr_nr_tcp_sess_closing == 0);
-    EXPECT_TRUE(stat->curr_nr_tcp_sess_closed == 0);
-    EXPECT_TRUE(stat->nr_tcp_sess_evicted == 0);
-    EXPECT_TRUE(stat->nr_tcp_pkts_nospace_bypass == RX_BURST_MAX);
-    EXPECT_TRUE(stat->nr_tcp_pkts_nosess_bypass == 0);
+    EXPECT_TRUE(stat->curr_tcp_sess_used == opts.max_tcp_session_num);
+    EXPECT_TRUE(stat->curr_tcp_sess_opening == opts.max_tcp_session_num);
+    EXPECT_TRUE(stat->curr_tcp_sess_active == 0);
+    EXPECT_TRUE(stat->curr_tcp_sess_closing == 0);
+    EXPECT_TRUE(stat->curr_tcp_sess_closed == 0);
+    EXPECT_TRUE(stat->tcp_sess_evicted == 0);
+    EXPECT_TRUE(stat->tcp_pkts_nospace_bypass == RX_BURST_MAX);
+    EXPECT_TRUE(stat->tcp_pkts_nosess_bypass == 0);
 
     session_manager_free(mgr);
 }

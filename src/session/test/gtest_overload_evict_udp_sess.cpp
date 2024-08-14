@@ -83,14 +83,14 @@ TEST(UDP_OVERLOAD, EVICT_OLD_SESS)
     printf("=> Session Manager: after add %lu new sessions\n", opts.max_udp_session_num);
     stat = session_manager_stat(mgr);
     EXPECT_TRUE(stat);
-    EXPECT_TRUE(stat->curr_nr_udp_sess_used == opts.max_udp_session_num);
-    EXPECT_TRUE(stat->curr_nr_udp_sess_opening == RX_BURST_MAX);
-    EXPECT_TRUE(stat->curr_nr_udp_sess_active == 0);
-    EXPECT_TRUE(stat->curr_nr_udp_sess_closing == 0);
-    EXPECT_TRUE(stat->curr_nr_udp_sess_closed == RX_BURST_MAX); // have evicted, have't free
-    EXPECT_TRUE(stat->nr_udp_sess_evicted == RX_BURST_MAX);
-    EXPECT_TRUE(stat->nr_udp_pkts_nospace_bypass == 0);
-    EXPECT_TRUE(stat->nr_udp_pkts_evctd_bypass == 0);
+    EXPECT_TRUE(stat->curr_udp_sess_used == opts.max_udp_session_num);
+    EXPECT_TRUE(stat->curr_udp_sess_opening == RX_BURST_MAX);
+    EXPECT_TRUE(stat->curr_udp_sess_active == 0);
+    EXPECT_TRUE(stat->curr_udp_sess_closing == 0);
+    EXPECT_TRUE(stat->curr_udp_sess_closed == RX_BURST_MAX); // have evicted, have't free
+    EXPECT_TRUE(stat->udp_sess_evicted == RX_BURST_MAX);
+    EXPECT_TRUE(stat->udp_pkts_nospace_bypass == 0);
+    EXPECT_TRUE(stat->udp_pkts_evctd_bypass == 0);
 
     // evicted session
     while (1)
@@ -115,14 +115,14 @@ TEST(UDP_OVERLOAD, EVICT_OLD_SESS)
     printf("=> Session Manager: after readd %d evicted sessions\n", RX_BURST_MAX);
     stat = session_manager_stat(mgr);
     EXPECT_TRUE(stat);
-    EXPECT_TRUE(stat->curr_nr_udp_sess_used == RX_BURST_MAX);
-    EXPECT_TRUE(stat->curr_nr_udp_sess_opening == RX_BURST_MAX);
-    EXPECT_TRUE(stat->curr_nr_udp_sess_active == 0);
-    EXPECT_TRUE(stat->curr_nr_udp_sess_closing == 0);
-    EXPECT_TRUE(stat->curr_nr_udp_sess_closed == 0);
-    EXPECT_TRUE(stat->nr_udp_sess_evicted == RX_BURST_MAX);
-    EXPECT_TRUE(stat->nr_udp_pkts_nospace_bypass == 0);
-    EXPECT_TRUE(stat->nr_udp_pkts_evctd_bypass == RX_BURST_MAX);
+    EXPECT_TRUE(stat->curr_udp_sess_used == RX_BURST_MAX);
+    EXPECT_TRUE(stat->curr_udp_sess_opening == RX_BURST_MAX);
+    EXPECT_TRUE(stat->curr_udp_sess_active == 0);
+    EXPECT_TRUE(stat->curr_udp_sess_closing == 0);
+    EXPECT_TRUE(stat->curr_udp_sess_closed == 0);
+    EXPECT_TRUE(stat->udp_sess_evicted == RX_BURST_MAX);
+    EXPECT_TRUE(stat->udp_pkts_nospace_bypass == 0);
+    EXPECT_TRUE(stat->udp_pkts_evctd_bypass == RX_BURST_MAX);
 
     // evicted session timeout
     packet_set_ip_src_addr(&pkt, 0);
@@ -131,14 +131,14 @@ TEST(UDP_OVERLOAD, EVICT_OLD_SESS)
     printf("=> Session Manager: after evicted session timeout\n");
     stat = session_manager_stat(mgr);
     EXPECT_TRUE(stat);
-    EXPECT_TRUE(stat->curr_nr_udp_sess_used == RX_BURST_MAX + 1);
-    EXPECT_TRUE(stat->curr_nr_udp_sess_opening == RX_BURST_MAX);
-    EXPECT_TRUE(stat->curr_nr_udp_sess_active == 0);
-    EXPECT_TRUE(stat->curr_nr_udp_sess_closing == 0);
-    EXPECT_TRUE(stat->curr_nr_udp_sess_closed == 1); // have evicted, have't free
-    EXPECT_TRUE(stat->nr_udp_sess_evicted == RX_BURST_MAX + 1);
-    EXPECT_TRUE(stat->nr_udp_pkts_nospace_bypass == 0);
-    EXPECT_TRUE(stat->nr_udp_pkts_evctd_bypass == RX_BURST_MAX);
+    EXPECT_TRUE(stat->curr_udp_sess_used == RX_BURST_MAX + 1);
+    EXPECT_TRUE(stat->curr_udp_sess_opening == RX_BURST_MAX);
+    EXPECT_TRUE(stat->curr_udp_sess_active == 0);
+    EXPECT_TRUE(stat->curr_udp_sess_closing == 0);
+    EXPECT_TRUE(stat->curr_udp_sess_closed == 1); // have evicted, have't free
+    EXPECT_TRUE(stat->udp_sess_evicted == RX_BURST_MAX + 1);
+    EXPECT_TRUE(stat->udp_pkts_nospace_bypass == 0);
+    EXPECT_TRUE(stat->udp_pkts_evctd_bypass == RX_BURST_MAX);
 
     session_manager_free(mgr);
 }
@@ -172,14 +172,14 @@ TEST(UDP_OVERLOAD, EVICT_NEW_SESS)
     printf("=> Session Manager: after add %lu new sessions\n", opts.max_udp_session_num);
     stat = session_manager_stat(mgr);
     EXPECT_TRUE(stat);
-    EXPECT_TRUE(stat->curr_nr_udp_sess_used == opts.max_udp_session_num);
-    EXPECT_TRUE(stat->curr_nr_udp_sess_opening == opts.max_udp_session_num);
-    EXPECT_TRUE(stat->curr_nr_udp_sess_active == 0);
-    EXPECT_TRUE(stat->curr_nr_udp_sess_closing == 0);
-    EXPECT_TRUE(stat->curr_nr_udp_sess_closed == 0);
-    EXPECT_TRUE(stat->nr_udp_sess_evicted == 0);
-    EXPECT_TRUE(stat->nr_udp_pkts_nospace_bypass == 0);
-    EXPECT_TRUE(stat->nr_udp_pkts_evctd_bypass == 0);
+    EXPECT_TRUE(stat->curr_udp_sess_used == opts.max_udp_session_num);
+    EXPECT_TRUE(stat->curr_udp_sess_opening == opts.max_udp_session_num);
+    EXPECT_TRUE(stat->curr_udp_sess_active == 0);
+    EXPECT_TRUE(stat->curr_udp_sess_closing == 0);
+    EXPECT_TRUE(stat->curr_udp_sess_closed == 0);
+    EXPECT_TRUE(stat->udp_sess_evicted == 0);
+    EXPECT_TRUE(stat->udp_pkts_nospace_bypass == 0);
+    EXPECT_TRUE(stat->udp_pkts_evctd_bypass == 0);
 
     // evicted session
     EXPECT_TRUE(session_manager_get_evicted_session(mgr) == NULL);
@@ -194,14 +194,14 @@ TEST(UDP_OVERLOAD, EVICT_NEW_SESS)
     printf("=> Session Manager: after readd %d evicted session\n", RX_BURST_MAX);
     stat = session_manager_stat(mgr);
     EXPECT_TRUE(stat);
-    EXPECT_TRUE(stat->curr_nr_udp_sess_used == opts.max_udp_session_num);
-    EXPECT_TRUE(stat->curr_nr_udp_sess_opening == opts.max_udp_session_num);
-    EXPECT_TRUE(stat->curr_nr_udp_sess_active == 0);
-    EXPECT_TRUE(stat->curr_nr_udp_sess_closing == 0);
-    EXPECT_TRUE(stat->curr_nr_udp_sess_closed == 0);
-    EXPECT_TRUE(stat->nr_udp_sess_evicted == 0);
-    EXPECT_TRUE(stat->nr_udp_pkts_nospace_bypass == RX_BURST_MAX);
-    EXPECT_TRUE(stat->nr_udp_pkts_evctd_bypass == 0);
+    EXPECT_TRUE(stat->curr_udp_sess_used == opts.max_udp_session_num);
+    EXPECT_TRUE(stat->curr_udp_sess_opening == opts.max_udp_session_num);
+    EXPECT_TRUE(stat->curr_udp_sess_active == 0);
+    EXPECT_TRUE(stat->curr_udp_sess_closing == 0);
+    EXPECT_TRUE(stat->curr_udp_sess_closed == 0);
+    EXPECT_TRUE(stat->udp_sess_evicted == 0);
+    EXPECT_TRUE(stat->udp_pkts_nospace_bypass == RX_BURST_MAX);
+    EXPECT_TRUE(stat->udp_pkts_evctd_bypass == 0);
 
     session_manager_free(mgr);
 }

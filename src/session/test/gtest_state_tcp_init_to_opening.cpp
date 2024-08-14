@@ -102,10 +102,10 @@ TEST(TCP_INIT_TO_OPENING, BY_SYN)
     // check stat
     stat = session_manager_stat(mgr);
     EXPECT_TRUE(stat);
-    EXPECT_TRUE(stat->curr_nr_tcp_sess_used == 1);
-    EXPECT_TRUE(stat->curr_nr_tcp_sess_opening == 1);
-    EXPECT_TRUE(stat->curr_nr_tcp_sess_active == 0);
-    EXPECT_TRUE(stat->curr_nr_tcp_sess_closing == 0);
+    EXPECT_TRUE(stat->curr_tcp_sess_used == 1);
+    EXPECT_TRUE(stat->curr_tcp_sess_opening == 1);
+    EXPECT_TRUE(stat->curr_tcp_sess_active == 0);
+    EXPECT_TRUE(stat->curr_tcp_sess_closing == 0);
 
     // expire session
     EXPECT_TRUE(session_manager_get_expired_session(mgr, 1 + opts.tcp_init_timeout) == NULL);           // opening -> closing
@@ -120,10 +120,10 @@ TEST(TCP_INIT_TO_OPENING, BY_SYN)
     // check stat
     stat = session_manager_stat(mgr);
     EXPECT_TRUE(stat);
-    EXPECT_TRUE(stat->curr_nr_tcp_sess_used == 0);
-    EXPECT_TRUE(stat->curr_nr_tcp_sess_opening == 0);
-    EXPECT_TRUE(stat->curr_nr_tcp_sess_active == 0);
-    EXPECT_TRUE(stat->curr_nr_tcp_sess_closing == 0);
+    EXPECT_TRUE(stat->curr_tcp_sess_used == 0);
+    EXPECT_TRUE(stat->curr_tcp_sess_opening == 0);
+    EXPECT_TRUE(stat->curr_tcp_sess_active == 0);
+    EXPECT_TRUE(stat->curr_tcp_sess_closing == 0);
 
     session_manager_free(mgr);
 }
@@ -180,10 +180,10 @@ TEST(TCP_INIT_TO_OPENING, BY_SYNACK)
     // check stat
     stat = session_manager_stat(mgr);
     EXPECT_TRUE(stat);
-    EXPECT_TRUE(stat->curr_nr_tcp_sess_used == 1);
-    EXPECT_TRUE(stat->curr_nr_tcp_sess_opening == 1);
-    EXPECT_TRUE(stat->curr_nr_tcp_sess_active == 0);
-    EXPECT_TRUE(stat->curr_nr_tcp_sess_closing == 0);
+    EXPECT_TRUE(stat->curr_tcp_sess_used == 1);
+    EXPECT_TRUE(stat->curr_tcp_sess_opening == 1);
+    EXPECT_TRUE(stat->curr_tcp_sess_active == 0);
+    EXPECT_TRUE(stat->curr_tcp_sess_closing == 0);
 
     // expire session
     EXPECT_TRUE(session_manager_get_expired_session(mgr, 1 + opts.tcp_handshake_timeout) == NULL);
@@ -198,10 +198,10 @@ TEST(TCP_INIT_TO_OPENING, BY_SYNACK)
     // check stat
     stat = session_manager_stat(mgr);
     EXPECT_TRUE(stat);
-    EXPECT_TRUE(stat->curr_nr_tcp_sess_used == 0);
-    EXPECT_TRUE(stat->curr_nr_tcp_sess_opening == 0);
-    EXPECT_TRUE(stat->curr_nr_tcp_sess_active == 0);
-    EXPECT_TRUE(stat->curr_nr_tcp_sess_closing == 0);
+    EXPECT_TRUE(stat->curr_tcp_sess_used == 0);
+    EXPECT_TRUE(stat->curr_tcp_sess_opening == 0);
+    EXPECT_TRUE(stat->curr_tcp_sess_active == 0);
+    EXPECT_TRUE(stat->curr_tcp_sess_closing == 0);
 
     session_manager_free(mgr);
 }
@@ -270,10 +270,10 @@ TEST(TCP_INIT_TO_OPENING, BY_SYN_SYNACK)
     // check stat
     stat = session_manager_stat(mgr);
     EXPECT_TRUE(stat);
-    EXPECT_TRUE(stat->curr_nr_tcp_sess_used == 1);
-    EXPECT_TRUE(stat->curr_nr_tcp_sess_opening == 1);
-    EXPECT_TRUE(stat->curr_nr_tcp_sess_active == 0);
-    EXPECT_TRUE(stat->curr_nr_tcp_sess_closing == 0);
+    EXPECT_TRUE(stat->curr_tcp_sess_used == 1);
+    EXPECT_TRUE(stat->curr_tcp_sess_opening == 1);
+    EXPECT_TRUE(stat->curr_tcp_sess_active == 0);
+    EXPECT_TRUE(stat->curr_tcp_sess_closing == 0);
 
     // expire session
     EXPECT_TRUE(session_manager_get_expired_session(mgr, 2 + opts.tcp_handshake_timeout) == NULL);
@@ -288,10 +288,10 @@ TEST(TCP_INIT_TO_OPENING, BY_SYN_SYNACK)
     // check stat
     stat = session_manager_stat(mgr);
     EXPECT_TRUE(stat);
-    EXPECT_TRUE(stat->curr_nr_tcp_sess_used == 0);
-    EXPECT_TRUE(stat->curr_nr_tcp_sess_opening == 0);
-    EXPECT_TRUE(stat->curr_nr_tcp_sess_active == 0);
-    EXPECT_TRUE(stat->curr_nr_tcp_sess_closing == 0);
+    EXPECT_TRUE(stat->curr_tcp_sess_used == 0);
+    EXPECT_TRUE(stat->curr_tcp_sess_opening == 0);
+    EXPECT_TRUE(stat->curr_tcp_sess_active == 0);
+    EXPECT_TRUE(stat->curr_tcp_sess_closing == 0);
 
     session_manager_free(mgr);
 }
@@ -372,10 +372,10 @@ TEST(TCP_INIT_TO_OPENING, BY_SYN_SYNACK_ACK)
     // check stat
     stat = session_manager_stat(mgr);
     EXPECT_TRUE(stat);
-    EXPECT_TRUE(stat->curr_nr_tcp_sess_used == 1);
-    EXPECT_TRUE(stat->curr_nr_tcp_sess_opening == 1);
-    EXPECT_TRUE(stat->curr_nr_tcp_sess_active == 0);
-    EXPECT_TRUE(stat->curr_nr_tcp_sess_closing == 0);
+    EXPECT_TRUE(stat->curr_tcp_sess_used == 1);
+    EXPECT_TRUE(stat->curr_tcp_sess_opening == 1);
+    EXPECT_TRUE(stat->curr_tcp_sess_active == 0);
+    EXPECT_TRUE(stat->curr_tcp_sess_closing == 0);
 
     // expire session
     EXPECT_TRUE(session_manager_get_expired_session(mgr, 3 + opts.tcp_data_timeout) == NULL);
@@ -390,10 +390,10 @@ TEST(TCP_INIT_TO_OPENING, BY_SYN_SYNACK_ACK)
     // check stat
     stat = session_manager_stat(mgr);
     EXPECT_TRUE(stat);
-    EXPECT_TRUE(stat->curr_nr_tcp_sess_used == 0);
-    EXPECT_TRUE(stat->curr_nr_tcp_sess_opening == 0);
-    EXPECT_TRUE(stat->curr_nr_tcp_sess_active == 0);
-    EXPECT_TRUE(stat->curr_nr_tcp_sess_closing == 0);
+    EXPECT_TRUE(stat->curr_tcp_sess_used == 0);
+    EXPECT_TRUE(stat->curr_tcp_sess_opening == 0);
+    EXPECT_TRUE(stat->curr_tcp_sess_active == 0);
+    EXPECT_TRUE(stat->curr_tcp_sess_closing == 0);
 
     session_manager_free(mgr);
 }
@@ -469,10 +469,10 @@ TEST(TCP_INIT_TO_OPENING, BY_SYN_RETRANSMISSION)
     // check stat
     stat = session_manager_stat(mgr);
     EXPECT_TRUE(stat);
-    EXPECT_TRUE(stat->curr_nr_tcp_sess_used == 1);
-    EXPECT_TRUE(stat->curr_nr_tcp_sess_opening == 1);
-    EXPECT_TRUE(stat->curr_nr_tcp_sess_active == 0);
-    EXPECT_TRUE(stat->curr_nr_tcp_sess_closing == 0);
+    EXPECT_TRUE(stat->curr_tcp_sess_used == 1);
+    EXPECT_TRUE(stat->curr_tcp_sess_opening == 1);
+    EXPECT_TRUE(stat->curr_tcp_sess_active == 0);
+    EXPECT_TRUE(stat->curr_tcp_sess_closing == 0);
 
     // expire session
     EXPECT_TRUE(session_manager_get_expired_session(mgr, 2 + opts.tcp_init_timeout) == NULL);
@@ -487,10 +487,10 @@ TEST(TCP_INIT_TO_OPENING, BY_SYN_RETRANSMISSION)
     // check stat
     stat = session_manager_stat(mgr);
     EXPECT_TRUE(stat);
-    EXPECT_TRUE(stat->curr_nr_tcp_sess_used == 0);
-    EXPECT_TRUE(stat->curr_nr_tcp_sess_opening == 0);
-    EXPECT_TRUE(stat->curr_nr_tcp_sess_active == 0);
-    EXPECT_TRUE(stat->curr_nr_tcp_sess_closing == 0);
+    EXPECT_TRUE(stat->curr_tcp_sess_used == 0);
+    EXPECT_TRUE(stat->curr_tcp_sess_opening == 0);
+    EXPECT_TRUE(stat->curr_tcp_sess_active == 0);
+    EXPECT_TRUE(stat->curr_tcp_sess_closing == 0);
 
     session_manager_free(mgr);
 }
@@ -567,10 +567,10 @@ TEST(TCP_INIT_TO_OPENING, BY_SYNACK_RETRANSMISSION)
     // check stat
     stat = session_manager_stat(mgr);
     EXPECT_TRUE(stat);
-    EXPECT_TRUE(stat->curr_nr_tcp_sess_used == 1);
-    EXPECT_TRUE(stat->curr_nr_tcp_sess_opening == 1);
-    EXPECT_TRUE(stat->curr_nr_tcp_sess_active == 0);
-    EXPECT_TRUE(stat->curr_nr_tcp_sess_closing == 0);
+    EXPECT_TRUE(stat->curr_tcp_sess_used == 1);
+    EXPECT_TRUE(stat->curr_tcp_sess_opening == 1);
+    EXPECT_TRUE(stat->curr_tcp_sess_active == 0);
+    EXPECT_TRUE(stat->curr_tcp_sess_closing == 0);
 
     // expire session
     EXPECT_TRUE(session_manager_get_expired_session(mgr, 2 + opts.tcp_handshake_timeout) == NULL);
@@ -585,10 +585,10 @@ TEST(TCP_INIT_TO_OPENING, BY_SYNACK_RETRANSMISSION)
     // check stat
     stat = session_manager_stat(mgr);
     EXPECT_TRUE(stat);
-    EXPECT_TRUE(stat->curr_nr_tcp_sess_used == 0);
-    EXPECT_TRUE(stat->curr_nr_tcp_sess_opening == 0);
-    EXPECT_TRUE(stat->curr_nr_tcp_sess_active == 0);
-    EXPECT_TRUE(stat->curr_nr_tcp_sess_closing == 0);
+    EXPECT_TRUE(stat->curr_tcp_sess_used == 0);
+    EXPECT_TRUE(stat->curr_tcp_sess_opening == 0);
+    EXPECT_TRUE(stat->curr_tcp_sess_active == 0);
+    EXPECT_TRUE(stat->curr_tcp_sess_closing == 0);
 
     session_manager_free(mgr);
 }
@@ -657,10 +657,10 @@ TEST(TCP_INIT_TO_OPENING, BY_C2S_ASMMETRIC)
     // check stat
     stat = session_manager_stat(mgr);
     EXPECT_TRUE(stat);
-    EXPECT_TRUE(stat->curr_nr_tcp_sess_used == 1);
-    EXPECT_TRUE(stat->curr_nr_tcp_sess_opening == 1);
-    EXPECT_TRUE(stat->curr_nr_tcp_sess_active == 0);
-    EXPECT_TRUE(stat->curr_nr_tcp_sess_closing == 0);
+    EXPECT_TRUE(stat->curr_tcp_sess_used == 1);
+    EXPECT_TRUE(stat->curr_tcp_sess_opening == 1);
+    EXPECT_TRUE(stat->curr_tcp_sess_active == 0);
+    EXPECT_TRUE(stat->curr_tcp_sess_closing == 0);
 
     // expire session
     EXPECT_TRUE(session_manager_get_expired_session(mgr, 2 + opts.tcp_data_timeout) == NULL);
@@ -675,10 +675,10 @@ TEST(TCP_INIT_TO_OPENING, BY_C2S_ASMMETRIC)
     // check stat
     stat = session_manager_stat(mgr);
     EXPECT_TRUE(stat);
-    EXPECT_TRUE(stat->curr_nr_tcp_sess_used == 0);
-    EXPECT_TRUE(stat->curr_nr_tcp_sess_opening == 0);
-    EXPECT_TRUE(stat->curr_nr_tcp_sess_active == 0);
-    EXPECT_TRUE(stat->curr_nr_tcp_sess_closing == 0);
+    EXPECT_TRUE(stat->curr_tcp_sess_used == 0);
+    EXPECT_TRUE(stat->curr_tcp_sess_opening == 0);
+    EXPECT_TRUE(stat->curr_tcp_sess_active == 0);
+    EXPECT_TRUE(stat->curr_tcp_sess_closing == 0);
 
     session_manager_free(mgr);
 }
@@ -747,10 +747,10 @@ TEST(TCP_INIT_TO_OPENING, BY_S2C_ASMMETRIC)
     // check stat
     stat = session_manager_stat(mgr);
     EXPECT_TRUE(stat);
-    EXPECT_TRUE(stat->curr_nr_tcp_sess_used == 1);
-    EXPECT_TRUE(stat->curr_nr_tcp_sess_opening == 1);
-    EXPECT_TRUE(stat->curr_nr_tcp_sess_active == 0);
-    EXPECT_TRUE(stat->curr_nr_tcp_sess_closing == 0);
+    EXPECT_TRUE(stat->curr_tcp_sess_used == 1);
+    EXPECT_TRUE(stat->curr_tcp_sess_opening == 1);
+    EXPECT_TRUE(stat->curr_tcp_sess_active == 0);
+    EXPECT_TRUE(stat->curr_tcp_sess_closing == 0);
 
     // expire session
     EXPECT_TRUE(session_manager_get_expired_session(mgr, 2 + opts.tcp_data_timeout) == NULL);
@@ -765,10 +765,10 @@ TEST(TCP_INIT_TO_OPENING, BY_S2C_ASMMETRIC)
     // check stat
     stat = session_manager_stat(mgr);
     EXPECT_TRUE(stat);
-    EXPECT_TRUE(stat->curr_nr_tcp_sess_used == 0);
-    EXPECT_TRUE(stat->curr_nr_tcp_sess_opening == 0);
-    EXPECT_TRUE(stat->curr_nr_tcp_sess_active == 0);
-    EXPECT_TRUE(stat->curr_nr_tcp_sess_closing == 0);
+    EXPECT_TRUE(stat->curr_tcp_sess_used == 0);
+    EXPECT_TRUE(stat->curr_tcp_sess_opening == 0);
+    EXPECT_TRUE(stat->curr_tcp_sess_active == 0);
+    EXPECT_TRUE(stat->curr_tcp_sess_closing == 0);
 
     session_manager_free(mgr);
 }
