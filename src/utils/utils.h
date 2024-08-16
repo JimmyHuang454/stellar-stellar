@@ -1,6 +1,14 @@
-#include "hexdump.h"
+#pragma once
 
-void hexdump_to_fd(int fd, uint32_t idx, const char *data, uint16_t len)
+#ifdef __cplusplus
+extern "C"
+{
+#endif
+
+#include <stdint.h>
+#include <stdio.h>
+
+static inline void hexdump_to_fd(int fd, uint32_t idx, const char *data, uint16_t len)
 {
     uint16_t i = 0;
     uint16_t used = 0;
@@ -49,3 +57,7 @@ void hexdump_to_fd(int fd, uint32_t idx, const char *data, uint16_t len)
         dprintf(fd, "%s\n", line);
     }
 }
+
+#ifdef __cplusplus
+}
+#endif

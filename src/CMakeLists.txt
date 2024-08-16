@@ -1,7 +1,6 @@
 add_subdirectory(log)
 add_subdirectory(times)
 add_subdirectory(tuple)
-add_subdirectory(hexdump)
 add_subdirectory(packet)
 add_subdirectory(packet_io)
 add_subdirectory(id_generator)

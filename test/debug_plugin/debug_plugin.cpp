@@ -9,7 +9,7 @@
 #include <pthread.h>
 #include <arpa/inet.h>
 
-#include "hexdump.h"
+#include "utils.h"
 #include "session_utils.h"
 #include "packet_dump.h"
 #include "stellar/packet.h"

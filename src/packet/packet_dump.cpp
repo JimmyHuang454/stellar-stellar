@@ -5,7 +5,7 @@
 #include <sys/time.h>
 
 #include "log.h"
-#include "hexdump.h"
+#include "utils.h"
 #include "eth_utils.h"
 #include "gre_utils.h"
 #include "udp_utils.h"
