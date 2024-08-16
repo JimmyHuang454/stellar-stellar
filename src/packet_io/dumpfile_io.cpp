@@ -318,11 +318,11 @@ int dumpfile_io_ingress(struct dumpfile_io *handle, uint16_t thr_idx, struct pac
         }
         else
         {
-            stat->dev_rx_pkts++;
-            stat->dev_rx_bytes += pcap_pkt->len;
+            stat->pkts_rx++;
+            stat->bytes_rx += pcap_pkt->len;
 
-            stat->raw_rx_pkts++;
-            stat->raw_rx_bytes += pcap_pkt->len;
+            stat->raw_pkts_rx++;
+            stat->raw_bytes_rx += pcap_pkt->len;
 
             pkt = &pkts[nr_parsed];
             packet_parse(pkt, pcap_pkt->data, pcap_pkt->len);
@@ -347,11 +347,11 @@ void dumpfile_io_egress(struct dumpfile_io *handle, uint16_t thr_idx, struct pac
         pkt = &pkts[i];
         len = packet_get_raw_len(pkt);
 
-        stat->dev_tx_pkts++;
-        stat->dev_tx_bytes += len;
+        stat->pkts_tx++;
+        stat->bytes_tx += len;
 
-        stat->raw_tx_pkts++;
-        stat->raw_tx_bytes += len;
+        stat->raw_pkts_tx++;
+        stat->raw_bytes_tx += len;
 
         struct pcap_pkt *pcap_pkt = (struct pcap_pkt *)packet_get_origin_ctx(pkt);
         if (pcap_pkt)
@@ -373,8 +373,8 @@ void dumpfile_io_drop(struct dumpfile_io *handle, uint16_t thr_idx, struct packe
         struct pcap_pkt *pcap_pkt = (struct pcap_pkt *)packet_get_origin_ctx(pkt);
         if (pcap_pkt)
         {
-            stat->drop_pkts++;
-            stat->drop_bytes += packet_get_raw_len(pkt);
+            stat->pkts_dropped++;
+            stat->bytes_dropped += packet_get_raw_len(pkt);
             free(pcap_pkt);
         }
         packet_free(pkt);
@@ -397,14 +397,14 @@ int dumpfile_io_inject(struct dumpfile_io *handle, uint16_t thr_idx, struct pack
         pkt = &pkts[i];
         len = packet_get_raw_len(pkt);
 
-        stat->inject_pkts++;
-        stat->inject_bytes += len;
+        stat->pkts_injected++;
+        stat->bytes_injected += len;
 
-        stat->raw_tx_pkts++;
-        stat->raw_tx_bytes += len;
+        stat->raw_pkts_tx++;
+        stat->raw_bytes_tx += len;
 
-        stat->dev_tx_pkts++;
-        stat->dev_tx_bytes += len;
+        stat->pkts_tx++;
+        stat->bytes_tx += len;
 
         memset(&tuple, 0, sizeof(struct tuple6));
         packet_get_innermost_tuple6(pkt, &tuple);
@@ -419,7 +419,7 @@ int dumpfile_io_inject(struct dumpfile_io *handle, uint16_t thr_idx, struct pack
             inet_ntop(AF_INET6, &tuple.src_addr.v6, src_addr, INET6_ADDRSTRLEN);
             inet_ntop(AF_INET6, &tuple.dst_addr.v6, dst_addr, INET6_ADDRSTRLEN);
         }
-        snprintf(file, sizeof(file), "%s/inject-%s:%u-%s:%u-%lu.pcap", handle->work_dir, src_addr, ntohs(tuple.src_port), dst_addr, ntohs(tuple.dst_port), stat->inject_pkts);
+        snprintf(file, sizeof(file), "%s/inject-%s:%u-%s:%u-%lu.pcap", handle->work_dir, src_addr, ntohs(tuple.src_port), dst_addr, ntohs(tuple.dst_port), stat->pkts_injected);
 
         if (packet_dump_pcap(pkt, file) == -1)
         {
