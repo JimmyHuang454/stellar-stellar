@@ -10,7 +10,6 @@
 #include "packet_private.h"
 #include "packet_dump.h"
 #include "packet_parser.h"
-#include "packet_utils.h"
 
 #define PACKET_DUMP_LOG_ERROR(format, ...) LOG_ERROR("packet dump", format, ##__VA_ARGS__)
 

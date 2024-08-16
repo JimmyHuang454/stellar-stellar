@@ -4,13 +4,32 @@
 #include "tuple.h"
 #include "packet_helper.h"
 #include "packet_private.h"
-#include "packet_utils.h"
 
-#define PACKET_UTILS_LOG_ERROR(format, ...) LOG_ERROR("packet utils", format, ##__VA_ARGS__)
+#define PACKET_LOG_ERROR(format, ...) LOG_ERROR("packet", format, ##__VA_ARGS__)
 
 /******************************************************************************
  * metadata utils
  ******************************************************************************/
+
+void packet_set_route_ctx(struct packet *pkt, const struct route_ctx *ctx)
+{
+    pkt->meta.route_ctx = *ctx;
+}
+
+const struct route_ctx *packet_get_route_ctx(const struct packet *pkt)
+{
+    return &pkt->meta.route_ctx;
+}
+
+void packet_set_origin_ctx(struct packet *pkt, void *ctx)
+{
+    pkt->meta.origin_ctx = ctx;
+}
+
+const void *packet_get_origin_ctx(const struct packet *pkt)
+{
+    return pkt->meta.origin_ctx;
+}
 
 void packet_set_sids(struct packet *pkt, const struct sids *sids)
 {
@@ -26,7 +45,7 @@ void packet_prepend_sids(struct packet *pkt, const struct sids *sids)
 {
     if (pkt->meta.sids.used + sids->used > MAX_SIDS)
     {
-        PACKET_UTILS_LOG_ERROR("sids overflow");
+        PACKET_LOG_ERROR("sids overflow");
         return;
     }
     else

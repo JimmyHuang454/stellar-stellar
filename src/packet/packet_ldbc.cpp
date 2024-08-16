@@ -1,8 +1,7 @@
 #include "tuple.h"
 #include "uthash.h"
 #include "packet_ldbc.h"
-#include "packet_utils.h"
-
+#include "packet_private.h"
 uint64_t packet_ldbc_hash(const struct packet *pkt, enum load_balance ldbc, enum packet_direction direction)
 {
     uint64_t temp = 0;

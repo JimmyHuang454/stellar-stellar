@@ -7,7 +7,6 @@
 #include "checksum.h"
 #include "crc32_hash.h"
 #include "packet_private.h"
-#include "packet_utils.h"
 #include "packet_parser.h"
 #include "packet_helper.h"
 #include "ip_reassembly.h"

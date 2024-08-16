@@ -6,7 +6,6 @@
 #include "packet_layer.h"
 #include "packet_parser.h"
 #include "packet_dump.h"
-#include "packet_utils.h"
 
 #define MAX_BUFF_SIZE 2048
 #define PRINT_GREEN(fmt, ...) printf("\033[0;32m" fmt "\033[0m\n", ##__VA_ARGS__)

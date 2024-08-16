@@ -1,6 +1,5 @@
 #include "packet_private.h"
 #include "packet_layer.h"
-#include "packet_utils.h"
 
 int packet_get_layer_count(const struct packet *pkt)
 {

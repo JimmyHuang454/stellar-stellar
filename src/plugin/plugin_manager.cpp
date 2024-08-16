@@ -7,7 +7,7 @@
 #include "stellar/stellar_core.h"
 #include "session/session_utils.h"
 #include "tuple/tuple.h"
-#include "packet/packet_utils.h"
+#include "packet/packet_private.h"
 
 UT_icd plugin_specs_icd = {sizeof(struct plugin_specific), NULL, NULL, NULL};
 

@@ -8,7 +8,6 @@
 #include "packet_layer.h"
 #include "packet_parser.h"
 #include "packet_builder.h"
-#include "packet_utils.h"
 
 #define PRINT_GREEN(fmt, ...) printf("\033[0;32m" fmt "\033[0m\n", ##__VA_ARGS__)
 #define PRINT_RED(fmt, ...) printf("\033[0;31m" fmt "\033[0m\n", ##__VA_ARGS__)

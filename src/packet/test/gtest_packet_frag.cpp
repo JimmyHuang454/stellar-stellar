@@ -1,7 +1,6 @@
 #include <gtest/gtest.h>
 
 #include "packet_private.h"
-#include "packet_utils.h"
 #include "packet_parser.h"
 
 /******************************************************************************

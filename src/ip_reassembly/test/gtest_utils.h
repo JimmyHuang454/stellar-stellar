@@ -11,7 +11,6 @@ extern "C"
 #include "ip_reassembly.h"
 #include "packet_private.h"
 #include "packet_dump.h"
-#include "packet_utils.h"
 #include "packet_parser.h"
 #include "packet_layer.h"
 
