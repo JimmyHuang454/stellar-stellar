@@ -48,22 +48,22 @@ struct session_manager_options
 struct session_manager_stat
 {
     // TCP session
-    uint64_t total_tcp_sess_used;
-    uint64_t curr_tcp_sess_used;
-    uint64_t curr_tcp_sess_opening;
-    uint64_t curr_tcp_sess_active;
-    uint64_t curr_tcp_sess_closing;
-    uint64_t curr_tcp_sess_discard;
-    uint64_t curr_tcp_sess_closed;
+    uint64_t history_tcp_sessions;
+    uint64_t tcp_sess_used;
+    uint64_t tcp_sess_opening;
+    uint64_t tcp_sess_active;
+    uint64_t tcp_sess_closing;
+    uint64_t tcp_sess_discard;
+    uint64_t tcp_sess_closed;
 
     // UDP session
-    uint64_t total_udp_sess_used;
-    uint64_t curr_udp_sess_used;
-    uint64_t curr_udp_sess_opening;
-    uint64_t curr_udp_sess_active;
-    uint64_t curr_udp_sess_closing;
-    uint64_t curr_udp_sess_discard;
-    uint64_t curr_udp_sess_closed;
+    uint64_t history_udp_sessions;
+    uint64_t udp_sess_used;
+    uint64_t udp_sess_opening;
+    uint64_t udp_sess_active;
+    uint64_t udp_sess_closing;
+    uint64_t udp_sess_discard;
+    uint64_t udp_sess_closed;
 
     // Evicted session
     uint64_t tcp_sess_evicted; // sum
