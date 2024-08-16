@@ -70,12 +70,12 @@ struct session_manager_stat
     uint64_t udp_sess_evicted; // sum
 
     // Packet
-    uint64_t udp_pkts_nospace_bypass; // sum
-    uint64_t tcp_pkts_nospace_bypass; // sum
-    uint64_t tcp_pkts_nosess_bypass;  // sum
-    uint64_t tcp_pkts_duped_bypass;   // sum
-    uint64_t udp_pkts_duped_bypass;   // sum
-    uint64_t udp_pkts_evctd_bypass;   // sum
+    uint64_t udp_pkts_bypass_table_full;        // sum
+    uint64_t tcp_pkts_bypass_table_full;        // sum
+    uint64_t tcp_pkts_bypass_session_not_found; // sum
+    uint64_t tcp_pkts_bypass_duplicated;        // sum
+    uint64_t udp_pkts_bypass_duplicated;        // sum
+    uint64_t udp_pkts_bypass_session_evicted;   // sum
 
     // TCP segments
     uint64_t tcp_segs_input;            // sum

@@ -88,8 +88,8 @@ TEST(UDP_OVERLOAD, EVICT_OLD_SESS)
     EXPECT_TRUE(stat->curr_udp_sess_closing == 0);
     EXPECT_TRUE(stat->curr_udp_sess_closed == RX_BURST_MAX); // have evicted, have't free
     EXPECT_TRUE(stat->udp_sess_evicted == RX_BURST_MAX);
-    EXPECT_TRUE(stat->udp_pkts_nospace_bypass == 0);
-    EXPECT_TRUE(stat->udp_pkts_evctd_bypass == 0);
+    EXPECT_TRUE(stat->udp_pkts_bypass_table_full == 0);
+    EXPECT_TRUE(stat->udp_pkts_bypass_session_evicted == 0);
 
     // evicted session
     while (1)
@@ -120,8 +120,8 @@ TEST(UDP_OVERLOAD, EVICT_OLD_SESS)
     EXPECT_TRUE(stat->curr_udp_sess_closing == 0);
     EXPECT_TRUE(stat->curr_udp_sess_closed == 0);
     EXPECT_TRUE(stat->udp_sess_evicted == RX_BURST_MAX);
-    EXPECT_TRUE(stat->udp_pkts_nospace_bypass == 0);
-    EXPECT_TRUE(stat->udp_pkts_evctd_bypass == RX_BURST_MAX);
+    EXPECT_TRUE(stat->udp_pkts_bypass_table_full == 0);
+    EXPECT_TRUE(stat->udp_pkts_bypass_session_evicted == RX_BURST_MAX);
 
     // evicted session timeout
     packet_set_ip_src_addr(&pkt, 0);
@@ -136,8 +136,8 @@ TEST(UDP_OVERLOAD, EVICT_OLD_SESS)
     EXPECT_TRUE(stat->curr_udp_sess_closing == 0);
     EXPECT_TRUE(stat->curr_udp_sess_closed == 1); // have evicted, have't free
     EXPECT_TRUE(stat->udp_sess_evicted == RX_BURST_MAX + 1);
-    EXPECT_TRUE(stat->udp_pkts_nospace_bypass == 0);
-    EXPECT_TRUE(stat->udp_pkts_evctd_bypass == RX_BURST_MAX);
+    EXPECT_TRUE(stat->udp_pkts_bypass_table_full == 0);
+    EXPECT_TRUE(stat->udp_pkts_bypass_session_evicted == RX_BURST_MAX);
 
     session_manager_free(mgr);
 }
@@ -177,8 +177,8 @@ TEST(UDP_OVERLOAD, EVICT_NEW_SESS)
     EXPECT_TRUE(stat->curr_udp_sess_closing == 0);
     EXPECT_TRUE(stat->curr_udp_sess_closed == 0);
     EXPECT_TRUE(stat->udp_sess_evicted == 0);
-    EXPECT_TRUE(stat->udp_pkts_nospace_bypass == 0);
-    EXPECT_TRUE(stat->udp_pkts_evctd_bypass == 0);
+    EXPECT_TRUE(stat->udp_pkts_bypass_table_full == 0);
+    EXPECT_TRUE(stat->udp_pkts_bypass_session_evicted == 0);
 
     // evicted session
     EXPECT_TRUE(session_manager_get_evicted_session(mgr) == NULL);
@@ -199,8 +199,8 @@ TEST(UDP_OVERLOAD, EVICT_NEW_SESS)
     EXPECT_TRUE(stat->curr_udp_sess_closing == 0);
     EXPECT_TRUE(stat->curr_udp_sess_closed == 0);
     EXPECT_TRUE(stat->udp_sess_evicted == 0);
-    EXPECT_TRUE(stat->udp_pkts_nospace_bypass == RX_BURST_MAX);
-    EXPECT_TRUE(stat->udp_pkts_evctd_bypass == 0);
+    EXPECT_TRUE(stat->udp_pkts_bypass_table_full == RX_BURST_MAX);
+    EXPECT_TRUE(stat->udp_pkts_bypass_session_evicted == 0);
 
     session_manager_free(mgr);
 }

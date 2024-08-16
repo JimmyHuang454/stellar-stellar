@@ -458,7 +458,7 @@ static int tcp_overload_bypass(struct session_manager *mgr, const struct tuple6 
 {
      if (key->ip_proto == IPPROTO_TCP && mgr->stat.curr_tcp_sess_used >= mgr->opts.max_tcp_session_num)
      {
-          mgr->stat.tcp_pkts_nospace_bypass++;
+          mgr->stat.tcp_pkts_bypass_table_full++;
           return 1;
      }
      return 0;
@@ -468,7 +468,7 @@ static int udp_overload_bypass(struct session_manager *mgr, const struct tuple6 
 {
      if (key->ip_proto == IPPROTO_UDP && mgr->stat.curr_udp_sess_used >= mgr->opts.max_udp_session_num)
      {
-          mgr->stat.udp_pkts_nospace_bypass++;
+          mgr->stat.udp_pkts_bypass_table_full++;
           return 1;
      }
      return 0;
@@ -478,7 +478,7 @@ static int evicted_session_bypass(struct session_manager *mgr, const struct tupl
 {
      if (mgr->opts.evicted_session_filter_enable && session_filter_lookup(mgr->evicte_sess_filter, key, mgr->now_ms))
      {
-          mgr->stat.udp_pkts_evctd_bypass++;
+          mgr->stat.udp_pkts_bypass_session_evicted++;
           return 1;
      }
 
@@ -503,10 +503,10 @@ static int duplicated_packet_bypass(struct session_manager *mgr, struct session 
                switch (session_get_type(sess))
                {
                case SESSION_TYPE_TCP:
-                    mgr->stat.tcp_pkts_duped_bypass++;
+                    mgr->stat.tcp_pkts_bypass_duplicated++;
                     break;
                case SESSION_TYPE_UDP:
-                    mgr->stat.udp_pkts_duped_bypass++;
+                    mgr->stat.udp_pkts_bypass_duplicated++;
                     break;
                default:
                     assert(0);
@@ -686,7 +686,7 @@ static struct session *session_manager_new_tcp_session(struct session_manager *m
      uint8_t flags = tcp_hdr_get_flags(hdr);
      if (!(flags & TH_SYN))
      {
-          mgr->stat.tcp_pkts_nosess_bypass++;
+          mgr->stat.tcp_pkts_bypass_session_not_found++;
           return NULL;
      }
 

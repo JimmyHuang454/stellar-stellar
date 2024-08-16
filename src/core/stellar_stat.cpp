@@ -69,12 +69,12 @@ static inline uint64_t get_curr_udp_sess_discard(struct thread_stat *thr_stat) {
 static inline uint64_t get_curr_udp_sess_closed(struct thread_stat *thr_stat) { return thr_stat->session_mgr->curr_udp_sess_closed; }
 static inline uint64_t get_tcp_sess_evicted(struct thread_stat *thr_stat) { return thr_stat->session_mgr->tcp_sess_evicted; }
 static inline uint64_t get_udp_sess_evicted(struct thread_stat *thr_stat) { return thr_stat->session_mgr->udp_sess_evicted; }
-static inline uint64_t get_udp_pkts_nospace_bypass(struct thread_stat *thr_stat) { return thr_stat->session_mgr->udp_pkts_nospace_bypass; }
-static inline uint64_t get_tcp_pkts_nospace_bypass(struct thread_stat *thr_stat) { return thr_stat->session_mgr->tcp_pkts_nospace_bypass; }
-static inline uint64_t get_tcp_pkts_nosess_bypass(struct thread_stat *thr_stat) { return thr_stat->session_mgr->tcp_pkts_nosess_bypass; }
-static inline uint64_t get_tcp_pkts_duped_bypass(struct thread_stat *thr_stat) { return thr_stat->session_mgr->tcp_pkts_duped_bypass; }
-static inline uint64_t get_udp_pkts_duped_bypass(struct thread_stat *thr_stat) { return thr_stat->session_mgr->udp_pkts_duped_bypass; }
-static inline uint64_t get_udp_pkts_evctd_bypass(struct thread_stat *thr_stat) { return thr_stat->session_mgr->udp_pkts_evctd_bypass; }
+static inline uint64_t get_udp_pkts_bypass_table_full(struct thread_stat *thr_stat) { return thr_stat->session_mgr->udp_pkts_bypass_table_full; }
+static inline uint64_t get_tcp_pkts_bypass_table_full(struct thread_stat *thr_stat) { return thr_stat->session_mgr->tcp_pkts_bypass_table_full; }
+static inline uint64_t get_tcp_pkts_bypass_session_not_found(struct thread_stat *thr_stat) { return thr_stat->session_mgr->tcp_pkts_bypass_session_not_found; }
+static inline uint64_t get_tcp_pkts_bypass_duplicated(struct thread_stat *thr_stat) { return thr_stat->session_mgr->tcp_pkts_bypass_duplicated; }
+static inline uint64_t get_udp_pkts_bypass_duplicated(struct thread_stat *thr_stat) { return thr_stat->session_mgr->udp_pkts_bypass_duplicated; }
+static inline uint64_t get_udp_pkts_bypass_session_evicted(struct thread_stat *thr_stat) { return thr_stat->session_mgr->udp_pkts_bypass_session_evicted; }
 static inline uint64_t get_tcp_segs_input(struct thread_stat *thr_stat) { return thr_stat->session_mgr->tcp_segs_input; }
 static inline uint64_t get_tcp_segs_timeout(struct thread_stat *thr_stat) { return thr_stat->session_mgr->tcp_segs_timeout; }
 static inline uint64_t get_tcp_segs_retransmited(struct thread_stat *thr_stat) { return thr_stat->session_mgr->tcp_segs_retransmited; }
@@ -163,12 +163,12 @@ struct metric_schema
         {"tcp_sess_evicted", get_tcp_sess_evicted},
         {"udp_sess_evicted", get_udp_sess_evicted},
         // Packet
-        {"udp_pkts_nospace_bypass", get_udp_pkts_nospace_bypass},
-        {"tcp_pkts_nospace_bypass", get_tcp_pkts_nospace_bypass},
-        {"tcp_pkts_nosess_bypass", get_tcp_pkts_nosess_bypass},
-        {"tcp_pkts_duped_bypass", get_tcp_pkts_duped_bypass},
-        {"udp_pkts_duped_bypass", get_udp_pkts_duped_bypass},
-        {"udp_pkts_evctd_bypass", get_udp_pkts_evctd_bypass},
+        {"udp_pkts_bypass_table_full", get_udp_pkts_bypass_table_full},
+        {"tcp_pkts_bypass_table_full", get_tcp_pkts_bypass_table_full},
+        {"tcp_pkts_bypass_session_not_found", get_tcp_pkts_bypass_session_not_found},
+        {"tcp_pkts_bypass_duplicated", get_tcp_pkts_bypass_duplicated},
+        {"udp_pkts_bypass_duplicated", get_udp_pkts_bypass_duplicated},
+        {"udp_pkts_bypass_session_evicted", get_udp_pkts_bypass_session_evicted},
         // TCP segments
         {"tcp_segs_input", get_tcp_segs_input},
         {"tcp_segs_timeout", get_tcp_segs_timeout},
