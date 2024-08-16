@@ -4,7 +4,6 @@ add_library(packet
     packet_builder.cpp
     packet_filter.cpp
     packet_dump.cpp
-    packet_ldbc.cpp
     checksum.cpp)
 target_include_directories(packet PUBLIC ${CMAKE_CURRENT_LIST_DIR})
 target_include_directories(packet PUBLIC ${CMAKE_SOURCE_DIR}/deps/uthash)

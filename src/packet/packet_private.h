@@ -59,6 +59,15 @@ struct packet
     struct metadata meta;
 };
 
+enum packet_load_balance_method
+{
+    PKT_LDBC_METH_OUTERMOST_INT_IP = 1,
+    PKT_LDBC_METH_OUTERMOST_EXT_IP = 2,
+    PKT_LDBC_METH_OUTERMOST_INT_EXT_IP = 3,
+    PKT_LDBC_METH_INNERMOST_INT_IP = 4,
+    PKT_LDBC_METH_INNERMOST_EXT_IP = 5,
+};
+
 /******************************************************************************
  * metadata utils
  ******************************************************************************/
@@ -115,6 +124,12 @@ int packet_get_outermost_tuple6(const struct packet *pkt, struct tuple6 *tuple);
 const struct raw_layer *packet_get_raw_layer(const struct packet *pkt, int idx);
 const struct raw_layer *packet_get_innermost_raw_layer(const struct packet *pkt, enum layer_proto proto);
 const struct raw_layer *packet_get_outermost_raw_layer(const struct packet *pkt, enum layer_proto proto);
+
+/******************************************************************************
+ * load balance uitls
+ ******************************************************************************/
+
+uint64_t packet_ldbc_hash(const struct packet *pkt, enum packet_load_balance_method method, enum packet_direction direction);
 
 /******************************************************************************
  * other uitls
