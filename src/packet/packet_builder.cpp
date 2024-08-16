@@ -5,7 +5,6 @@
 #include "packet_private.h"
 #include "packet_helper.h"
 #include "packet_parser.h"
-#include "packet_builder.h"
 
 #define PACKET_CRAFT_LOG_DEBUG(format, ...) LOG_DEBUG("packet craft", format, ##__VA_ARGS__)
 #define PACKET_CRAFT_LOG_ERROR(format, ...) LOG_ERROR("packet craft", format, ##__VA_ARGS__)

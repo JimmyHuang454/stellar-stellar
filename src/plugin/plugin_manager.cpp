@@ -4,7 +4,7 @@
 #include "toml/toml.h"
 #include "uthash/utlist.h"
 
-#include "stellar/stellar_core.h"
+#include "core/stellar_core.h"
 #include "session/session_utils.h"
 #include "tuple/tuple.h"
 #include "packet/packet_private.h"

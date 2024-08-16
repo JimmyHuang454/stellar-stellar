@@ -9,7 +9,6 @@
 #include <sys/prctl.h>
 
 #include "log.h"
-#include "logo.h"
 #include "utils.h"
 #include "packet_io.h"
 #include "packet_private.h"
@@ -30,6 +29,13 @@ static __attribute__((__used__)) const char *version = STELLAR_GIT_VERSION;
 #else
 static __attribute__((__used__)) const char *version = "Unknown";
 #endif
+
+static const char logo_str[] =
+    "        _            _   _\n"
+    "  ___  | |_    ___  | | | |   __ _   _ __\n"
+    " / __| | __|  / _ \\ | | | |  / _` | | '__|\n"
+    " \\__ \\ | |_  |  __/ | | | | | (_| | | |\n"
+    " |___/  \\__|  \\___| |_| |_|  \\__,_| |_|\n";
 
 struct schedule_data
 {
