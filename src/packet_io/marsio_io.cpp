@@ -7,7 +7,7 @@
 #include "log.h"
 #include "marsio.h"
 #include "marsio_io.h"
-#include "packet_def.h"
+#include "packet_private.h"
 #include "packet_utils.h"
 #include "packet_parser.h"
 

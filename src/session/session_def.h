@@ -9,7 +9,7 @@ extern "C"
 #include "tuple.h"
 #include "uthash.h"
 #include "timeout.h"
-#include "packet_def.h"
+#include "packet_private.h"
 #include "stellar/session.h"
 #include "tcp_reassembly.h"
 

@@ -1,7 +1,7 @@
 #include <string.h>
 
 #include "dablooms.h"
-#include "packet_def.h"
+#include "packet_private.h"
 #include "packet_layer.h"
 #include "packet_filter.h"
 

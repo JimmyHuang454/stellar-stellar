@@ -8,7 +8,7 @@
 #include "ip6_utils.h"
 #include "gtp_utils.h"
 #include "gre_utils.h"
-#include "packet_def.h"
+#include "packet_private.h"
 #include "packet_utils.h"
 #include "packet_layer.h"
 #include "packet_parser.h"

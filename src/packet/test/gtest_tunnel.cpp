@@ -5,7 +5,7 @@
 #include "ip4_utils.h"
 #include "ip6_utils.h"
 #include "vxlan_utils.h"
-#include "packet_def.h"
+#include "packet_private.h"
 #include "packet_parser.h"
 #include "packet_dump.h"
 #include "stellar/layer.h"

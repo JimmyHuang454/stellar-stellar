@@ -7,7 +7,7 @@
 #include "ip6_utils.h"
 #include "tcp_utils.h"
 #include "udp_utils.h"
-#include "packet_def.h"
+#include "packet_private.h"
 #include "packet_layer.h"
 #include "packet_parser.h"
 #include "packet_dump.h"

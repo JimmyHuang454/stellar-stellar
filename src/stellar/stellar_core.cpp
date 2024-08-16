@@ -12,7 +12,7 @@
 #include "logo.h"
 #include "utils.h"
 #include "packet_io.h"
-#include "packet_def.h"
+#include "packet_private.h"
 #include "packet_utils.h"
 #include "session_utils.h"
 #include "snowflake.h"

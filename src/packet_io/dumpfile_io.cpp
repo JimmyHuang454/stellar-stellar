@@ -13,7 +13,7 @@
 #include "tuple.h"
 #include "utils.h"
 #include "dumpfile_io.h"
-#include "packet_def.h"
+#include "packet_private.h"
 #include "packet_ldbc.h"
 #include "packet_utils.h"
 #include "packet_parser.h"

@@ -8,7 +8,7 @@
 #include "ip4_utils.h"
 #include "ip6_utils.h"
 #include "crc32_hash.h"
-#include "packet_def.h"
+#include "packet_private.h"
 #include "packet_utils.h"
 #include "packet_parser.h"
 #include "ip_reassembly.h"

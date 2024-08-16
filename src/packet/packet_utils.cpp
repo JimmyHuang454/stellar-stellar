@@ -6,7 +6,7 @@
 #include "udp_utils.h"
 #include "ip4_utils.h"
 #include "ip6_utils.h"
-#include "packet_def.h"
+#include "packet_private.h"
 #include "packet_utils.h"
 
 #define PACKET_UTILS_LOG_ERROR(format, ...) LOG_ERROR("packet utils", format, ##__VA_ARGS__)

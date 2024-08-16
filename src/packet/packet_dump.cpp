@@ -17,7 +17,7 @@
 #include "l2tp_utils.h"
 #include "vlan_utils.h"
 #include "vxlan_utils.h"
-#include "packet_def.h"
+#include "packet_private.h"
 #include "packet_dump.h"
 #include "packet_parser.h"
 #include "packet_utils.h"

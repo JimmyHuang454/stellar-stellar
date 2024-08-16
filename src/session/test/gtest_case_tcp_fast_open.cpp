@@ -1,7 +1,7 @@
 #include <gtest/gtest.h>
 
 #include "tuple.h"
-#include "packet_def.h"
+#include "packet_private.h"
 #include "packet_parser.h"
 #include "snowflake.h"
 #include "session_utils.h"

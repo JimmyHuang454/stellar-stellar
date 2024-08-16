@@ -3,7 +3,7 @@
 
 #include "tuple.h"
 #include "ip4_utils.h"
-#include "packet_def.h"
+#include "packet_private.h"
 #include "packet_parser.h"
 #include "packet_layer.h"
 #include "snowflake.h"
