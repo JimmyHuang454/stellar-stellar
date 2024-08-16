@@ -11,7 +11,7 @@
 #include "packet_def.h"
 #include "packet_utils.h"
 #include "packet_layer.h"
-#include "packet_parse.h"
+#include "packet_parser.h"
 #include "packet_craft.h"
 
 #define PACKET_CRAFT_LOG_DEBUG(format, ...) LOG_DEBUG("packet craft", format, ##__VA_ARGS__)
