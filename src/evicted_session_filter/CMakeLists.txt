@@ -1,5 +1,0 @@
-add_library(evicted_session_filter evicted_session_filter.cpp)
-target_include_directories(evicted_session_filter PUBLIC ${CMAKE_CURRENT_LIST_DIR})
-target_link_libraries(evicted_session_filter packet dablooms)
-
-add_subdirectory(test)

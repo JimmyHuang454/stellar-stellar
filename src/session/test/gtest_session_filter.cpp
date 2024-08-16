@@ -1,9 +1,9 @@
 #include <gtest/gtest.h>
 
 #include "tuple.h"
-#include "evicted_session_filter.h"
+#include "session_filter.h"
 
-TEST(EVICTED_SESSION_FILTER, TEST)
+TEST(SESSION_FILTER, TEST)
 {
     struct tuple6 c2s_key;
     struct tuple6 s2c_key;
@@ -30,20 +30,20 @@ TEST(EVICTED_SESSION_FILTER, TEST)
     s2c_key.ip_proto = 0x05;
     s2c_key.domain = 0x0606060606060606;
 
-    struct evicted_session_filter *filter = evicted_session_filter_new(capacity, timeout, error_rate, 1);
+    struct session_filter *filter = session_filter_new(capacity, timeout, error_rate, 1);
     EXPECT_TRUE(filter != nullptr);
 
-    EXPECT_TRUE(evicted_session_filter_lookup(filter, &c2s_key, 1) == 0); // no found
-    EXPECT_TRUE(evicted_session_filter_lookup(filter, &s2c_key, 1) == 0); // no found
-    evicted_session_filter_add(filter, &c2s_key, 1);                      // add
-    EXPECT_TRUE(evicted_session_filter_lookup(filter, &c2s_key, 1) == 1); // found
-    EXPECT_TRUE(evicted_session_filter_lookup(filter, &s2c_key, 1) == 1); // found
-    EXPECT_TRUE(evicted_session_filter_lookup(filter, &c2s_key, 2) == 1); // found
-    EXPECT_TRUE(evicted_session_filter_lookup(filter, &s2c_key, 2) == 1); // found
-    EXPECT_TRUE(evicted_session_filter_lookup(filter, &c2s_key, 3) == 0); // not found
-    EXPECT_TRUE(evicted_session_filter_lookup(filter, &s2c_key, 3) == 0); // not found
+    EXPECT_TRUE(session_filter_lookup(filter, &c2s_key, 1) == 0); // no found
+    EXPECT_TRUE(session_filter_lookup(filter, &s2c_key, 1) == 0); // no found
+    session_filter_add(filter, &c2s_key, 1);                      // add
+    EXPECT_TRUE(session_filter_lookup(filter, &c2s_key, 1) == 1); // found
+    EXPECT_TRUE(session_filter_lookup(filter, &s2c_key, 1) == 1); // found
+    EXPECT_TRUE(session_filter_lookup(filter, &c2s_key, 2) == 1); // found
+    EXPECT_TRUE(session_filter_lookup(filter, &s2c_key, 2) == 1); // found
+    EXPECT_TRUE(session_filter_lookup(filter, &c2s_key, 3) == 0); // not found
+    EXPECT_TRUE(session_filter_lookup(filter, &s2c_key, 3) == 0); // not found
 
-    evicted_session_filter_free(filter);
+    session_filter_free(filter);
 }
 
 int main(int argc, char **argv)

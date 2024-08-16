@@ -1,5 +1,0 @@
-add_executable(gtest_evicted_session_filter gtest_evicted_session_filter.cpp)
-target_link_libraries(gtest_evicted_session_filter evicted_session_filter gtest)
-
-include(GoogleTest)
-gtest_discover_tests(gtest_evicted_session_filter)

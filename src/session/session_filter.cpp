@@ -1,24 +1,15 @@
-#include <string.h>
-
 #include "tuple.h"
 #include "dablooms.h"
-#include "udp_utils.h"
-#include "ip4_utils.h"
-#include "ip6_utils.h"
-#include "evicted_session_filter.h"
+#include "session_filter.h"
 
-struct evicted_session_filter
+struct session_filter
 {
     struct expiry_dablooms_handle *dablooms;
 };
 
-/******************************************************************************
- * Public API
- ******************************************************************************/
-
-struct evicted_session_filter *evicted_session_filter_new(uint32_t capacity, uint32_t timeout, double error_rate, uint64_t now)
+struct session_filter *session_filter_new(uint32_t capacity, uint32_t timeout, double error_rate, uint64_t now)
 {
-    struct evicted_session_filter *filter = (struct evicted_session_filter *)calloc(1, sizeof(struct evicted_session_filter));
+    struct session_filter *filter = (struct session_filter *)calloc(1, sizeof(struct session_filter));
     if (filter == NULL)
     {
         return NULL;
@@ -34,7 +25,7 @@ struct evicted_session_filter *evicted_session_filter_new(uint32_t capacity, uin
     return filter;
 }
 
-void evicted_session_filter_free(struct evicted_session_filter *filter)
+void session_filter_free(struct session_filter *filter)
 {
     if (filter)
     {
@@ -50,7 +41,7 @@ void evicted_session_filter_free(struct evicted_session_filter *filter)
 
 // return 1: found
 // reutrn 0: no found
-int evicted_session_filter_lookup(struct evicted_session_filter *filter, const struct tuple6 *key, uint64_t now)
+int session_filter_lookup(struct session_filter *filter, const struct tuple6 *key, uint64_t now)
 {
     if (expiry_dablooms_search(filter->dablooms, (const char *)key, sizeof(struct tuple6), now) == 1)
     {
@@ -60,7 +51,7 @@ int evicted_session_filter_lookup(struct evicted_session_filter *filter, const s
     return 0;
 }
 
-void evicted_session_filter_add(struct evicted_session_filter *filter, const struct tuple6 *key, uint64_t now)
+void session_filter_add(struct session_filter *filter, const struct tuple6 *key, uint64_t now)
 {
     struct tuple6 reverse_key;
     tuple6_reverse(key, &reverse_key);
