@@ -1,6 +1,6 @@
 #include <gtest/gtest.h>
 
-#include "gtp1_utils.h"
+#include "packet_helper.h"
 
 /*
  * User Datagram Protocol, Src Port: 2123, Dst Port: 2123

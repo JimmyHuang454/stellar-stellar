@@ -7,10 +7,7 @@ extern "C"
 {
 #endif
 
-#include "udp_utils.h"
-#include "tcp_utils.h"
-#include "ip4_utils.h"
-#include "ip6_utils.h"
+#include "packet_helper.h"
 #include "ip_reassembly.h"
 #include "packet_private.h"
 #include "packet_dump.h"

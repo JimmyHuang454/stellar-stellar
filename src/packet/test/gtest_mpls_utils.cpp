@@ -1,6 +1,6 @@
 #include <gtest/gtest.h>
 
-#include "mpls_utils.h"
+#include "packet_helper.h"
 
 /*
  * MultiProtocol Label Switching Header, Label: 779408, Exp: 0, S: 0, TTL: 255

@@ -4,8 +4,7 @@
 
 #include "log.h"
 #include "utils.h"
-#include "tcp_utils.h"
-#include "udp_utils.h"
+#include "packet_helper.h"
 #include "packet_layer.h"
 #include "packet_utils.h"
 #include "packet_filter.h"

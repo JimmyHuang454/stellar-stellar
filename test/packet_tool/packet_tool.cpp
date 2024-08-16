@@ -1,12 +1,7 @@
 #include <unistd.h>
 #include <pcap/pcap.h>
 
-#include "eth_utils.h"
-#include "vlan_utils.h"
-#include "ip4_utils.h"
-#include "ip6_utils.h"
-#include "tcp_utils.h"
-#include "udp_utils.h"
+#include "packet_helper.h"
 #include "packet_private.h"
 #include "packet_layer.h"
 #include "packet_parser.h"

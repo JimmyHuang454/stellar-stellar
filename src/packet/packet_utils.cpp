@@ -2,10 +2,7 @@
 
 #include "log.h"
 #include "tuple.h"
-#include "tcp_utils.h"
-#include "udp_utils.h"
-#include "ip4_utils.h"
-#include "ip6_utils.h"
+#include "packet_helper.h"
 #include "packet_private.h"
 #include "packet_utils.h"
 

@@ -1,6 +1,6 @@
 #include <gtest/gtest.h>
 
-#include "gre1_utils.h"
+#include "packet_helper.h"
 
 /*
  * Generic Routing Encapsulation (PPP)

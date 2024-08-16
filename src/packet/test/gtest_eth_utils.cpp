@@ -1,6 +1,6 @@
 #include <gtest/gtest.h>
 
-#include "eth_utils.h"
+#include "packet_helper.h"
 
 /*
  * Ethernet II, Src: 00:00:00_00:04:36 (00:00:00:00:04:36), Dst: 18:10:04:00:03:1f (18:10:04:00:03:1f)

@@ -1,6 +1,6 @@
 #include <gtest/gtest.h>
 
-#include "l2tp_utils.h"
+#include "packet_helper.h"
 
 /*
  * Layer 2 Tunneling Protocol

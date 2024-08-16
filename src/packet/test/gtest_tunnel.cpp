@@ -1,10 +1,6 @@
 #include <gtest/gtest.h>
 
-#include "udp_utils.h"
-#include "gre_utils.h"
-#include "ip4_utils.h"
-#include "ip6_utils.h"
-#include "vxlan_utils.h"
+#include "packet_helper.h"
 #include "packet_private.h"
 #include "packet_parser.h"
 #include "packet_dump.h"

@@ -1,6 +1,6 @@
 #include <gtest/gtest.h>
 
-#include "vxlan_utils.h"
+#include "packet_helper.h"
 
 /*
  * Virtual eXtensible Local Area Network

@@ -1,6 +1,6 @@
 #include <gtest/gtest.h>
 
-#include "ip6_utils.h"
+#include "packet_helper.h"
 
 /*
  * Internet Protocol Version 6, Src: fe80::250:56ff:fe69:dc00, Dst: ff02::1:2

@@ -1,6 +1,6 @@
 #include <gtest/gtest.h>
 
-#include "gre0_utils.h"
+#include "packet_helper.h"
 
 /*
  * Generic Routing Encapsulation (IP)

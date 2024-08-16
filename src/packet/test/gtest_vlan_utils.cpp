@@ -1,6 +1,6 @@
 #include <gtest/gtest.h>
 
-#include "vlan_utils.h"
+#include "packet_helper.h"
 
 /*
  * IEEE 802.1ad, ID: 1
