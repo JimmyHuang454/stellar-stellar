@@ -1,6 +1,6 @@
 add_library(packet
     packet_parser.cpp
-    packet_craft.cpp
+    packet_builder.cpp
     packet_filter.cpp
     packet_dump.cpp
     packet_utils.cpp

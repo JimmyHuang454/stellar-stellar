@@ -14,9 +14,9 @@ global:
 	packet_get_raw_len;
 	packet_get_payload;
 	packet_get_payload_len;
-	craft_tcp_packet;
-	craft_udp_packet;
-	craft_l3_packet;
+	packet_build_tcp;
+	packet_build_udp;
+	packet_build_l3;
 
 	tcp_segment_get_data;
 	tcp_segment_get_len;
@@ -56,7 +56,7 @@ global:
 	stellar_polling_plugin_register;
 	stellar_get_current_thread_index;
 	stellar_get_worker_thread_num;
-	stellar_send_crafted_packet;
+	stellar_send_build_packet;
 	stellar_run;
 
 local: *;

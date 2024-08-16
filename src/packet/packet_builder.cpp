@@ -12,7 +12,7 @@
 #include "packet_utils.h"
 #include "packet_layer.h"
 #include "packet_parser.h"
-#include "packet_craft.h"
+#include "packet_builder.h"
 
 #define PACKET_CRAFT_LOG_DEBUG(format, ...) LOG_DEBUG("packet craft", format, ##__VA_ARGS__)
 #define PACKET_CRAFT_LOG_ERROR(format, ...) LOG_ERROR("packet craft", format, ##__VA_ARGS__)
@@ -25,7 +25,7 @@ struct fingerprint
     uint16_t tcp_win;
 };
 
-static uint8_t append_sender_fingerprint = 0;
+static uint8_t append_fingerprint = 0;
 
 /******************************************************************************
  * Private API
@@ -33,7 +33,7 @@ static uint8_t append_sender_fingerprint = 0;
 
 static inline void calc_packet_fingerprint(struct fingerprint *finger)
 {
-    if (append_sender_fingerprint)
+    if (append_fingerprint)
     {
 #define RANGE(rand, start, end) (start + rand % (end - start + 1)) // [start, end]
         struct timespec time;
@@ -244,9 +244,9 @@ static void calculate_length_and_checksum(const struct packet *origin_pkt, int l
  * Public API
  ******************************************************************************/
 
-void append_sender_fingerprint_to_crafted_packet()
+void append_fingerprint_to_build_packet()
 {
-    append_sender_fingerprint = 1;
+    append_fingerprint = 1;
 }
 
 /*
@@ -254,7 +254,7 @@ void append_sender_fingerprint_to_crafted_packet()
  * tcp_ack: the acknowledgment number of the new TCP packet (in host byte order)
  * tcp_options_len: the length of the options (must be a multiple of 4)
  */
-struct packet *craft_tcp_packet(const struct packet *origin_pkt, uint32_t tcp_seq, uint32_t tcp_ack, uint8_t tcp_flags,
+struct packet *packet_build_tcp(const struct packet *origin_pkt, uint32_t tcp_seq, uint32_t tcp_ack, uint8_t tcp_flags,
                                 const char *tcp_options, uint16_t tcp_options_len,
                                 const char *tcp_payload, uint16_t tcp_payload_len)
 {
@@ -310,7 +310,7 @@ struct packet *craft_tcp_packet(const struct packet *origin_pkt, uint32_t tcp_se
     return new_pkt;
 }
 
-struct packet *craft_udp_packet(const struct packet *origin_pkt, const char *udp_payload, uint16_t udp_payload_len)
+struct packet *packet_build_udp(const struct packet *origin_pkt, const char *udp_payload, uint16_t udp_payload_len)
 {
     // check arguments
     if (origin_pkt == NULL || (udp_payload == NULL && udp_payload_len != 0) || (udp_payload != NULL && udp_payload_len == 0))
@@ -352,7 +352,7 @@ struct packet *craft_udp_packet(const struct packet *origin_pkt, const char *udp
     return new_pkt;
 }
 
-struct packet *craft_l3_packet(const struct packet *origin_pkt, uint8_t ip_proto, const char *l3_payload, uint16_t l3_payload_len)
+struct packet *packet_build_l3(const struct packet *origin_pkt, uint8_t ip_proto, const char *l3_payload, uint16_t l3_payload_len)
 {
     if (origin_pkt == NULL || (l3_payload == NULL && l3_payload_len != 0) || (l3_payload != NULL && l3_payload_len == 0))
     {

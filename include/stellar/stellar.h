@@ -52,7 +52,7 @@ void stellar_emit_datapath_telemetry(struct packet *pkt,  const char * module, c
 int stellar_get_worker_thread_num(struct stellar *st);
 uint16_t stellar_get_current_thread_index();
 // only send user crafted packet, can't send packet which come from network
-void stellar_send_crafted_packet(struct stellar *st, struct packet *pkt);
+void stellar_send_build_packet(struct stellar *st, struct packet *pkt);
 int stellar_run(int argc, char **argv);
 
 #ifdef __cplusplus
