@@ -6,7 +6,7 @@ extern "C"
 #endif
 
 #include "packet_io.h"
-#include "id_generator.h"
+#include "snowflake.h"
 #include "ip_reassembly.h"
 #include "session_manager.h"
 
@@ -29,7 +29,7 @@ struct schedule_options
 struct stellar_config
 {
     struct packet_io_options pkt_io_opts;
-    struct id_generator_options id_gen_opts;
+    struct snowflake_options snowflake_opts;
     struct ip_reassembly_options ip_reass_opts;
     struct session_manager_options sess_mgr_opts;
     struct schedule_options sched_opts;

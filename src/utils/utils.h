@@ -10,7 +10,7 @@ extern "C"
 #include <time.h>
 
 #define RX_BURST_MAX 32
-#define MAX_THREAD_NUM 256 // limit by id_generator
+#define MAX_THREAD_NUM 256 // limit by snowflake
 
 #define ATOMIC_INC(x) __atomic_fetch_add(x, 1, __ATOMIC_RELAXED)
 #define ATOMIC_DEC(x) __atomic_fetch_sub(x, 1, __ATOMIC_RELAXED)

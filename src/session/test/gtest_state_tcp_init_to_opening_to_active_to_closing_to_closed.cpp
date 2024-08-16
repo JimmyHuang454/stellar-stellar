@@ -5,7 +5,7 @@
 #include "packet_def.h"
 #include "packet_parse.h"
 #include "packet_layer.h"
-#include "id_generator.h"
+#include "snowflake.h"
 #include "session_utils.h"
 #include "session_manager.h"
 #include "test_packets.h"
@@ -445,11 +445,11 @@ TEST(TCP_INIT_TO_OPENING_TO_ACTIVE_TO_CLOSING_TO_CLOSED, TEST)
 
 int main(int argc, char **argv)
 {
-    struct id_generator_options opt = {
-        .snowflake_worker_id_base = 1,
-        .snowflake_worker_id_offset = 2,
+    struct snowflake_options opt = {
+        .snowflake_base = 1,
+        .snowflake_offset = 2,
     };
-    id_generator_init(&opt);
+    snowflake_id_init(&opt);
     ::testing::InitGoogleTest(&argc, argv);
     return RUN_ALL_TESTS();
 }

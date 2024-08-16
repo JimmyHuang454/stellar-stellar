@@ -8,7 +8,7 @@
 #include "udp_utils.h"
 #include "packet_layer.h"
 #include "packet_utils.h"
-#include "id_generator.h"
+#include "snowflake.h"
 #include "session_def.h"
 #include "session_utils.h"
 #include "session_pool.h"
@@ -539,7 +539,7 @@ static void session_update(struct session_manager *mgr, struct session *sess, en
 {
      if (session_get_current_state(sess) == SESSION_STATE_INIT)
      {
-          session_set_id(sess, id_generator_alloc(mgr->now_ms / 1000));
+          session_set_id(sess, snowflake_id_generate(mgr->now_ms / 1000));
           session_set_tuple6(sess, key);
           session_set_tuple_direction(sess, dir);
 
