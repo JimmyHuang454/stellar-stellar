@@ -252,7 +252,7 @@ struct tcp_segment *session_get_tcp_segment(struct session *sess)
             session_inc_stat(sess, dir, STAT_TCP_PAYLOADS_REORDERED, seg->len);
 
             // TODO
-            sess->mgr_stat->tcp_seg_reorded++;
+            sess->mgr_stat->tcp_segs_reordered++;
         }
         return seg;
     }
@@ -278,7 +278,7 @@ void session_free_tcp_segment(struct session *sess, struct tcp_segment *seg)
     {
         session_inc_stat(sess, dir, STAT_TCP_SEGMENTS_RELEASED, 1);
         session_inc_stat(sess, dir, STAT_TCP_PAYLOADS_RELEASED, seg->len);
-        sess->mgr_stat->tcp_seg_released++;
+        sess->mgr_stat->tcp_segs_freed++;
 
         tcp_segment_free(seg);
     }

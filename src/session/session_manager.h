@@ -78,15 +78,15 @@ struct session_manager_stat
     uint64_t udp_pkts_evctd_bypass;   // sum
 
     // TCP segments
-    uint64_t tcp_seg_received;   // sum
-    uint64_t tcp_seg_expired;    // sum
-    uint64_t tcp_seg_retransmit; // sum
-    uint64_t tcp_seg_overlap;    // sum
-    uint64_t tcp_seg_no_space;   // sum
-    uint64_t tcp_seg_inorder;    // sum
-    uint64_t tcp_seg_reorded;    // sum
-    uint64_t tcp_seg_buffered;   // sum
-    uint64_t tcp_seg_released;   // sum
+    uint64_t tcp_segs_input;            // sum
+    uint64_t tcp_segs_timeout;          // sum
+    uint64_t tcp_segs_retransmited;     // sum
+    uint64_t tcp_segs_overlapped;       // sum
+    uint64_t tcp_segs_omitted_too_many; // sum
+    uint64_t tcp_segs_inorder;          // sum
+    uint64_t tcp_segs_reordered;        // sum
+    uint64_t tcp_segs_buffered;         // sum
+    uint64_t tcp_segs_freed;            // sum
 };
 
 struct session_manager;

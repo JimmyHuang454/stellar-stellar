@@ -75,15 +75,15 @@ static inline uint64_t get_tcp_pkts_nosess_bypass(struct thread_stat *thr_stat) 
 static inline uint64_t get_tcp_pkts_duped_bypass(struct thread_stat *thr_stat) { return thr_stat->session_mgr->tcp_pkts_duped_bypass; }
 static inline uint64_t get_udp_pkts_duped_bypass(struct thread_stat *thr_stat) { return thr_stat->session_mgr->udp_pkts_duped_bypass; }
 static inline uint64_t get_udp_pkts_evctd_bypass(struct thread_stat *thr_stat) { return thr_stat->session_mgr->udp_pkts_evctd_bypass; }
-static inline uint64_t get_tcp_seg_received(struct thread_stat *thr_stat) { return thr_stat->session_mgr->tcp_seg_received; }
-static inline uint64_t get_tcp_seg_expired(struct thread_stat *thr_stat) { return thr_stat->session_mgr->tcp_seg_expired; }
-static inline uint64_t get_tcp_seg_retransmit(struct thread_stat *thr_stat) { return thr_stat->session_mgr->tcp_seg_retransmit; }
-static inline uint64_t get_tcp_seg_overlap(struct thread_stat *thr_stat) { return thr_stat->session_mgr->tcp_seg_overlap; }
-static inline uint64_t get_tcp_seg_no_space(struct thread_stat *thr_stat) { return thr_stat->session_mgr->tcp_seg_no_space; }
-static inline uint64_t get_tcp_seg_inorder(struct thread_stat *thr_stat) { return thr_stat->session_mgr->tcp_seg_inorder; }
-static inline uint64_t get_tcp_seg_reorded(struct thread_stat *thr_stat) { return thr_stat->session_mgr->tcp_seg_reorded; }
-static inline uint64_t get_tcp_seg_buffered(struct thread_stat *thr_stat) { return thr_stat->session_mgr->tcp_seg_buffered; }
-static inline uint64_t get_tcp_seg_released(struct thread_stat *thr_stat) { return thr_stat->session_mgr->tcp_seg_released; }
+static inline uint64_t get_tcp_segs_input(struct thread_stat *thr_stat) { return thr_stat->session_mgr->tcp_segs_input; }
+static inline uint64_t get_tcp_segs_timeout(struct thread_stat *thr_stat) { return thr_stat->session_mgr->tcp_segs_timeout; }
+static inline uint64_t get_tcp_segs_retransmited(struct thread_stat *thr_stat) { return thr_stat->session_mgr->tcp_segs_retransmited; }
+static inline uint64_t get_tcp_segs_overlapped(struct thread_stat *thr_stat) { return thr_stat->session_mgr->tcp_segs_overlapped; }
+static inline uint64_t get_tcp_segs_omitted_too_many(struct thread_stat *thr_stat) { return thr_stat->session_mgr->tcp_segs_omitted_too_many; }
+static inline uint64_t get_tcp_segs_inorder(struct thread_stat *thr_stat) { return thr_stat->session_mgr->tcp_segs_inorder; }
+static inline uint64_t get_tcp_segs_reordered(struct thread_stat *thr_stat) { return thr_stat->session_mgr->tcp_segs_reordered; }
+static inline uint64_t get_tcp_segs_buffered(struct thread_stat *thr_stat) { return thr_stat->session_mgr->tcp_segs_buffered; }
+static inline uint64_t get_tcp_segs_freed(struct thread_stat *thr_stat) { return thr_stat->session_mgr->tcp_segs_freed; }
 
 /*
  * This naming convention maintains consistency by using a clear, structured pattern:
@@ -170,15 +170,15 @@ struct metric_schema
         {"udp_pkts_duped_bypass", get_udp_pkts_duped_bypass},
         {"udp_pkts_evctd_bypass", get_udp_pkts_evctd_bypass},
         // TCP segments
-        {"tcp_seg_received", get_tcp_seg_received},
-        {"tcp_seg_expired", get_tcp_seg_expired},
-        {"tcp_seg_retransmit", get_tcp_seg_retransmit},
-        {"tcp_seg_overlap", get_tcp_seg_overlap},
-        {"tcp_seg_no_space", get_tcp_seg_no_space},
-        {"tcp_seg_inorder", get_tcp_seg_inorder},
-        {"tcp_seg_reorded", get_tcp_seg_reorded},
-        {"tcp_seg_buffered", get_tcp_seg_buffered},
-        {"tcp_seg_released", get_tcp_seg_released},
+        {"tcp_segs_input", get_tcp_segs_input},
+        {"tcp_segs_timeout", get_tcp_segs_timeout},
+        {"tcp_segs_retransmited", get_tcp_segs_retransmited},
+        {"tcp_segs_overlapped", get_tcp_segs_overlapped},
+        {"tcp_segs_omitted_too_many", get_tcp_segs_omitted_too_many},
+        {"tcp_segs_inorder", get_tcp_segs_inorder},
+        {"tcp_segs_reordered", get_tcp_segs_reordered},
+        {"tcp_segs_buffered", get_tcp_segs_buffered},
+        {"tcp_segs_freed", get_tcp_segs_freed},
 };
 
 struct stellar_stat
