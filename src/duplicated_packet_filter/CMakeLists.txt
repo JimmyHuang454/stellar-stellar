@@ -1,5 +1,0 @@
-add_library(duplicated_packet_filter duplicated_packet_filter.cpp)
-target_include_directories(duplicated_packet_filter PUBLIC ${CMAKE_CURRENT_LIST_DIR})
-target_link_libraries(duplicated_packet_filter packet dablooms)
-
-add_subdirectory(test)

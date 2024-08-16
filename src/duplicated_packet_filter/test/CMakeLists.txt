@@ -1,5 +1,0 @@
-add_executable(gtest_duplicated_packet_filter gtest_duplicated_packet_filter.cpp)
-target_link_libraries(gtest_duplicated_packet_filter duplicated_packet_filter gtest)
-
-include(GoogleTest)
-gtest_discover_tests(gtest_duplicated_packet_filter)
