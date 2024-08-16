@@ -1,4 +1,3 @@
-#include "stream.h"
 #include "cJSON.h"
 #include <gtest/gtest.h>
 #include <unistd.h>
@@ -19,13 +18,13 @@ extern "C"
 #ifdef IGNORE_PRINTF
 #define printf(fmt, ...) (0)
 #endif
-
 static cJSON *g_test_result_root = NULL;
 static cJSON *g_load_result_root = NULL;
 static const char *result_json_path = NULL;
 
 extern "C" int commit_test_result_json(cJSON *node, const char *name)
 {
+	(void)name;
 	if (g_test_result_root)
 	{
 		// cJSON_AddItemToObject(g_test_result_root, name, node);

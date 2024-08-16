@@ -1,9 +1,9 @@
 [[plugin]]
-path = "./plugin/http_decoder.so"
+path = "./plugin/http.so"
 init = "http_decoder_init"
 exit = "http_decoder_exit"
 
 [[plugin]]
-path = "./plugin/http_decoder_test.so"
+path = "./plugin/http_test.so"
 init = "http_decoder_test_init"
 exit = "http_decoder_test_exit"

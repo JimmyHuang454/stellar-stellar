@@ -1,4 +1,4 @@
-#include "http_decoder.h"
+#include "http.h"
 #include <stdio.h>
 #include <time.h>
 #include <unistd.h>
@@ -8,7 +8,7 @@
 #ifdef __cplusplus
 extern "C"
 {
-#include "http_decoder_inc.h"
+#include "http_decoder_private.h"
 #include "cJSON.h"
 }
 #endif

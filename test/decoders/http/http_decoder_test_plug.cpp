@@ -4,8 +4,8 @@
 #include <assert.h>
 #include <string.h>
 
-#include "http_decoder.h"
-#include "http_decoder_inc.h"
+#include "http.h"
+#include "http_decoder_private.h"
 
 #ifdef __cplusplus
 extern "C"
@@ -133,6 +133,7 @@ void output_http_body(hstring *body, int decompress_flag)
 static void append_http_payload(struct session *sess, struct gtest_plug_exdata_t *gtest_plug_exdata, enum payload_compress_mode mode,
                                 const hstring *body, enum http_transaction_type type)
 {
+    (void)sess;
     if (NULL == body->iov_base || 0 == body->iov_len)
     {
         return;
@@ -206,8 +207,8 @@ void http_header_to_json(cJSON *ctx, struct http_header *header)
     else
     {
         // ctx already has the key, so rename key by key%d
-        char new_key[MAX_KEY_STR_LEN] = {0};
-        sprintf(new_key, "%s%d", key, g_header_count++);
+        char new_key[header->val.iov_len + 64] = {0};
+        snprintf(new_key,sizeof(new_key), "%s%d", key, g_header_count++);
         http_field_to_json(ctx, new_key, (char *)header->val.iov_base, header->val.iov_len);
     }
 }
@@ -261,9 +262,12 @@ static void commit_payload_md5sum(cJSON *last_jnode, struct gtest_plug_exdata_t 
             for (int i = 0; i < 16; i++)
                 sprintf((char *)md5_result_cstr + 2 * i, "%02x", md5_result_bin[i]);
             md5_result_cstr[32] = '\0';
-            if(mode == PAYLOAD_RAW){
+            if (mode == PAYLOAD_RAW)
+            {
                 cJSON_AddStringToObject(last_jnode, GTEST_HTTP_RAW_PAYLOAD_MD5_NAME, (char *)md5_result_cstr);
-            }else{
+            }
+            else
+            {
                 cJSON_AddStringToObject(last_jnode, GTEST_HTTP_DECOMPRESS_PAYLOAD_MD5_NAME, (char *)md5_result_cstr);
             }
             FREE(gtest_plug_exdata->payload_md5ctx[mode][type]);
@@ -334,7 +338,6 @@ static int get_gtest_plug_entry(const char *cfg_path, char *entry_name, int max_
         return -1;
     }
 
-    int ret = 0;
     char errbuf[256] = {0};
 
     toml_table_t *root = toml_parse_file(fp, errbuf, sizeof(errbuf));
@@ -387,10 +390,13 @@ static void set_gtest_plug_entry(const char *entry_name)
 
 extern "C" void http_decoder_test_entry(struct session *sess, int topic_id, const void *raw_msg, void *no_use_ctx, void *plugin_env)
 {
-    struct http_request_line req_line = {0};
-    struct http_response_line res_line = {0};
-    struct http_header header = {0};
-    hstring body = {0};
+    (void)topic_id;
+    (void)no_use_ctx;
+    (void)plugin_env;
+    struct http_request_line req_line = {};
+    struct http_response_line res_line = {};
+    struct http_header header = {};
+    hstring body = {};
     struct http_message *msg = (struct http_message *)raw_msg;
     enum http_message_type msg_type = http_message_type_get(msg);
 
@@ -401,14 +407,14 @@ extern "C" void http_decoder_test_entry(struct session *sess, int topic_id, cons
         session_exdata_set(sess, g_exdata_idx, gtest_plug_exdata);
     }
 
-    if (http_message_type_is_req(sess, msg_type))
-    {
-        cJSON *json = gtest_plug_exdata->result_jnode[HTTP_TRANSACTION_REQ];
-    }
-    else
-    {
-        cJSON *json = gtest_plug_exdata->result_jnode[HTTP_TRANSACTION_RES];
-    }
+    // if (http_message_type_is_req(sess, msg_type))
+    // {
+    //     cJSON *json = gtest_plug_exdata->result_jnode[HTTP_TRANSACTION_REQ];
+    // }
+    // else
+    // {
+    //     cJSON *json = gtest_plug_exdata->result_jnode[HTTP_TRANSACTION_RES];
+    // }
 
     http_decoder_test_update_session_tuple4(sess, gtest_plug_exdata);
 
@@ -485,6 +491,8 @@ extern "C" void http_decoder_test_entry(struct session *sess, int topic_id, cons
 
 void http_decoder_test_exdata_free(int idx, void *ex_ptr, void *arg)
 {
+    (void)idx;
+    (void)arg;
     if (ex_ptr != NULL)
     {
         struct gtest_plug_exdata_t *gtest_plug_exdata = (struct gtest_plug_exdata_t *)ex_ptr;
@@ -500,16 +508,19 @@ void http_decoder_test_exdata_free(int idx, void *ex_ptr, void *arg)
     }
 }
 
-static int update_config_file(const char *filename, const char *key, const char *value)
-{
-    char cmd_buf[1024] = {};
-    snprintf(cmd_buf, 1024, "sed 's/^[ \t]*%s=.*/%s=%s/g' -i %s", key, key, value, filename);
-    int ret = system(cmd_buf);
-    return ret;
-}
+// static int update_config_file(const char *filename, const char *key, const char *value)
+// {
+//     char cmd_buf[1024] = {};
+//     snprintf(cmd_buf, 1024, "sed 's/^[ \t]*%s=.*/%s=%s/g' -i %s", key, key, value, filename);
+//     int ret = system(cmd_buf);
+//     return ret;
+// }
 
 extern "C" void http_decoder_test_state_entry(struct session *sess, int topic_id, const void *raw_msg, void *no_use_ctx, void *plugin_env)
 {
+    (void)topic_id;
+    (void)no_use_ctx;
+    (void)plugin_env;
     static int msg_index = 0;
     char msg_index_name[64] = {};
     char msg_index_value[64] = {};
@@ -568,6 +579,9 @@ extern "C" void http_decoder_test_state_entry(struct session *sess, int topic_id
 
 extern "C" void http_decoder_tunnel_entry(struct session *sess, int topic_id, const void *raw_msg, void *no_use_ctx, void *plugin_env)
 {
+    (void)topic_id;
+    (void)no_use_ctx;
+    (void)plugin_env;
     struct gtest_plug_exdata_t *gtest_plug_exdata;
     enum http_tunnel_message_type tmsg_type = http_tunnel_message_type_get((const struct http_tunnel_message *)raw_msg);
     static size_t req_payload_block = 0, req_payload_size = 0;
@@ -590,7 +604,7 @@ extern "C" void http_decoder_tunnel_entry(struct session *sess, int topic_id, co
         cJSON_AddStringToObject(gtest_plug_exdata->result_jnode[HTTP_TRANSACTION_SESSION], GTEST_HTTP_TUPLE4_NAME, human_addr_cstr);
         commit_test_result_json(gtest_plug_exdata->result_jnode[HTTP_TRANSACTION_SESSION], "TUNNEL_NEW");
     }
-        // OPENING state has payload, go on
+    break;
 
     case HTTP_TUNNEL_ACTIVE:
     {

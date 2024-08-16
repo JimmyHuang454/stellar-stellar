@@ -10,7 +10,7 @@ extern "C"
 #ifdef __cplusplus
 }
 #endif
-#include "http_decoder.h"
+#include "http.h"
 #include "md5.h"
 #include <stdint.h>
 #include <stdlib.h>
@@ -47,6 +47,7 @@ extern "C"
 #define EX_DATA_MAX_SIZE 10
 #define PIPELINE_MAX_NUM 8
 
+
 #define GTEST_FIX_PAYLOAD_CSTR "<Hello http decoder World!!!>"
 #define GTEST_FIX_PAYLOAD_MD5 "e91e072f772737c7a45013cc3b1a916c"
 
@@ -57,6 +58,7 @@ extern "C"
 #define GTEST_HTTP_PAYLOAD_NAME "__X_HTTP_PAYLOAD"
 #define GTEST_HTTP_RAW_PAYLOAD_MD5_NAME "__X_HTTP_RAW_PAYLOAD_MD5"
 #define GTEST_HTTP_DECOMPRESS_PAYLOAD_MD5_NAME "__X_HTTP_DECOMPRESS_PAYLOAD_MD5"
+
 
 struct stellar *stellar_init(void);
 void stellar_destroy(struct stellar *st);

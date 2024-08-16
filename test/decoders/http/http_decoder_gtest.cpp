@@ -1,11 +1,11 @@
 #include <gtest/gtest.h>
 #include <unistd.h>
 #include <stdio.h>
-#include "http_decoder.h"
-#include "http_decoder_inc.h"
+#include "http.h"
+#include "http_decoder_private.h"
 
 void httpd_url_decode(const char *string, size_t length, char *ostring, size_t *olen);
-TEST(url_decoder, none)
+TEST(http_url_decoder, none)
 {
     char decode_url_buf[2048];
     size_t decode_url_len = sizeof(decode_url_buf);
@@ -16,7 +16,7 @@ TEST(url_decoder, none)
     EXPECT_EQ(decode_url_len, strlen("https://docs.geedge.net/#all-updates"));
 }
 
-TEST(url_decoder, simple)
+TEST(http_url_decoder, simple)
 {
     char decode_url_buf[2048];
     size_t decode_url_len = sizeof(decode_url_buf);
@@ -34,7 +34,7 @@ TEST(url_decoder, simple)
     EXPECT_EQ(decode_url_len, sizeof(expect_result)-1);
 }
 
-TEST(url_decoder, chinese1)
+TEST(http_url_decoder, chinese1)
 {
     char decode_url_buf[2048];
     size_t decode_url_len = sizeof(decode_url_buf);
@@ -45,7 +45,7 @@ TEST(url_decoder, chinese1)
     EXPECT_EQ(decode_url_len, strlen("http://www.baidu.com/\xE6\xB5\x8B\xE8\xAF\x95\xE4\xB8\xAD\xE6\x96\x87\xE8\xA7\xA3\xE7\xA0\x81"));
 }
 
-TEST(url_decoder, chinese2)
+TEST(http_url_decoder, chinese2)
 {
     char decode_url_buf[2048];
     size_t decode_url_len = sizeof(decode_url_buf);

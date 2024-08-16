@@ -346,7 +346,7 @@ Rotation is separate from addition to prevent recomputation. */
 
     MD5Init(&context);
     MD5Update(&context, raw_data, raw_data_len);
-    MD5Final(result, &context);
+    MD5Final((unsigned char *)result, &context);
 
     return result;
   }
