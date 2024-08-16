@@ -4,7 +4,7 @@
 #include <stdint.h>
 
 #include "log.h"
-#include "macro.h"
+#include "utils.h"
 #include "lock_free_queue.h"
 
 #define LOCK_FREE_QUEUE_LOG_ERROR(format, ...) LOG_ERROR("lock free queue", format, ##__VA_ARGS__)

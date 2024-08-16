@@ -3,7 +3,7 @@
 #include <assert.h>
 
 #include "log.h"
-#include "macro.h"
+#include "utils.h"
 #include "tcp_utils.h"
 #include "udp_utils.h"
 #include "packet_layer.h"

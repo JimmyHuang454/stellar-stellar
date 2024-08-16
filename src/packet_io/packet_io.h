@@ -7,7 +7,7 @@ extern "C"
 
 #include <stdint.h>
 
-#include "macro.h"
+#include "utils.h"
 
 struct __attribute__((aligned(64))) packet_io_stat
 {

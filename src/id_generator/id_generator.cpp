@@ -2,7 +2,7 @@
 #include <string.h>
 
 #include "log.h"
-#include "macro.h"
+#include "utils.h"
 #include "stellar.h"
 #include "id_generator.h"
 

@@ -11,7 +11,7 @@
 
 #include "log.h"
 #include "tuple.h"
-#include "macro.h"
+#include "utils.h"
 #include "dumpfile_io.h"
 #include "packet_def.h"
 #include "packet_ldbc.h"
