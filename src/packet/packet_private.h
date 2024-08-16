@@ -5,6 +5,7 @@ extern "C"
 {
 #endif
 
+#include "stellar/tunnel.h"
 #include "stellar/layer.h"
 #include "stellar/packet.h"
 
@@ -106,6 +107,14 @@ int packet_get_outermost_tuple4(const struct packet *pkt, struct tuple4 *tuple);
 // return -1: not found
 int packet_get_innermost_tuple6(const struct packet *pkt, struct tuple6 *tuple);
 int packet_get_outermost_tuple6(const struct packet *pkt, struct tuple6 *tuple);
+
+/******************************************************************************
+ * layer uitls
+ ******************************************************************************/
+
+const struct raw_layer *packet_get_raw_layer(const struct packet *pkt, int idx);
+const struct raw_layer *packet_get_innermost_raw_layer(const struct packet *pkt, enum layer_proto proto);
+const struct raw_layer *packet_get_outermost_raw_layer(const struct packet *pkt, enum layer_proto proto);
 
 /******************************************************************************
  * other uitls

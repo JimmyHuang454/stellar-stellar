@@ -3,7 +3,6 @@
 #include "packet_helper.h"
 #include "packet_private.h"
 #include "packet_parser.h"
-#include "packet_layer.h"
 #include "session_utils.h"
 #include "session_manager.h"
 #include "tcp_reassembly.h"

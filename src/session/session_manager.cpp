@@ -5,7 +5,6 @@
 #include "log.h"
 #include "utils.h"
 #include "packet_helper.h"
-#include "packet_layer.h"
 #include "packet_filter.h"
 #include "snowflake.h"
 #include "session_def.h"

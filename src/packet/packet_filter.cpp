@@ -2,7 +2,6 @@
 
 #include "dablooms.h"
 #include "packet_private.h"
-#include "packet_layer.h"
 #include "packet_filter.h"
 
 struct packet_key
