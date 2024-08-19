@@ -620,10 +620,10 @@ TEST(IPV6_REASSEMBLE, NORMAL)
     EXPECT_TRUE(assy != NULL);
 
     check_stat(ip_reassembly_stat(assy),
-               0, 0, 0, 0,        // ip4: find, add, del, timeout
-               0, 0, 0, 0, 0, 0,  // ip4: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
-               0, 0, 0, 0,        // ip6: find, add, del, timeout
-               0, 0, 0, 0, 0, 0); // ip6: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
+               0, 0, 0, 0, 0, 0,  // ip4: defrags_expected, defrags_succeed, defrags_failed_timeout, defrags_failed_invalid_length, defrags_failed_overlap, defrags_failed_too_many_frag
+               0, 0, 0, 0, 0, 0,  // ip4: frags, frags_freed, frags_buffered, frags_bypass_no_buffer, frags_bypass_dup_fist_frag, frags_bypass_dup_last_frag
+               0, 0, 0, 0, 0, 0,  // ip6: defrags_expected, defrags_succeed, defrags_failed_timeout, defrags_failed_invalid_length, defrags_failed_overlap, defrags_failed_too_many_frag
+               0, 0, 0, 0, 0, 0); // ip6: frags, frags_freed, frags_buffered, frags_bypass_no_buffer, frags_bypass_dup_fist_frag, frags_bypass_dup_last_frag
 
     // frag1
     memset(&pkt, 0, sizeof(pkt));
@@ -632,10 +632,10 @@ TEST(IPV6_REASSEMBLE, NORMAL)
     EXPECT_TRUE(new_pkt == NULL);
 
     check_stat(ip_reassembly_stat(assy),
-               0, 0, 0, 0,        // ip4: find, add, del, timeout
-               0, 0, 0, 0, 0, 0,  // ip4: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
-               1, 1, 0, 0,        // ip6: find, add, del, timeout
-               0, 0, 0, 0, 0, 0); // ip6: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
+               0, 0, 0, 0, 0, 0,  // ip4: defrags_expected, defrags_succeed, defrags_failed_timeout, defrags_failed_invalid_length, defrags_failed_overlap, defrags_failed_too_many_frag
+               0, 0, 0, 0, 0, 0,  // ip4: frags, frags_freed, frags_buffered, frags_bypass_no_buffer, frags_bypass_dup_fist_frag, frags_bypass_dup_last_frag
+               1, 0, 0, 0, 0, 0,  // ip6: defrags_expected, defrags_succeed, defrags_failed_timeout, defrags_failed_invalid_length, defrags_failed_overlap, defrags_failed_too_many_frag
+               1, 0, 1, 0, 0, 0); // ip6: frags, frags_freed, frags_buffered, frags_bypass_no_buffer, frags_bypass_dup_fist_frag, frags_bypass_dup_last_frag
 
     // frag2
     memset(&pkt, 0, sizeof(pkt));
@@ -644,10 +644,10 @@ TEST(IPV6_REASSEMBLE, NORMAL)
     EXPECT_TRUE(new_pkt == NULL);
 
     check_stat(ip_reassembly_stat(assy),
-               0, 0, 0, 0,        // ip4: find, add, del, timeout
-               0, 0, 0, 0, 0, 0,  // ip4: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
-               2, 1, 0, 0,        // ip6: find, add, del, timeout
-               0, 0, 0, 0, 0, 0); // ip6: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
+               0, 0, 0, 0, 0, 0,  // ip4: defrags_expected, defrags_succeed, defrags_failed_timeout, defrags_failed_invalid_length, defrags_failed_overlap, defrags_failed_too_many_frag
+               0, 0, 0, 0, 0, 0,  // ip4: frags, frags_freed, frags_buffered, frags_bypass_no_buffer, frags_bypass_dup_fist_frag, frags_bypass_dup_last_frag
+               1, 0, 0, 0, 0, 0,  // ip6: defrags_expected, defrags_succeed, defrags_failed_timeout, defrags_failed_invalid_length, defrags_failed_overlap, defrags_failed_too_many_frag
+               2, 0, 2, 0, 0, 0); // ip6: frags, frags_freed, frags_buffered, frags_bypass_no_buffer, frags_bypass_dup_fist_frag, frags_bypass_dup_last_frag
 
     // frag3
     memset(&pkt, 0, sizeof(pkt));
@@ -656,10 +656,10 @@ TEST(IPV6_REASSEMBLE, NORMAL)
     EXPECT_TRUE(new_pkt == NULL);
 
     check_stat(ip_reassembly_stat(assy),
-               0, 0, 0, 0,        // ip4: find, add, del, timeout
-               0, 0, 0, 0, 0, 0,  // ip4: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
-               3, 1, 0, 0,        // ip6: find, add, del, timeout
-               0, 0, 0, 0, 0, 0); // ip6: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
+               0, 0, 0, 0, 0, 0,  // ip4: defrags_expected, defrags_succeed, defrags_failed_timeout, defrags_failed_invalid_length, defrags_failed_overlap, defrags_failed_too_many_frag
+               0, 0, 0, 0, 0, 0,  // ip4: frags, frags_freed, frags_buffered, frags_bypass_no_buffer, frags_bypass_dup_fist_frag, frags_bypass_dup_last_frag
+               1, 0, 0, 0, 0, 0,  // ip6: defrags_expected, defrags_succeed, defrags_failed_timeout, defrags_failed_invalid_length, defrags_failed_overlap, defrags_failed_too_many_frag
+               3, 0, 3, 0, 0, 0); // ip6: frags, frags_freed, frags_buffered, frags_bypass_no_buffer, frags_bypass_dup_fist_frag, frags_bypass_dup_last_frag
 
     // frag4
     memset(&pkt, 0, sizeof(pkt));
@@ -668,10 +668,10 @@ TEST(IPV6_REASSEMBLE, NORMAL)
     EXPECT_TRUE(new_pkt);
 
     check_stat(ip_reassembly_stat(assy),
-               0, 0, 0, 0,        // ip4: find, add, del, timeout
-               0, 0, 0, 0, 0, 0,  // ip4: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
-               4, 1, 1, 0,        // ip6: find, add, del, timeout
-               0, 0, 0, 0, 0, 0); // ip6: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
+               0, 0, 0, 0, 0, 0,  // ip4: defrags_expected, defrags_succeed, defrags_failed_timeout, defrags_failed_invalid_length, defrags_failed_overlap, defrags_failed_too_many_frag
+               0, 0, 0, 0, 0, 0,  // ip4: frags, frags_freed, frags_buffered, frags_bypass_no_buffer, frags_bypass_dup_fist_frag, frags_bypass_dup_last_frag
+               1, 1, 0, 0, 0, 0,  // ip6: defrags_expected, defrags_succeed, defrags_failed_timeout, defrags_failed_invalid_length, defrags_failed_overlap, defrags_failed_too_many_frag
+               4, 4, 4, 0, 0, 0); // ip6: frags, frags_freed, frags_buffered, frags_bypass_no_buffer, frags_bypass_dup_fist_frag, frags_bypass_dup_last_frag
 
     // check packet
     packet_dump_stdio(new_pkt);
@@ -732,10 +732,10 @@ TEST(IPV6_REASSEMBLE, EXPIRE)
     EXPECT_TRUE(assy != NULL);
 
     check_stat(ip_reassembly_stat(assy),
-               0, 0, 0, 0,        // ip4: find, add, del, timeout
-               0, 0, 0, 0, 0, 0,  // ip4: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
-               0, 0, 0, 0,        // ip6: find, add, del, timeout
-               0, 0, 0, 0, 0, 0); // ip6: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
+               0, 0, 0, 0, 0, 0,  // ip4: defrags_expected, defrags_succeed, defrags_failed_timeout, defrags_failed_invalid_length, defrags_failed_overlap, defrags_failed_too_many_frag
+               0, 0, 0, 0, 0, 0,  // ip4: frags, frags_freed, frags_buffered, frags_bypass_no_buffer, frags_bypass_dup_fist_frag, frags_bypass_dup_last_frag
+               0, 0, 0, 0, 0, 0,  // ip6: defrags_expected, defrags_succeed, defrags_failed_timeout, defrags_failed_invalid_length, defrags_failed_overlap, defrags_failed_too_many_frag
+               0, 0, 0, 0, 0, 0); // ip6: frags, frags_freed, frags_buffered, frags_bypass_no_buffer, frags_bypass_dup_fist_frag, frags_bypass_dup_last_frag
 
     // frag1
     memset(&pkt, 0, sizeof(pkt));
@@ -744,10 +744,10 @@ TEST(IPV6_REASSEMBLE, EXPIRE)
     EXPECT_TRUE(new_pkt == NULL);
 
     check_stat(ip_reassembly_stat(assy),
-               0, 0, 0, 0,        // ip4: find, add, del, timeout
-               0, 0, 0, 0, 0, 0,  // ip4: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
-               1, 1, 0, 0,        // ip6: find, add, del, timeout
-               0, 0, 0, 0, 0, 0); // ip6: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
+               0, 0, 0, 0, 0, 0,  // ip4: defrags_expected, defrags_succeed, defrags_failed_timeout, defrags_failed_invalid_length, defrags_failed_overlap, defrags_failed_too_many_frag
+               0, 0, 0, 0, 0, 0,  // ip4: frags, frags_freed, frags_buffered, frags_bypass_no_buffer, frags_bypass_dup_fist_frag, frags_bypass_dup_last_frag
+               1, 0, 0, 0, 0, 0,  // ip6: defrags_expected, defrags_succeed, defrags_failed_timeout, defrags_failed_invalid_length, defrags_failed_overlap, defrags_failed_too_many_frag
+               1, 0, 1, 0, 0, 0); // ip6: frags, frags_freed, frags_buffered, frags_bypass_no_buffer, frags_bypass_dup_fist_frag, frags_bypass_dup_last_frag
 
     // frag2
     memset(&pkt, 0, sizeof(pkt));
@@ -756,10 +756,10 @@ TEST(IPV6_REASSEMBLE, EXPIRE)
     EXPECT_TRUE(new_pkt == NULL);
 
     check_stat(ip_reassembly_stat(assy),
-               0, 0, 0, 0,        // ip4: find, add, del, timeout
-               0, 0, 0, 0, 0, 0,  // ip4: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
-               2, 2, 1, 1,        // ip6: find, add, del, timeout
-               0, 0, 0, 0, 0, 0); // ip6: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
+               0, 0, 0, 0, 0, 0,  // ip4: defrags_expected, defrags_succeed, defrags_failed_timeout, defrags_failed_invalid_length, defrags_failed_overlap, defrags_failed_too_many_frag
+               0, 0, 0, 0, 0, 0,  // ip4: frags, frags_freed, frags_buffered, frags_bypass_no_buffer, frags_bypass_dup_fist_frag, frags_bypass_dup_last_frag
+               2, 0, 1, 0, 0, 0,  // ip6: defrags_expected, defrags_succeed, defrags_failed_timeout, defrags_failed_invalid_length, defrags_failed_overlap, defrags_failed_too_many_frag
+               2, 1, 2, 0, 0, 0); // ip6: frags, frags_freed, frags_buffered, frags_bypass_no_buffer, frags_bypass_dup_fist_frag, frags_bypass_dup_last_frag
 
     // free packet
     packet_free(new_pkt);
@@ -786,10 +786,10 @@ TEST(IPV6_REASSEMBLE, DUP_FIRST_FRAG)
     EXPECT_TRUE(assy != NULL);
 
     check_stat(ip_reassembly_stat(assy),
-               0, 0, 0, 0,        // ip4: find, add, del, timeout
-               0, 0, 0, 0, 0, 0,  // ip4: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
-               0, 0, 0, 0,        // ip6: find, add, del, timeout
-               0, 0, 0, 0, 0, 0); // ip6: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
+               0, 0, 0, 0, 0, 0,  // ip4: defrags_expected, defrags_succeed, defrags_failed_timeout, defrags_failed_invalid_length, defrags_failed_overlap, defrags_failed_too_many_frag
+               0, 0, 0, 0, 0, 0,  // ip4: frags, frags_freed, frags_buffered, frags_bypass_no_buffer, frags_bypass_dup_fist_frag, frags_bypass_dup_last_frag
+               0, 0, 0, 0, 0, 0,  // ip6: defrags_expected, defrags_succeed, defrags_failed_timeout, defrags_failed_invalid_length, defrags_failed_overlap, defrags_failed_too_many_frag
+               0, 0, 0, 0, 0, 0); // ip6: frags, frags_freed, frags_buffered, frags_bypass_no_buffer, frags_bypass_dup_fist_frag, frags_bypass_dup_last_frag
 
     // frag1
     memset(&pkt, 0, sizeof(pkt));
@@ -798,10 +798,10 @@ TEST(IPV6_REASSEMBLE, DUP_FIRST_FRAG)
     EXPECT_TRUE(new_pkt == NULL);
 
     check_stat(ip_reassembly_stat(assy),
-               0, 0, 0, 0,        // ip4: find, add, del, timeout
-               0, 0, 0, 0, 0, 0,  // ip4: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
-               1, 1, 0, 0,        // ip6: find, add, del, timeout
-               0, 0, 0, 0, 0, 0); // ip6: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
+               0, 0, 0, 0, 0, 0,  // ip4: defrags_expected, defrags_succeed, defrags_failed_timeout, defrags_failed_invalid_length, defrags_failed_overlap, defrags_failed_too_many_frag
+               0, 0, 0, 0, 0, 0,  // ip4: frags, frags_freed, frags_buffered, frags_bypass_no_buffer, frags_bypass_dup_fist_frag, frags_bypass_dup_last_frag
+               1, 0, 0, 0, 0, 0,  // ip6: defrags_expected, defrags_succeed, defrags_failed_timeout, defrags_failed_invalid_length, defrags_failed_overlap, defrags_failed_too_many_frag
+               1, 0, 1, 0, 0, 0); // ip6: frags, frags_freed, frags_buffered, frags_bypass_no_buffer, frags_bypass_dup_fist_frag, frags_bypass_dup_last_frag
 
     // frag1
     memset(&pkt, 0, sizeof(pkt));
@@ -810,10 +810,10 @@ TEST(IPV6_REASSEMBLE, DUP_FIRST_FRAG)
     EXPECT_TRUE(new_pkt == NULL);
 
     check_stat(ip_reassembly_stat(assy),
-               0, 0, 0, 0,        // ip4: find, add, del, timeout
-               0, 0, 0, 0, 0, 0,  // ip4: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
-               2, 1, 0, 0,        // ip6: find, add, del, timeout
-               0, 0, 0, 0, 1, 0); // ip6: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
+               0, 0, 0, 0, 0, 0,  // ip4: defrags_expected, defrags_succeed, defrags_failed_timeout, defrags_failed_invalid_length, defrags_failed_overlap, defrags_failed_too_many_frag
+               0, 0, 0, 0, 0, 0,  // ip4: frags, frags_freed, frags_buffered, frags_bypass_no_buffer, frags_bypass_dup_fist_frag, frags_bypass_dup_last_frag
+               1, 0, 0, 0, 0, 0,  // ip6: defrags_expected, defrags_succeed, defrags_failed_timeout, defrags_failed_invalid_length, defrags_failed_overlap, defrags_failed_too_many_frag
+               2, 0, 1, 0, 1, 0); // ip6: frags, frags_freed, frags_buffered, frags_bypass_no_buffer, frags_bypass_dup_fist_frag, frags_bypass_dup_last_frag
 
     // frag2
     memset(&pkt, 0, sizeof(pkt));
@@ -822,10 +822,10 @@ TEST(IPV6_REASSEMBLE, DUP_FIRST_FRAG)
     EXPECT_TRUE(new_pkt == NULL);
 
     check_stat(ip_reassembly_stat(assy),
-               0, 0, 0, 0,        // ip4: find, add, del, timeout
-               0, 0, 0, 0, 0, 0,  // ip4: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
-               3, 1, 0, 0,        // ip6: find, add, del, timeout
-               0, 0, 0, 0, 1, 0); // ip6: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
+               0, 0, 0, 0, 0, 0,  // ip4: defrags_expected, defrags_succeed, defrags_failed_timeout, defrags_failed_invalid_length, defrags_failed_overlap, defrags_failed_too_many_frag
+               0, 0, 0, 0, 0, 0,  // ip4: frags, frags_freed, frags_buffered, frags_bypass_no_buffer, frags_bypass_dup_fist_frag, frags_bypass_dup_last_frag
+               1, 0, 0, 0, 0, 0,  // ip6: defrags_expected, defrags_succeed, defrags_failed_timeout, defrags_failed_invalid_length, defrags_failed_overlap, defrags_failed_too_many_frag
+               3, 0, 2, 0, 1, 0); // ip6: frags, frags_freed, frags_buffered, frags_bypass_no_buffer, frags_bypass_dup_fist_frag, frags_bypass_dup_last_frag
 
     // frag3
     memset(&pkt, 0, sizeof(pkt));
@@ -834,10 +834,10 @@ TEST(IPV6_REASSEMBLE, DUP_FIRST_FRAG)
     EXPECT_TRUE(new_pkt == NULL);
 
     check_stat(ip_reassembly_stat(assy),
-               0, 0, 0, 0,        // ip4: find, add, del, timeout
-               0, 0, 0, 0, 0, 0,  // ip4: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
-               4, 1, 0, 0,        // ip6: find, add, del, timeout
-               0, 0, 0, 0, 1, 0); // ip6: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
+               0, 0, 0, 0, 0, 0,  // ip4: defrags_expected, defrags_succeed, defrags_failed_timeout, defrags_failed_invalid_length, defrags_failed_overlap, defrags_failed_too_many_frag
+               0, 0, 0, 0, 0, 0,  // ip4: frags, frags_freed, frags_buffered, frags_bypass_no_buffer, frags_bypass_dup_fist_frag, frags_bypass_dup_last_frag
+               1, 0, 0, 0, 0, 0,  // ip6: defrags_expected, defrags_succeed, defrags_failed_timeout, defrags_failed_invalid_length, defrags_failed_overlap, defrags_failed_too_many_frag
+               4, 0, 3, 0, 1, 0); // ip6: frags, frags_freed, frags_buffered, frags_bypass_no_buffer, frags_bypass_dup_fist_frag, frags_bypass_dup_last_frag
 
     // frag4
     memset(&pkt, 0, sizeof(pkt));
@@ -846,10 +846,10 @@ TEST(IPV6_REASSEMBLE, DUP_FIRST_FRAG)
     EXPECT_TRUE(new_pkt);
 
     check_stat(ip_reassembly_stat(assy),
-               0, 0, 0, 0,        // ip4: find, add, del, timeout
-               0, 0, 0, 0, 0, 0,  // ip4: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
-               5, 1, 1, 0,        // ip6: find, add, del, timeout
-               0, 0, 0, 0, 1, 0); // ip6: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
+               0, 0, 0, 0, 0, 0,  // ip4: defrags_expected, defrags_succeed, defrags_failed_timeout, defrags_failed_invalid_length, defrags_failed_overlap, defrags_failed_too_many_frag
+               0, 0, 0, 0, 0, 0,  // ip4: frags, frags_freed, frags_buffered, frags_bypass_no_buffer, frags_bypass_dup_fist_frag, frags_bypass_dup_last_frag
+               1, 1, 0, 0, 0, 0,  // ip6: defrags_expected, defrags_succeed, defrags_failed_timeout, defrags_failed_invalid_length, defrags_failed_overlap, defrags_failed_too_many_frag
+               5, 4, 4, 0, 1, 0); // ip6: frags, frags_freed, frags_buffered, frags_bypass_no_buffer, frags_bypass_dup_fist_frag, frags_bypass_dup_last_frag
 
     // check packet
     packet_dump_stdio(new_pkt);
@@ -911,10 +911,10 @@ TEST(IPV6_REASSEMBLE, DUP_LAST_FRAG)
     EXPECT_TRUE(assy != NULL);
 
     check_stat(ip_reassembly_stat(assy),
-               0, 0, 0, 0,        // ip4: find, add, del, timeout
-               0, 0, 0, 0, 0, 0,  // ip4: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
-               0, 0, 0, 0,        // ip6: find, add, del, timeout
-               0, 0, 0, 0, 0, 0); // ip6: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
+               0, 0, 0, 0, 0, 0,  // ip4: defrags_expected, defrags_succeed, defrags_failed_timeout, defrags_failed_invalid_length, defrags_failed_overlap, defrags_failed_too_many_frag
+               0, 0, 0, 0, 0, 0,  // ip4: frags, frags_freed, frags_buffered, frags_bypass_no_buffer, frags_bypass_dup_fist_frag, frags_bypass_dup_last_frag
+               0, 0, 0, 0, 0, 0,  // ip6: defrags_expected, defrags_succeed, defrags_failed_timeout, defrags_failed_invalid_length, defrags_failed_overlap, defrags_failed_too_many_frag
+               0, 0, 0, 0, 0, 0); // ip6: frags, frags_freed, frags_buffered, frags_bypass_no_buffer, frags_bypass_dup_fist_frag, frags_bypass_dup_last_frag
 
     // frag4
     memset(&pkt, 0, sizeof(pkt));
@@ -923,10 +923,10 @@ TEST(IPV6_REASSEMBLE, DUP_LAST_FRAG)
     EXPECT_TRUE(new_pkt == NULL);
 
     check_stat(ip_reassembly_stat(assy),
-               0, 0, 0, 0,        // ip4: find, add, del, timeout
-               0, 0, 0, 0, 0, 0,  // ip4: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
-               1, 1, 0, 0,        // ip6: find, add, del, timeout
-               0, 0, 0, 0, 0, 0); // ip6: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
+               0, 0, 0, 0, 0, 0,  // ip4: defrags_expected, defrags_succeed, defrags_failed_timeout, defrags_failed_invalid_length, defrags_failed_overlap, defrags_failed_too_many_frag
+               0, 0, 0, 0, 0, 0,  // ip4: frags, frags_freed, frags_buffered, frags_bypass_no_buffer, frags_bypass_dup_fist_frag, frags_bypass_dup_last_frag
+               1, 0, 0, 0, 0, 0,  // ip6: defrags_expected, defrags_succeed, defrags_failed_timeout, defrags_failed_invalid_length, defrags_failed_overlap, defrags_failed_too_many_frag
+               1, 0, 1, 0, 0, 0); // ip6: frags, frags_freed, frags_buffered, frags_bypass_no_buffer, frags_bypass_dup_fist_frag, frags_bypass_dup_last_frag
 
     // frag4
     memset(&pkt, 0, sizeof(pkt));
@@ -935,10 +935,10 @@ TEST(IPV6_REASSEMBLE, DUP_LAST_FRAG)
     EXPECT_TRUE(new_pkt == NULL);
 
     check_stat(ip_reassembly_stat(assy),
-               0, 0, 0, 0,        // ip4: find, add, del, timeout
-               0, 0, 0, 0, 0, 0,  // ip4: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
-               2, 1, 0, 0,        // ip6: find, add, del, timeout
-               0, 0, 0, 0, 0, 1); // ip6: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
+               0, 0, 0, 0, 0, 0,  // ip4: defrags_expected, defrags_succeed, defrags_failed_timeout, defrags_failed_invalid_length, defrags_failed_overlap, defrags_failed_too_many_frag
+               0, 0, 0, 0, 0, 0,  // ip4: frags, frags_freed, frags_buffered, frags_bypass_no_buffer, frags_bypass_dup_fist_frag, frags_bypass_dup_last_frag
+               1, 0, 0, 0, 0, 0,  // ip6: defrags_expected, defrags_succeed, defrags_failed_timeout, defrags_failed_invalid_length, defrags_failed_overlap, defrags_failed_too_many_frag
+               2, 0, 1, 0, 0, 1); // ip6: frags, frags_freed, frags_buffered, frags_bypass_no_buffer, frags_bypass_dup_fist_frag, frags_bypass_dup_last_frag
 
     // frag3
     memset(&pkt, 0, sizeof(pkt));
@@ -947,10 +947,10 @@ TEST(IPV6_REASSEMBLE, DUP_LAST_FRAG)
     EXPECT_TRUE(new_pkt == NULL);
 
     check_stat(ip_reassembly_stat(assy),
-               0, 0, 0, 0,        // ip4: find, add, del, timeout
-               0, 0, 0, 0, 0, 0,  // ip4: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
-               3, 1, 0, 0,        // ip6: find, add, del, timeout
-               0, 0, 0, 0, 0, 1); // ip6: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
+               0, 0, 0, 0, 0, 0,  // ip4: defrags_expected, defrags_succeed, defrags_failed_timeout, defrags_failed_invalid_length, defrags_failed_overlap, defrags_failed_too_many_frag
+               0, 0, 0, 0, 0, 0,  // ip4: frags, frags_freed, frags_buffered, frags_bypass_no_buffer, frags_bypass_dup_fist_frag, frags_bypass_dup_last_frag
+               1, 0, 0, 0, 0, 0,  // ip6: defrags_expected, defrags_succeed, defrags_failed_timeout, defrags_failed_invalid_length, defrags_failed_overlap, defrags_failed_too_many_frag
+               3, 0, 2, 0, 0, 1); // ip6: frags, frags_freed, frags_buffered, frags_bypass_no_buffer, frags_bypass_dup_fist_frag, frags_bypass_dup_last_frag
 
     // frag2
     memset(&pkt, 0, sizeof(pkt));
@@ -959,10 +959,10 @@ TEST(IPV6_REASSEMBLE, DUP_LAST_FRAG)
     EXPECT_TRUE(new_pkt == NULL);
 
     check_stat(ip_reassembly_stat(assy),
-               0, 0, 0, 0,        // ip4: find, add, del, timeout
-               0, 0, 0, 0, 0, 0,  // ip4: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
-               4, 1, 0, 0,        // ip6: find, add, del, timeout
-               0, 0, 0, 0, 0, 1); // ip6: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
+               0, 0, 0, 0, 0, 0,  // ip4: defrags_expected, defrags_succeed, defrags_failed_timeout, defrags_failed_invalid_length, defrags_failed_overlap, defrags_failed_too_many_frag
+               0, 0, 0, 0, 0, 0,  // ip4: frags, frags_freed, frags_buffered, frags_bypass_no_buffer, frags_bypass_dup_fist_frag, frags_bypass_dup_last_frag
+               1, 0, 0, 0, 0, 0,  // ip6: defrags_expected, defrags_succeed, defrags_failed_timeout, defrags_failed_invalid_length, defrags_failed_overlap, defrags_failed_too_many_frag
+               4, 0, 3, 0, 0, 1); // ip6: frags, frags_freed, frags_buffered, frags_bypass_no_buffer, frags_bypass_dup_fist_frag, frags_bypass_dup_last_frag
 
     // frag1
     memset(&pkt, 0, sizeof(pkt));
@@ -971,10 +971,10 @@ TEST(IPV6_REASSEMBLE, DUP_LAST_FRAG)
     EXPECT_TRUE(new_pkt);
 
     check_stat(ip_reassembly_stat(assy),
-               0, 0, 0, 0,        // ip4: find, add, del, timeout
-               0, 0, 0, 0, 0, 0,  // ip4: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
-               5, 1, 1, 0,        // ip6: find, add, del, timeout
-               0, 0, 0, 0, 0, 1); // ip6: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
+               0, 0, 0, 0, 0, 0,  // ip4: defrags_expected, defrags_succeed, defrags_failed_timeout, defrags_failed_invalid_length, defrags_failed_overlap, defrags_failed_too_many_frag
+               0, 0, 0, 0, 0, 0,  // ip4: frags, frags_freed, frags_buffered, frags_bypass_no_buffer, frags_bypass_dup_fist_frag, frags_bypass_dup_last_frag
+               1, 1, 0, 0, 0, 0,  // ip6: defrags_expected, defrags_succeed, defrags_failed_timeout, defrags_failed_invalid_length, defrags_failed_overlap, defrags_failed_too_many_frag
+               5, 4, 4, 0, 0, 1); // ip6: frags, frags_freed, frags_buffered, frags_bypass_no_buffer, frags_bypass_dup_fist_frag, frags_bypass_dup_last_frag
 
     // check packet
     packet_dump_stdio(new_pkt);
@@ -1036,10 +1036,10 @@ TEST(IPV6_REASSEMBLE, FULL)
     EXPECT_TRUE(assy != NULL);
 
     check_stat(ip_reassembly_stat(assy),
-               0, 0, 0, 0,        // ip4: find, add, del, timeout
-               0, 0, 0, 0, 0, 0,  // ip4: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
-               0, 0, 0, 0,        // ip6: find, add, del, timeout
-               0, 0, 0, 0, 0, 0); // ip6: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
+               0, 0, 0, 0, 0, 0,  // ip4: defrags_expected, defrags_succeed, defrags_failed_timeout, defrags_failed_invalid_length, defrags_failed_overlap, defrags_failed_too_many_frag
+               0, 0, 0, 0, 0, 0,  // ip4: frags, frags_freed, frags_buffered, frags_bypass_no_buffer, frags_bypass_dup_fist_frag, frags_bypass_dup_last_frag
+               0, 0, 0, 0, 0, 0,  // ip6: defrags_expected, defrags_succeed, defrags_failed_timeout, defrags_failed_invalid_length, defrags_failed_overlap, defrags_failed_too_many_frag
+               0, 0, 0, 0, 0, 0); // ip6: frags, frags_freed, frags_buffered, frags_bypass_no_buffer, frags_bypass_dup_fist_frag, frags_bypass_dup_last_frag
 
     char dup_frag[sizeof(frag1)] = {0};
     memcpy(dup_frag, frag1, sizeof(frag1));
@@ -1053,10 +1053,10 @@ TEST(IPV6_REASSEMBLE, FULL)
     EXPECT_TRUE(new_pkt == NULL);
 
     check_stat(ip_reassembly_stat(assy),
-               0, 0, 0, 0,        // ip4: find, add, del, timeout
-               0, 0, 0, 0, 0, 0,  // ip4: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
-               1, 1, 0, 0,        // ip6: find, add, del, timeout
-               0, 0, 0, 0, 0, 0); // ip6: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
+               0, 0, 0, 0, 0, 0,  // ip4: defrags_expected, defrags_succeed, defrags_failed_timeout, defrags_failed_invalid_length, defrags_failed_overlap, defrags_failed_too_many_frag
+               0, 0, 0, 0, 0, 0,  // ip4: frags, frags_freed, frags_buffered, frags_bypass_no_buffer, frags_bypass_dup_fist_frag, frags_bypass_dup_last_frag
+               1, 0, 0, 0, 0, 0,  // ip6: defrags_expected, defrags_succeed, defrags_failed_timeout, defrags_failed_invalid_length, defrags_failed_overlap, defrags_failed_too_many_frag
+               1, 0, 1, 0, 0, 0); // ip6: frags, frags_freed, frags_buffered, frags_bypass_no_buffer, frags_bypass_dup_fist_frag, frags_bypass_dup_last_frag
 
     // flow2
     memset(&src_addr, 2, sizeof(src_addr));
@@ -1065,10 +1065,10 @@ TEST(IPV6_REASSEMBLE, FULL)
     EXPECT_TRUE(new_pkt == NULL);
 
     check_stat(ip_reassembly_stat(assy),
-               0, 0, 0, 0,        // ip4: find, add, del, timeout
-               0, 0, 0, 0, 0, 0,  // ip4: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
-               2, 2, 0, 0,        // ip6: find, add, del, timeout
-               0, 0, 0, 0, 0, 0); // ip6: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
+               0, 0, 0, 0, 0, 0,  // ip4: defrags_expected, defrags_succeed, defrags_failed_timeout, defrags_failed_invalid_length, defrags_failed_overlap, defrags_failed_too_many_frag
+               0, 0, 0, 0, 0, 0,  // ip4: frags, frags_freed, frags_buffered, frags_bypass_no_buffer, frags_bypass_dup_fist_frag, frags_bypass_dup_last_frag
+               2, 0, 0, 0, 0, 0,  // ip6: defrags_expected, defrags_succeed, defrags_failed_timeout, defrags_failed_invalid_length, defrags_failed_overlap, defrags_failed_too_many_frag
+               2, 0, 2, 0, 0, 0); // ip6: frags, frags_freed, frags_buffered, frags_bypass_no_buffer, frags_bypass_dup_fist_frag, frags_bypass_dup_last_frag
 
     // flow3
     memset(&src_addr, 3, sizeof(src_addr));
@@ -1077,10 +1077,10 @@ TEST(IPV6_REASSEMBLE, FULL)
     EXPECT_TRUE(new_pkt == NULL);
 
     check_stat(ip_reassembly_stat(assy),
-               0, 0, 0, 0,        // ip4: find, add, del, timeout
-               0, 0, 0, 0, 0, 0,  // ip4: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
-               3, 2, 0, 0,        // ip6: find, add, del, timeout
-               1, 0, 0, 0, 0, 0); // ip6: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
+               0, 0, 0, 0, 0, 0,  // ip4: defrags_expected, defrags_succeed, defrags_failed_timeout, defrags_failed_invalid_length, defrags_failed_overlap, defrags_failed_too_many_frag
+               0, 0, 0, 0, 0, 0,  // ip4: frags, frags_freed, frags_buffered, frags_bypass_no_buffer, frags_bypass_dup_fist_frag, frags_bypass_dup_last_frag
+               2, 0, 0, 0, 0, 0,  // ip6: defrags_expected, defrags_succeed, defrags_failed_timeout, defrags_failed_invalid_length, defrags_failed_overlap, defrags_failed_too_many_frag
+               3, 0, 2, 1, 0, 0); // ip6: frags, frags_freed, frags_buffered, frags_bypass_no_buffer, frags_bypass_dup_fist_frag, frags_bypass_dup_last_frag
 
     // free packet
     packet_free(new_pkt);
@@ -1106,10 +1106,10 @@ TEST(IPV6_REASSEMBLE, OVERLAP)
     EXPECT_TRUE(assy != NULL);
 
     check_stat(ip_reassembly_stat(assy),
-               0, 0, 0, 0,        // ip4: find, add, del, timeout
-               0, 0, 0, 0, 0, 0,  // ip4: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
-               0, 0, 0, 0,        // ip6: find, add, del, timeout
-               0, 0, 0, 0, 0, 0); // ip6: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
+               0, 0, 0, 0, 0, 0,  // ip4: defrags_expected, defrags_succeed, defrags_failed_timeout, defrags_failed_invalid_length, defrags_failed_overlap, defrags_failed_too_many_frag
+               0, 0, 0, 0, 0, 0,  // ip4: frags, frags_freed, frags_buffered, frags_bypass_no_buffer, frags_bypass_dup_fist_frag, frags_bypass_dup_last_frag
+               0, 0, 0, 0, 0, 0,  // ip6: defrags_expected, defrags_succeed, defrags_failed_timeout, defrags_failed_invalid_length, defrags_failed_overlap, defrags_failed_too_many_frag
+               0, 0, 0, 0, 0, 0); // ip6: frags, frags_freed, frags_buffered, frags_bypass_no_buffer, frags_bypass_dup_fist_frag, frags_bypass_dup_last_frag
 
     // frag1
     memset(&pkt, 0, sizeof(pkt));
@@ -1118,10 +1118,10 @@ TEST(IPV6_REASSEMBLE, OVERLAP)
     EXPECT_TRUE(new_pkt == NULL);
 
     check_stat(ip_reassembly_stat(assy),
-               0, 0, 0, 0,        // ip4: find, add, del, timeout
-               0, 0, 0, 0, 0, 0,  // ip4: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
-               1, 1, 0, 0,        // ip6: find, add, del, timeout
-               0, 0, 0, 0, 0, 0); // ip6: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
+               0, 0, 0, 0, 0, 0,  // ip4: defrags_expected, defrags_succeed, defrags_failed_timeout, defrags_failed_invalid_length, defrags_failed_overlap, defrags_failed_too_many_frag
+               0, 0, 0, 0, 0, 0,  // ip4: frags, frags_freed, frags_buffered, frags_bypass_no_buffer, frags_bypass_dup_fist_frag, frags_bypass_dup_last_frag
+               1, 0, 0, 0, 0, 0,  // ip6: defrags_expected, defrags_succeed, defrags_failed_timeout, defrags_failed_invalid_length, defrags_failed_overlap, defrags_failed_too_many_frag
+               1, 0, 1, 0, 0, 0); // ip6: frags, frags_freed, frags_buffered, frags_bypass_no_buffer, frags_bypass_dup_fist_frag, frags_bypass_dup_last_frag
 
     // frag2
     memset(&pkt, 0, sizeof(pkt));
@@ -1130,10 +1130,10 @@ TEST(IPV6_REASSEMBLE, OVERLAP)
     EXPECT_TRUE(new_pkt == NULL);
 
     check_stat(ip_reassembly_stat(assy),
-               0, 0, 0, 0,        // ip4: find, add, del, timeout
-               0, 0, 0, 0, 0, 0,  // ip4: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
-               2, 1, 0, 0,        // ip6: find, add, del, timeout
-               0, 0, 0, 0, 0, 0); // ip6: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
+               0, 0, 0, 0, 0, 0,  // ip4: defrags_expected, defrags_succeed, defrags_failed_timeout, defrags_failed_invalid_length, defrags_failed_overlap, defrags_failed_too_many_frag
+               0, 0, 0, 0, 0, 0,  // ip4: frags, frags_freed, frags_buffered, frags_bypass_no_buffer, frags_bypass_dup_fist_frag, frags_bypass_dup_last_frag
+               1, 0, 0, 0, 0, 0,  // ip6: defrags_expected, defrags_succeed, defrags_failed_timeout, defrags_failed_invalid_length, defrags_failed_overlap, defrags_failed_too_many_frag
+               2, 0, 2, 0, 0, 0); // ip6: frags, frags_freed, frags_buffered, frags_bypass_no_buffer, frags_bypass_dup_fist_frag, frags_bypass_dup_last_frag
 
     // frag3 -- overwrite frag offset
     char dup_frag[sizeof(frag3)] = {0};
@@ -1145,10 +1145,10 @@ TEST(IPV6_REASSEMBLE, OVERLAP)
     EXPECT_TRUE(new_pkt == NULL);
 
     check_stat(ip_reassembly_stat(assy),
-               0, 0, 0, 0,        // ip4: find, add, del, timeout
-               0, 0, 0, 0, 0, 0,  // ip4: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
-               3, 1, 0, 0,        // ip6: find, add, del, timeout
-               0, 0, 0, 0, 0, 0); // ip6: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
+               0, 0, 0, 0, 0, 0,  // ip4: defrags_expected, defrags_succeed, defrags_failed_timeout, defrags_failed_invalid_length, defrags_failed_overlap, defrags_failed_too_many_frag
+               0, 0, 0, 0, 0, 0,  // ip4: frags, frags_freed, frags_buffered, frags_bypass_no_buffer, frags_bypass_dup_fist_frag, frags_bypass_dup_last_frag
+               1, 0, 0, 0, 0, 0,  // ip6: defrags_expected, defrags_succeed, defrags_failed_timeout, defrags_failed_invalid_length, defrags_failed_overlap, defrags_failed_too_many_frag
+               3, 0, 3, 0, 0, 0); // ip6: frags, frags_freed, frags_buffered, frags_bypass_no_buffer, frags_bypass_dup_fist_frag, frags_bypass_dup_last_frag
 
     // frag4
     memset(&pkt, 0, sizeof(pkt));
@@ -1157,10 +1157,10 @@ TEST(IPV6_REASSEMBLE, OVERLAP)
     EXPECT_TRUE(new_pkt == NULL);
 
     check_stat(ip_reassembly_stat(assy),
-               0, 0, 0, 0,        // ip4: find, add, del, timeout
-               0, 0, 0, 0, 0, 0,  // ip4: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
-               4, 1, 1, 0,        // ip6: find, add, del, timeout
-               0, 1, 0, 0, 0, 0); // ip6: nospace, overlap, many frag, invalid length, dup first frag, dup last frag
+               0, 0, 0, 0, 0, 0,  // ip4: defrags_expected, defrags_succeed, defrags_failed_timeout, defrags_failed_invalid_length, defrags_failed_overlap, defrags_failed_too_many_frag
+               0, 0, 0, 0, 0, 0,  // ip4: frags, frags_freed, frags_buffered, frags_bypass_no_buffer, frags_bypass_dup_fist_frag, frags_bypass_dup_last_frag
+               1, 0, 0, 0, 1, 0,  // ip6: defrags_expected, defrags_succeed, defrags_failed_timeout, defrags_failed_invalid_length, defrags_failed_overlap, defrags_failed_too_many_frag
+               4, 4, 4, 0, 0, 0); // ip6: frags, frags_freed, frags_buffered, frags_bypass_no_buffer, frags_bypass_dup_fist_frag, frags_bypass_dup_last_frag
 
     // free packet
     packet_free(new_pkt);

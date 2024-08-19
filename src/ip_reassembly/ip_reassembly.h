@@ -15,31 +15,35 @@ struct ip_reassembly_options
 
 struct ip_reassembly_stat
 {
-    // IPv4 flow stat
-    uint64_t ip4_flow_find;
-    uint64_t ip4_flow_add;
-    uint64_t ip4_flow_del;
-    uint64_t ip4_flow_timeout;
+    // IPv4 frag stat
+    uint64_t ip4_defrags_expected;
+    uint64_t ip4_defrags_succeed;
+    uint64_t ip4_defrags_failed_timeout;
+    uint64_t ip4_defrags_failed_invalid_length;
+    uint64_t ip4_defrags_failed_overlap;
+    uint64_t ip4_defrags_failed_too_many_frag;
 
-    uint64_t ip4_flow_fail_no_space;
-    uint64_t ip4_flow_fail_overlap;
-    uint64_t ip4_flow_fail_many_frag;
-    uint64_t ip4_flow_fail_invalid_length;
-    uint64_t ip4_flow_bypass_dup_fist_frag;
-    uint64_t ip4_flow_bypass_dup_last_frag;
+    uint64_t ip4_frags;
+    uint64_t ip4_frags_freed;
+    uint64_t ip4_frags_buffered;
+    uint64_t ip4_frags_bypass_no_buffer;
+    uint64_t ip4_frags_bypass_dup_fist_frag;
+    uint64_t ip4_frags_bypass_dup_last_frag;
 
-    // IPv6 flow stat
-    uint64_t ip6_flow_find;
-    uint64_t ip6_flow_add;
-    uint64_t ip6_flow_del;
-    uint64_t ip6_flow_timeout;
+    // IPv6 frag stat
+    uint64_t ip6_defrags_expected;
+    uint64_t ip6_defrags_succeed;
+    uint64_t ip6_defrags_failed_timeout;
+    uint64_t ip6_defrags_failed_invalid_length;
+    uint64_t ip6_defrags_failed_overlap;
+    uint64_t ip6_defrags_failed_too_many_frag;
 
-    uint64_t ip6_flow_fail_no_space;
-    uint64_t ip6_flow_fail_overlap;
-    uint64_t ip6_flow_fail_many_frag;
-    uint64_t ip6_flow_fail_invalid_length;
-    uint64_t ip6_flow_bypass_dup_fist_frag;
-    uint64_t ip6_flow_bypass_dup_last_frag;
+    uint64_t ip6_frags;
+    uint64_t ip6_frags_freed;
+    uint64_t ip6_frags_buffered;
+    uint64_t ip6_frags_bypass_no_buffer;
+    uint64_t ip6_frags_bypass_dup_fist_frag;
+    uint64_t ip6_frags_bypass_dup_last_frag;
 };
 
 struct ip_reassembly *ip_reassembly_new(const struct ip_reassembly_options *opts);
