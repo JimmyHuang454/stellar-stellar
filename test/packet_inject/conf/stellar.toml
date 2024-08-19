@@ -3,12 +3,14 @@ snowflake_base = 1   # [0, 31]
 snowflake_offset = 2 # [0, 127]
 
 [packet_io]
-mode = marsio                        # dumpfile, marsio
+mode = marsio                        # dumpfile, dumpfilelist, marsio
 app_symbol = stellar
 dev_symbol = nf_0_fw
 
-dumpfile_dir = "/tmp/dumpfile/"
-nr_threads = 1                  # [1, 256]
+dumpfile_path = "/tmp/dumpfile/dumpfile.pcap"
+#dumpfile_path = "/tmp/dumpfile/dumpfilelist"
+
+nr_threads = 1 # [1, 256]
 cpu_mask = [5]
 
 [ip_reassembly]

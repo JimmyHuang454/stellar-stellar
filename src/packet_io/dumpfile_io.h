@@ -8,7 +8,7 @@ extern "C"
 #include "packet_io.h"
 
 struct dumpfile_io;
-struct dumpfile_io *dumpfile_io_new(const char *directory, uint16_t nr_threads);
+struct dumpfile_io *dumpfile_io_new(const char *dumpfile_path, enum packet_io_mode mode, uint16_t nr_threads);
 void dumpfile_io_free(struct dumpfile_io *handle);
 int dumpfile_io_wait_exit(struct dumpfile_io *handle);
 
