@@ -57,7 +57,10 @@ global:
 	stellar_get_current_thread_index;
 	stellar_get_worker_thread_num;
 	stellar_send_build_packet;
+	stellar_new;
 	stellar_run;
+	stellar_free;
+	stellar_loopbreak;
 
 local: *;
 };
