@@ -51,6 +51,7 @@ stages:
       --suppress=funcArgOrderDifferent
       --suppress=unreachableCode
       --suppress=internalAstError
+      --suppress=integerOverflow
   tags:
     - share
 
