@@ -99,6 +99,7 @@ static int parse_config(struct log_config *config, const char *cfg_file)
     int ret = -1;
     FILE *fp = NULL;
     char errbuf[200];
+    char *temp;
     const char *ptr;
     toml_table_t *log_section = NULL;
     toml_table_t *conf_table = NULL;
@@ -126,16 +127,17 @@ static int parse_config(struct log_config *config, const char *cfg_file)
 
     // output
     ptr = toml_raw_in(log_section, "output");
-    if (ptr == NULL)
+    temp = NULL;
+    if (ptr == NULL || toml_rtos(ptr, &temp) != 0)
     {
         fprintf(stderr, "config file %s missing log.output\n", cfg_file);
         goto error_out;
     }
-    if (strcasecmp(ptr, "stderr") == 0)
+    if (strcasecmp(temp, "stderr") == 0)
     {
         config->output = LOG_OUTPUT_STDERR;
     }
-    else if (strcasecmp(ptr, "file") == 0)
+    else if (strcasecmp(temp, "file") == 0)
     {
         config->output = LOG_OUTPUT_FILE;
     }
@@ -149,23 +151,24 @@ static int parse_config(struct log_config *config, const char *cfg_file)
     if (config->output == LOG_OUTPUT_FILE)
     {
         ptr = toml_raw_in(log_section, "file");
-        if (ptr == NULL)
+        temp = NULL;
+        if (ptr == NULL || toml_rtos(ptr, &temp) != 0)
         {
             fprintf(stderr, "config file %s missing log.file\n", cfg_file);
             goto error_out;
         }
-        // skip ""
-        strncpy(config->log_file, ptr + 1, strlen(ptr) - 2);
+        strcpy(config->log_file, temp);
     }
 
     // level
     ptr = toml_raw_in(log_section, "level");
-    if (ptr == NULL)
+    temp = NULL;
+    if (ptr == NULL || toml_rtos(ptr, &temp) != 0)
     {
         fprintf(stderr, "config file %s missing log.level\n", cfg_file);
         goto error_out;
     }
-    config->level = check_level(ptr);
+    config->level = check_level(temp);
     if (config->level == LOG_NONE)
     {
         fprintf(stderr, "config file %s invalid log.level\n", cfg_file);
