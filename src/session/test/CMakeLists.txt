@@ -98,6 +98,13 @@ add_executable(gtest_sess_mgr_tcp_reassembly gtest_sess_mgr_tcp_reassembly.cpp)
 target_link_libraries(gtest_sess_mgr_tcp_reassembly session_manager gtest)
 
 ###############################################################################
+# gtest sess mgr scan
+###############################################################################
+
+add_executable(gtest_sess_mgr_scan gtest_sess_mgr_scan.cpp)
+target_link_libraries(gtest_sess_mgr_scan session_manager gtest)
+
+###############################################################################
 # gtest case
 ###############################################################################
 
@@ -137,5 +144,6 @@ gtest_discover_tests(gtest_overload_evict_udp_sess)
 gtest_discover_tests(gtest_session_transition)
 
 gtest_discover_tests(gtest_sess_mgr_tcp_reassembly)
+gtest_discover_tests(gtest_sess_mgr_scan)
 
 gtest_discover_tests(gtest_case_tcp_fast_open)

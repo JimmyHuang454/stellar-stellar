@@ -25,8 +25,6 @@ void session_set_tuple6(struct session *sess, const struct tuple6 *tuple);
 const struct tuple6 *session_get_tuple6(const struct session *sess);
 
 // session tuple direction
-void session_set_tuple_direction(struct session *sess, enum flow_direction dir);
-enum flow_direction session_get_tuple6_direction(const struct session *sess);
 const char *session_get0_readable_addr(const struct session *sess);
 
 // session direction

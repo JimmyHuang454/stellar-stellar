@@ -1,6 +1,6 @@
 #include <gtest/gtest.h>
 
-#include "session_def.h"
+#include "session_private.h"
 #include "session_utils.h"
 
 #pragma GCC diagnostic ignored "-Wunused-parameter"

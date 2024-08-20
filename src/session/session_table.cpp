@@ -3,7 +3,7 @@
 #define HASH_INITIAL_NUM_BUCKETS 32768U // initial number of buckets
 #define HASH_FUNCTION(keyptr, keylen, hashv) HASH_FUNCTION_OVERWRITE(keyptr, keylen, &hashv)
 #define HASH_KEYCMP(a, b, len) HASH_KEYCMP_OVERWRITE(a, b, len)
-#include "session_def.h"
+#include "session_private.h"
 #include "session_table.h"
 
 struct session_table
