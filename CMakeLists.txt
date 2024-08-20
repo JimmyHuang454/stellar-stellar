@@ -44,6 +44,7 @@ if (CMAKE_CXX_CPPCHECK)
             "--suppress=funcArgOrderDifferent"
             "--suppress=unreachableCode"
             "--suppress=internalAstError"
+            "--suppress=integerOverflow"
     )
     set(CMAKE_C_CPPCHECK ${CMAKE_CXX_CPPCHECK})
 else()
@@ -70,11 +71,17 @@ elseif(ASAN_OPTION MATCHES "THREAD")
 endif()
 # end of for ASAN
 
+
+#common include directories
+include_directories(${CMAKE_SOURCE_DIR}/include)
+include_directories(${CMAKE_SOURCE_DIR}/deps)
+
 enable_testing()
 add_subdirectory(conf)
 add_subdirectory(vendor)
 add_subdirectory(deps)
 add_subdirectory(src)
+add_subdirectory(decoders)
 add_subdirectory(script)
 add_subdirectory(include)
 add_subdirectory(test)

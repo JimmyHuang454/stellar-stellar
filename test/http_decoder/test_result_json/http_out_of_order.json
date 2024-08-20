@@ -1,0 +1,44 @@
+[
+    {
+        "__X_HTTP_TUPLE4": "192.168.38.2:49243-202.96.17.37:80-6-0"
+    },
+    {
+        "__X_HTTP_TRANSACTION": "request",
+        "__X_HTTP_TRANSACTION_SEQ": 0,
+        "method": "GET",
+        "uri": "/cn/images/globesite/airchina.jpg",
+        "req_version": "1.1",
+        "major_version": 1,
+        "minor_version": 1,
+        "Host": "www.airchina.com",
+        "Connection": "keep-alive",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/127.0.0.0 Safari/537.36",
+        "DNT": "1",
+        "Accept": "image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8",
+        "Referer": "http://www.airchina.com/website/ip2.jsp?v=20230128",
+        "Accept-Encoding": "gzip, deflate",
+        "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8",
+        "Cookie": "_ga=GA1.2.1223391296.1710844147; _ga_CGYVD7S4G4=GS1.1.1711101500.1.1.1711101524.0.0.0; _gcl_au=1.1.45985360.1720059434; arialoadData=true; ariawapChangeViewPort=false; JSESSIONID=ZoFJbBlIeHCsA5414j6JC-vO6jvcBw7_xphcV3qerj5Q8htV6XH8!-1677015109",
+        "__X_HTTP_URL": "www.airchina.com/cn/images/globesite/airchina.jpg"
+    },
+    {
+        "__X_HTTP_TRANSACTION": "response",
+        "__X_HTTP_TRANSACTION_SEQ": 0,
+        "res_version": "1.1",
+        "res_status": "OK",
+        "major_version": 1,
+        "minor_version": 1,
+        "status_code": 200,
+        "Date": "Tue, 13 Aug 2024 01:48:28 GMT",
+        "Server": "Apache",
+        "X-Frame-Options": "SAMEORIGIN",
+        "Last-Modified": "Tue, 06 Aug 2019 02:10:09 GMT",
+        "Accept-Ranges": "bytes",
+        "Content-Length": "67424",
+        "Keep-Alive": "timeout=120, max=1000",
+        "Connection": "Keep-Alive",
+        "Content-Type": "image/jpeg",
+        "__X_HTTP_RAW_PAYLOAD_MD5":	"c4c9d459415e922f877a2af6afd9d316",
+        "__X_HTTP_DECOMPRESS_PAYLOAD_MD5":	"c4c9d459415e922f877a2af6afd9d316"
+    }
+]

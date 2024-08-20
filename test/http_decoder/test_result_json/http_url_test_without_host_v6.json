@@ -1,0 +1,42 @@
+[
+    {
+        "__X_HTTP_TUPLE4": "2607:5d00:2:2::38:2:54676-2408:8722:840:f8::83:80-6-0"
+    },
+    {
+        "__X_HTTP_TRANSACTION": "request",
+        "__X_HTTP_TRANSACTION_SEQ": 0,
+        "method": "GET",
+        "uri": "/dist/aria.js?appid=1cea560ed256bea7ae52761bd9042164",
+        "req_version": "1.1",
+        "major_version": 1,
+        "minor_version": 1,
+        "_HOT": "ent.govwza.cn",
+        "Connection": "keep-alive",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/127.0.0.0 Safari/537.36",
+        "DNT": "1",
+        "Accept": "*/*",
+        "Referer": "http://www.airchina.com/",
+        "Accept-Encoding": "gzip, deflate",
+        "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8",
+        "If-Modified-Since": "Mon, 05 Aug 2024 00:26:26 GMT",
+        "__X_HTTP_URL": "2408:8722:840:f8::83:80/dist/aria.js?appid=1cea560ed256bea7ae52761bd9042164"
+    },
+    {
+        "__X_HTTP_TRANSACTION": "response",
+        "__X_HTTP_TRANSACTION_SEQ": 0,
+        "res_version": "1.1",
+        "res_status": "Not Modified",
+        "major_version": 1,
+        "minor_version": 1,
+        "status_code": 304,
+        "Date": "Mon, 05 Aug 2024 07:51:04 GMT",
+        "Content-Type": "application/javascript;charset=UTF-8",
+        "Vary": "origin,access-control-request-method,access-control-request-headers,accept-encoding",
+        "Server": "SLT-MID",
+        "X-NWS-LOG-UUID": "1242198743243161630",
+        "Connection": "close",
+        "X-Cache-Lookup": "Cache Hit",
+        "Access-Control-Allow-Origin": "*",
+        "Cache-Control": "max-age=86400"
+    }
+]

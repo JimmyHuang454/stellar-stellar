@@ -1,0 +1,39 @@
+[
+    {
+        "__X_HTTP_TUPLE4": "192.168.61.10:2064-192.168.40.139:8088-6-0"
+    },
+    {
+        "__X_HTTP_TRANSACTION": "request",
+        "__X_HTTP_TRANSACTION_SEQ": 0,
+        "method": "GET",
+        "uri": "/",
+        "req_version": "1.1",
+        "major_version": 1,
+        "minor_version": 1,
+        "Host": "192.168.40.139:8088",
+        "Connection": "keep-alive",
+        "DNT": "1",
+        "Upgrade-Insecure-Requests": "1",
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/127.0.0.0 Safari/537.36",
+        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8,application/signed-exchange;v=b3;q=0.7",
+        "Accept-Encoding": "gzip, deflate",
+        "Accept-Language": "zh-CN,zh;q=0.9",
+        "__X_HTTP_URL": "192.168.40.139:8088/"
+    },
+    {
+        "__X_HTTP_TRANSACTION": "response",
+        "__X_HTTP_TRANSACTION_SEQ": 0,
+        "res_version": "1.0",
+        "res_status": "OK",
+        "major_version": 1,
+        "minor_version": 0,
+        "status_code": 200,
+        "Server": "BaseHTTP/0.6 Python/3.6.8",
+        "Date": "Tue, 13 Aug 2024 14:21:42 GMT",
+        "Content-type": "text/html; charset=utf-8",
+        "Content-Encoding": "gzip",
+        "Content-length": "28425",
+        "__X_HTTP_RAW_PAYLOAD_MD5":	"873ed9c8c691a5f9f144fbf0fbfca011",
+        "__X_HTTP_DECOMPRESS_PAYLOAD_MD5":	"7047cf4ae8ce6fd7bcd363e2b626f338"
+    }
+]

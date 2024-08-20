@@ -1,0 +1,14 @@
+VERS_2.4{
+global:
+extern "C" {
+         lpi_init_library;
+         lpi_free_library;
+         lpi_init_data;
+         lpi_update_dpkt;
+         lpi_guess_protocol;
+         lpi_print_category;
+	    GIT_VERSION_*;
+};
+
+local: *;
+};

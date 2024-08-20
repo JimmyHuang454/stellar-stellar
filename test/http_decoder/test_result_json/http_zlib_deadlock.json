@@ -1,0 +1,43 @@
+[
+    {
+        "__X_HTTP_TUPLE4": "100.107.59.2:47242-106.122.255.251:80-6-0"
+    },
+    {
+        "__X_HTTP_TRANSACTION": "request",
+        "__X_HTTP_TRANSACTION_SEQ": 0,
+        "method": "GET",
+        "uri": "/xmlymain-login-web/login/ts-1657244122966?appId=mainApp&appStatus=2&clientType=android&isFirstReq=false&lastSuccessIp=180.153.250.247:3814&userId=175776850",
+        "req_version": "1.1",
+        "major_version": 1,
+        "minor_version": 1,
+        "Cookie2": "$version=1",
+        "Accept": "*/*",
+        "user-agent": "ting_xmim1.0(Mi+10,Android29)",
+        "xmTraceId": "f30c74a5-c62d-46a0-80bd-d51dbf139976163",
+        "Host": "xmc.ximalaya.com",
+        "Connection": "Keep-Alive",
+        "Accept-Encoding": "gzip",
+        "__X_HTTP_URL": "xmc.ximalaya.com/xmlymain-login-web/login/ts-1657244122966?appId=mainApp&appStatus=2&clientType=android&isFirstReq=false&lastSuccessIp=180.153.250.247:3814&userId=175776850"
+    },
+    {
+        "__X_HTTP_TRANSACTION": "response",
+        "__X_HTTP_TRANSACTION_SEQ": 0,
+        "res_version": "1.1",
+        "res_status": "OK",
+        "major_version": 1,
+        "minor_version": 1,
+        "status_code": 200,
+        "Server": "Tengine",
+        "Date": "Fri, 08 Jul 2022 01:35:24 GMT",
+        "Content-Type": "application/json;charset=UTF-8",
+        "Vary": "Accept-Encoding",
+        "x-idc-gw": "0",
+        "Content-Encoding": "gzip",
+        "Transfer-Encoding": "chunked",
+        "X-NWS-LOG-UUID": "12197298277844186084",
+        "Connection": "keep-alive",
+        "X-Cache-Lookup": "Cache Miss",
+        "__X_HTTP_RAW_PAYLOAD_MD5":	"3979c98326c16f482f364ee94be3c382",
+        "__X_HTTP_DECOMPRESS_PAYLOAD_MD5":	"d383effc464d797b5fdb4d98f4ab0111"
+    }
+]

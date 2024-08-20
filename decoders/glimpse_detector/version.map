@@ -1,0 +1,10 @@
+VERS_2.4{
+global:
+extern "C" {
+        APP_GLIMPSE_DETECTOR_LOAD;
+        APP_GLIMPSE_DETECTOR_UNLOAD;
+	    GIT_VERSION_*;
+};
+
+local: *;
+};

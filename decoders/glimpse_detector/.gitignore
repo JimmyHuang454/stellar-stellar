@@ -1,0 +1,6 @@
+*.o
+*.so
+.deps/
+cmake-build-*
+build
+.vscode/
