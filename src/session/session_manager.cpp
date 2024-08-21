@@ -1046,7 +1046,6 @@ void session_manager_free_session(struct session_manager *mgr, struct session *s
                break;
           }
 
-          session_free_all_ex_data(sess);
           packet_free((struct packet *)session_get_first_packet(sess, FLOW_DIRECTION_C2S));
           packet_free((struct packet *)session_get_first_packet(sess, FLOW_DIRECTION_S2C));
           session_set_first_packet(sess, FLOW_DIRECTION_C2S, NULL);

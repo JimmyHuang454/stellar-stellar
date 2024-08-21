@@ -89,38 +89,6 @@ struct tcp_segment *session_get_tcp_segment(struct session *sess);
 void session_free_tcp_segment(struct session *sess, struct tcp_segment *seg);
 
 /******************************************************************************
- * session ex data
- ******************************************************************************/
-
-typedef void session_ex_free_cb(struct session *sess, uint8_t idx, void *ex_ptr, void *arg);
-
-/*
- * the exdata prodoced by user, and comsumed by same user.
- * so, the exdata is not shared by different user.
- * otherwise, the exdata need dup by refer count, and free by refer count.
- *
- * if key exist, not allow update, return original index.
- */
-uint8_t session_get_ex_new_index(const char *key, session_ex_free_cb *free_cb, void *args);
-
-/*
- * Support update ex_data.
- *
- * if key exist: run free_cb free old value, then set new value.
- *     if not run free_cb, old value will be memory leak.
- *     if not allow update, new value will be memory leak.
- * if key not exist: set new value.
- */
-void session_set_ex_data(struct session *sess, uint8_t idx, void *val);
-void *session_get0_ex_data(const struct session *sess, uint8_t idx);
-/*
- * after set ex_data, the owner of ex_data is session, so user should not free it directly.
- * if user want to free ex_data, should use session_free_ex_data.
- */
-void session_free_ex_data(struct session *sess, uint8_t idx);
-void session_free_all_ex_data(struct session *sess);
-
-/******************************************************************************
  * to string
  ******************************************************************************/
 
