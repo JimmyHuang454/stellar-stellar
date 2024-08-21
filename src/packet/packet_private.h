@@ -36,11 +36,14 @@ struct metadata
 struct layer_private
 {
     enum layer_proto proto;
-    const char *hdr_ptr; // header pointer
-    const char *pld_ptr; // payload pointer
-    uint16_t hdr_offset; // header offset from data_ptr
+
     uint16_t hdr_len;    // header length
+    const char *hdr_ptr; // header pointer
+
     uint16_t pld_len;    // payload length
+    const char *pld_ptr; // payload pointer
+
+    uint16_t hdr_offset; // header offset from data_ptr
 };
 
 struct packet
@@ -140,7 +143,6 @@ struct packet *packet_dup(const struct packet *pkt);
 void packet_free(struct packet *pkt);
 
 int packet_is_fragment(const struct packet *pkt);
-void layer_convert(const struct layer_private *in, struct layer *out);
 
 #ifdef __cplusplus
 }

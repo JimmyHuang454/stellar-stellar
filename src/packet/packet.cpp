@@ -464,17 +464,16 @@ int packet_get_layer_count(const struct packet *pkt)
     return pkt->layers_used;
 }
 
-int packet_get_layer_by_idx(const struct packet *pkt, int idx, struct layer *out)
+const struct layer *packet_get_layer_by_idx(const struct packet *pkt, int idx)
 {
-    const struct layer_private *raw = packet_get_layer(pkt, idx);
-    if (raw == NULL)
+    const struct layer_private *layer = packet_get_layer(pkt, idx);
+    if (layer == NULL)
     {
-        return -1;
+        return NULL;
     }
     else
     {
-        layer_convert(raw, out);
-        return 0;
+        return (const struct layer *)layer;
     }
 }
 
@@ -681,11 +680,11 @@ int packet_get_tunnel_by_idx(const struct packet *pkt, int idx, struct tunnel *o
             out->type = hit->type;
             out->layer_count = hit->contain_layers;
             if (out->layer_count >= 1)
-                layer_convert(curr, &out->layers[0]);
+                out->layers[0] = (const struct layer *)curr;
             if (out->layer_count >= 2)
-                layer_convert(next1, &out->layers[1]);
+                out->layers[1] = (const struct layer *)next1;
             if (out->layer_count >= 3)
-                layer_convert(next2, &out->layers[2]);
+                out->layers[2] = (const struct layer *)next2;
             return 0;
         }
     }
@@ -921,16 +920,4 @@ void packet_free(struct packet *pkt)
 int packet_is_fragment(const struct packet *pkt)
 {
     return (pkt->frag_layer) ? 1 : 0;
-}
-
-void layer_convert(const struct layer_private *in, struct layer *out)
-{
-    if (in == NULL || out == NULL)
-    {
-        return;
-    }
-
-    out->proto = in->proto;
-    out->hdr_len = in->hdr_len;
-    out->hdr.raw = (char *)in->hdr_ptr;
 }
