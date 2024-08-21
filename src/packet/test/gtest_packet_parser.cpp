@@ -86,7 +86,7 @@ TEST(PACKET_PARSE, ETH_VLAN_VLAN_IP4_IP4_UDP)
 	const char *payload = packet_parse(&handler, (const char *)data1, sizeof(data1));
 	EXPECT_TRUE(payload != nullptr);
 	EXPECT_TRUE((char *)payload - (char *)&data1 == 70);
-	packet_dump_stdio(&handler);
+	packet_print(&handler);
 
 	/******************************************************
 	 * packet_get_outermost/innermost_layer
@@ -290,7 +290,7 @@ TEST(PACKET_PARSE, ETH_IP6_IP4_TCP_SSH)
 	const char *payload = packet_parse(&handler, (const char *)data2, sizeof(data2));
 	EXPECT_TRUE(payload != nullptr);
 	EXPECT_TRUE((char *)payload - (char *)&data2 == 94);
-	packet_dump_stdio(&handler);
+	packet_print(&handler);
 
 	/******************************************************
 	 * packet_get_outermost/innermost_layer
@@ -483,7 +483,7 @@ TEST(PACKET_PARSE, ETH_VLAN_IP6_IP4_GRE_PPP_IP4_UDP_DNS)
 	const char *payload = packet_parse(&handler, (const char *)data3, sizeof(data3));
 	EXPECT_TRUE(payload != nullptr);
 	EXPECT_TRUE((char *)payload - (char *)&data3 == 126);
-	packet_dump_stdio(&handler);
+	packet_print(&handler);
 
 	/******************************************************
 	 * packet_get_outermost/innermost_layer
@@ -690,7 +690,7 @@ TEST(PACKET_PARSE, ETH_IP4_IP6_TCP)
 	const char *payload = packet_parse(&handler, (const char *)data4, sizeof(data4));
 	EXPECT_TRUE(payload != nullptr);
 	EXPECT_TRUE((char *)payload - (char *)&data4 == 106);
-	packet_dump_stdio(&handler);
+	packet_print(&handler);
 
 	/******************************************************
 	 * packet_get_outermost/innermost_layer
@@ -845,7 +845,7 @@ TEST(PACKET_PARSE, ETH_IP6_IP6_UDP)
 	const char *payload = packet_parse(&handler, (const char *)data5, sizeof(data5));
 	EXPECT_TRUE(payload != nullptr);
 	EXPECT_TRUE((char *)payload - (char *)&data5 == 102);
-	packet_dump_stdio(&handler);
+	packet_print(&handler);
 
 	/******************************************************
 	 * packet_get_outermost/innermost_layer
@@ -1001,7 +1001,7 @@ TEST(PACKET_PARSE, ETH_MPLS_IP4_TCP)
 	const char *payload = packet_parse(&handler, (const char *)data6, sizeof(data6));
 	EXPECT_TRUE(payload != nullptr);
 	EXPECT_TRUE((char *)payload - (char *)&data6 == 70);
-	packet_dump_stdio(&handler);
+	packet_print(&handler);
 
 	/******************************************************
 	 * packet_get_outermost/innermost_layer
@@ -1168,7 +1168,7 @@ TEST(PACKET_PARSE, ETH_MPLS_MPLS_IP4_TCP)
 	const char *payload = packet_parse(&handler, (const char *)data7, sizeof(data7));
 	EXPECT_TRUE(payload != nullptr);
 	EXPECT_TRUE((char *)payload - (char *)&data7 == 66);
-	packet_dump_stdio(&handler);
+	packet_print(&handler);
 
 	/******************************************************
 	 * packet_get_outermost/innermost_layer
@@ -1345,7 +1345,7 @@ TEST(PACKET_PARSE, ETH_VLAN_PPPOE_IP4_TCP)
 	const char *payload = packet_parse(&handler, (const char *)data8, sizeof(data8));
 	EXPECT_TRUE(payload != nullptr);
 	EXPECT_TRUE((char *)payload - (char *)&data8 == 78);
-	packet_dump_stdio(&handler);
+	packet_print(&handler);
 
 	/******************************************************
 	 * packet_get_outermost/innermost_layer
@@ -1598,7 +1598,7 @@ TEST(PACKET_PARSE, ETH_IP6_UDP_GTP_IP6_TCP_TLS)
 	const char *payload = packet_parse(&handler, (const char *)data9, sizeof(data9));
 	EXPECT_TRUE(payload != nullptr);
 	EXPECT_TRUE((char *)payload - (char *)&data9 == 130);
-	packet_dump_stdio(&handler);
+	packet_print(&handler);
 
 	/******************************************************
 	 * packet_get_outermost/innermost_layer
@@ -1852,7 +1852,7 @@ TEST(PACKET_PARSE, ETH_IP6_UDP_GTP_IP4_TCP_TLS)
 	const char *payload = packet_parse(&handler, (const char *)data10, sizeof(data10));
 	EXPECT_TRUE(payload != nullptr);
 	EXPECT_TRUE((char *)payload - (char *)&data10 == 122);
-	packet_dump_stdio(&handler);
+	packet_print(&handler);
 
 	/******************************************************
 	 * packet_get_outermost/innermost_layer
@@ -2054,7 +2054,7 @@ TEST(PACKET_PARSE, ETH_IP4_UDP_VXLAN_ETH_IP4_UDP_DNS)
 	const char *payload = packet_parse(&handler, (const char *)data11, sizeof(data11));
 	EXPECT_TRUE(payload != nullptr);
 	EXPECT_TRUE((char *)payload - (char *)&data11 == 92);
-	packet_dump_stdio(&handler);
+	packet_print(&handler);
 
 	/******************************************************
 	 * packet_get_outermost/innermost_layer
@@ -2211,7 +2211,7 @@ TEST(PACKET_PARSE, ETH_MPLS_MPLS_PWETHCW_ETH_ARP)
 	const char *payload = packet_parse(&handler, (const char *)data12, sizeof(data12));
 	EXPECT_TRUE(payload != nullptr);
 	EXPECT_TRUE((char *)payload - (char *)&data12 == 40);
-	packet_dump_stdio(&handler);
+	packet_print(&handler);
 
 	/******************************************************
 	 * packet_get_outermost/innermost_layer
@@ -2348,7 +2348,7 @@ TEST(PACKET_PARSE, ETH_IP4_ICMP)
 	const char *payload = packet_parse(&handler, (const char *)data13, sizeof(data13));
 	EXPECT_TRUE(payload != nullptr);
 	EXPECT_TRUE((char *)payload - (char *)&data13 == 14 + 20 + 8);
-	packet_dump_stdio(&handler);
+	packet_print(&handler);
 
 	/******************************************************
 	 * packet_get_outermost/innermost_layer
@@ -2454,7 +2454,7 @@ TEST(PACKET_PARSE, ETH_IP6_ICMP6)
 	const char *payload = packet_parse(&handler, (const char *)data14, sizeof(data14));
 	EXPECT_TRUE(payload != nullptr);
 	EXPECT_TRUE((char *)payload - (char *)&data14 == 14 + 40 + 8);
-	packet_dump_stdio(&handler);
+	packet_print(&handler);
 
 	/******************************************************
 	 * packet_get_outermost/innermost_layer
@@ -2619,7 +2619,7 @@ TEST(PACKET_PARSE, ETH_IP4_UDP_L2TPV2_PPP_IP4_UDP)
 	const char *payload = packet_parse(&handler, (const char *)data15, sizeof(data15));
 	EXPECT_TRUE(payload != nullptr);
 	EXPECT_TRUE((char *)payload - (char *)&data15 == 14 + 20 + 8 + 8 + 4 + 20 + 8);
-	packet_dump_stdio(&handler);
+	packet_print(&handler);
 
 	/******************************************************
 	 * packet_get_outermost/innermost_layer
@@ -2784,7 +2784,7 @@ TEST(PACKET_PARSE, ETH_IP4_TCP_PADDING)
 	const char *payload = packet_parse(&handler, (const char *)data16, sizeof(data16));
 	EXPECT_TRUE(payload != nullptr);
 	EXPECT_TRUE((char *)payload - (char *)&data16 == 14 + 20 + 20);
-	packet_dump_stdio(&handler);
+	packet_print(&handler);
 
 	/******************************************************
 	 * packet_get_outermost/innermost_layer
@@ -2961,7 +2961,7 @@ TEST(PACKET_PARSE, ETH_IP6_UDP_GTP_IP4_UDP)
 	const char *payload = packet_parse(&handler, (const char *)data17, sizeof(data17));
 	EXPECT_TRUE(payload != nullptr);
 	EXPECT_TRUE((char *)payload - (char *)&data17 == 14 + 40 + 8 + 16 + 20 + 8);
-	packet_dump_stdio(&handler);
+	packet_print(&handler);
 
 	/******************************************************
 	 * packet_get_outermost/innermost_layer

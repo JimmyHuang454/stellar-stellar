@@ -127,12 +127,12 @@ TEST(PACKET_BUILD_TCP, ETH_IP4_TCP)
 	memset(&orig_pkt, 0, sizeof(orig_pkt));
 	packet_parse(&orig_pkt, (const char *)data1, sizeof(data1));
 	PRINT_GREEN("origin packet:");
-	packet_dump_stdio(&orig_pkt);
+	packet_print(&orig_pkt);
 
 	struct packet *new_pkt = packet_build_tcp(&orig_pkt, 1, 2, TH_ACK, (const char *)&ts_pad_opt, sizeof(ts_pad_opt), "Hello", 5);
 	EXPECT_TRUE(new_pkt != nullptr);
 	PRINT_GREEN("new packet:");
-	packet_dump_stdio(new_pkt);
+	packet_print(new_pkt);
 
 	packet_dump_hex(new_pkt, STDOUT_FILENO);
 	packet_dump_pcap(new_pkt, "craft-eth-ipv4-tcp.pcap");
@@ -265,12 +265,12 @@ TEST(PACKET_BUILD_TCP, ETH_IP4_IP6_TCP)
 	memset(&orig_pkt, 0, sizeof(orig_pkt));
 	packet_parse(&orig_pkt, (const char *)data2, sizeof(data2));
 	PRINT_GREEN("origin packet:");
-	packet_dump_stdio(&orig_pkt);
+	packet_print(&orig_pkt);
 
 	struct packet *new_pkt = packet_build_tcp(&orig_pkt, 1234, 2345, TH_ACK, NULL, 0, "Hello", 5);
 	EXPECT_TRUE(new_pkt != nullptr);
 	PRINT_GREEN("new packet:");
-	packet_dump_stdio(new_pkt);
+	packet_print(new_pkt);
 
 	packet_dump_hex(new_pkt, STDOUT_FILENO);
 	packet_dump_pcap(new_pkt, "craft-eth-ipv4-ipv6-tcp.pcap");
@@ -482,12 +482,12 @@ TEST(PACKET_BUILD_TCP, ETH_IP6_UDP_GTP_IP4_TCP)
 	memset(&orig_pkt, 0, sizeof(orig_pkt));
 	packet_parse(&orig_pkt, (const char *)data3, sizeof(data3));
 	PRINT_GREEN("origin packet:");
-	packet_dump_stdio(&orig_pkt);
+	packet_print(&orig_pkt);
 
 	struct packet *new_pkt = packet_build_tcp(&orig_pkt, 1, 2, TH_ACK, NULL, 0, "Hello", 5);
 	EXPECT_TRUE(new_pkt != nullptr);
 	PRINT_GREEN("new packet:");
-	packet_dump_stdio(new_pkt);
+	packet_print(new_pkt);
 
 	packet_dump_hex(new_pkt, STDOUT_FILENO);
 	packet_dump_pcap(new_pkt, "craft-eth-ipv6-udp-gtp-ipv4-tcp.pcap");
@@ -704,12 +704,12 @@ TEST(PACKET_BUILD_TCP, ETH_IP4_GRE_IP6_TCP)
 	memset(&orig_pkt, 0, sizeof(orig_pkt));
 	packet_parse(&orig_pkt, (const char *)data4, sizeof(data4));
 	PRINT_GREEN("origin packet:");
-	packet_dump_stdio(&orig_pkt);
+	packet_print(&orig_pkt);
 
 	struct packet *new_pkt = packet_build_tcp(&orig_pkt, 1, 2, TH_ACK, NULL, 0, "Hello", 5);
 	EXPECT_TRUE(new_pkt != nullptr);
 	PRINT_GREEN("new packet:");
-	packet_dump_stdio(new_pkt);
+	packet_print(new_pkt);
 
 	packet_dump_hex(new_pkt, STDOUT_FILENO);
 	packet_dump_pcap(new_pkt, "craft-eth-ipv4-gre-ipv6-tcp.pcap");
@@ -932,12 +932,12 @@ TEST(PACKET_BUILD_UDP, ETH_VLAN_IPv6_IPv4_GRE_PPP_IPv4_UDP_DNS)
 	memset(&orig_pkt, 0, sizeof(orig_pkt));
 	packet_parse(&orig_pkt, (const char *)data5, sizeof(data5));
 	PRINT_GREEN("origin packet:");
-	packet_dump_stdio(&orig_pkt);
+	packet_print(&orig_pkt);
 
 	struct packet *new_pkt = packet_build_udp(&orig_pkt, "Hello", 5);
 	EXPECT_TRUE(new_pkt != nullptr);
 	PRINT_GREEN("new packet:");
-	packet_dump_stdio(new_pkt);
+	packet_print(new_pkt);
 
 	packet_dump_hex(new_pkt, STDOUT_FILENO);
 	packet_dump_pcap(new_pkt, "craft-eth-vlan-ipv6-ipv4-gre-ppp-ipv4-udp-dns.pcap");
@@ -1057,7 +1057,7 @@ TEST(PACKET_BUILD_L3, ETH_IP4_ICMP)
 	memset(&orig_pkt, 0, sizeof(orig_pkt));
 	packet_parse(&orig_pkt, (const char *)data1, sizeof(data1));
 	PRINT_GREEN("origin packet:");
-	packet_dump_stdio(&orig_pkt);
+	packet_print(&orig_pkt);
 
 	struct icmphdr *icmp = (struct icmphdr *)icmp_resp;
 	icmp->checksum = 0;
@@ -1066,7 +1066,7 @@ TEST(PACKET_BUILD_L3, ETH_IP4_ICMP)
 	struct packet *new_pkt = packet_build_l3(&orig_pkt, IPPROTO_ICMP, (const char *)icmp_resp, sizeof(icmp_resp));
 	EXPECT_TRUE(new_pkt != nullptr);
 	PRINT_GREEN("new packet:");
-	packet_dump_stdio(new_pkt);
+	packet_print(new_pkt);
 
 	packet_dump_hex(new_pkt, STDOUT_FILENO);
 	packet_dump_pcap(new_pkt, "craft-eth-ipv4-icmpv4.pcap");
@@ -1143,7 +1143,7 @@ TEST(PACKET_BUILD_L3, ETH_IP6_ICMP)
 	memset(&orig_pkt, 0, sizeof(orig_pkt));
 	packet_parse(&orig_pkt, (const char *)data2, sizeof(data2));
 	PRINT_GREEN("origin packet:");
-	packet_dump_stdio(&orig_pkt);
+	packet_print(&orig_pkt);
 
 	struct icmp6_hdr *icmp = (struct icmp6_hdr *)icmp_resp;
 	icmp->icmp6_cksum = 0;
@@ -1163,7 +1163,7 @@ TEST(PACKET_BUILD_L3, ETH_IP6_ICMP)
 	struct packet *new_pkt = packet_build_l3(&orig_pkt, IPPROTO_ICMPV6, (const char *)icmp_resp, sizeof(icmp_resp));
 	EXPECT_TRUE(new_pkt != nullptr);
 	PRINT_GREEN("new packet:");
-	packet_dump_stdio(new_pkt);
+	packet_print(new_pkt);
 
 	packet_dump_hex(new_pkt, STDOUT_FILENO);
 	packet_dump_pcap(new_pkt, "craft-eth-ipv4-ipv6-icmpv6.pcap");
