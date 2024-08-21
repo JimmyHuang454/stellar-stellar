@@ -102,7 +102,7 @@ int packet_dump_str(const struct packet *pkt, char *buff, int size)
                      pkt->layers_used, pkt->layers_size);
     for (uint8_t i = 0; i < pkt->layers_used; i++)
     {
-        const struct raw_layer *layer = &pkt->layers[i];
+        const struct layer_private *layer = &pkt->layers[i];
         used += snprintf(buff + used, size - used, "layer[%u]: %p, proto: %s, header: {offset: %u, ptr: %p, len: %u}, payload: {ptr: %p, len: %u}\n",
                          i, layer, layer_proto_to_str(layer->proto), layer->hdr_offset,
                          layer->hdr_ptr, layer->hdr_len, layer->pld_ptr, layer->pld_len);

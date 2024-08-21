@@ -44,7 +44,7 @@
  * Static API
  ******************************************************************************/
 
-static inline struct raw_layer *get_free_layer(struct packet *pkt);
+static inline struct layer_private *get_free_layer(struct packet *pkt);
 
 // 数据链路层
 static inline const char *parse_ether(struct packet *pkt, const char *data, uint16_t len);
@@ -81,7 +81,7 @@ static inline const char *parse_l4(struct packet *pkt, uint8_t next_proto, const
  * Private API -- Utils
  ******************************************************************************/
 
-static inline struct raw_layer *get_free_layer(struct packet *pkt)
+static inline struct layer_private *get_free_layer(struct packet *pkt)
 {
     if (pkt->layers_used >= pkt->layers_size)
     {
@@ -118,7 +118,7 @@ static inline const char *parse_ether(struct packet *pkt, const char *data, uint
         return data;
     }
 
-    struct raw_layer *layer = get_free_layer(pkt);
+    struct layer_private *layer = get_free_layer(pkt);
     if (unlikely(layer == NULL))
     {
         return data;
@@ -146,7 +146,7 @@ static inline const char *parse_pweth(struct packet *pkt, const char *data, uint
         return data;
     }
 
-    struct raw_layer *layer = get_free_layer(pkt);
+    struct layer_private *layer = get_free_layer(pkt);
     if (unlikely(layer == NULL))
     {
         return data;
@@ -239,7 +239,7 @@ static inline const char *parse_ppp(struct packet *pkt, const char *data, uint16
     hdr_len = 4;
 
 success:
-    struct raw_layer *layer = get_free_layer(pkt);
+    struct layer_private *layer = get_free_layer(pkt);
     if (unlikely(layer == NULL))
     {
         return data;
@@ -266,7 +266,7 @@ static inline const char *parse_l2tpv2_over_udp(struct packet *pkt, const char *
         return data;
     }
 
-    struct raw_layer *layer = get_free_layer(pkt);
+    struct layer_private *layer = get_free_layer(pkt);
     if (unlikely(layer == NULL))
     {
         return data;
@@ -294,7 +294,7 @@ static inline const char *parse_l2tpv3_over_udp(struct packet *pkt, const char *
         return data;
     }
 
-    struct raw_layer *layer = get_free_layer(pkt);
+    struct layer_private *layer = get_free_layer(pkt);
     if (unlikely(layer == NULL))
     {
         return data;
@@ -323,7 +323,7 @@ static inline const char *parse_l2tpv3_over_ip(struct packet *pkt, const char *d
         return data;
     }
 
-    struct raw_layer *layer = get_free_layer(pkt);
+    struct layer_private *layer = get_free_layer(pkt);
     if (unlikely(layer == NULL))
     {
         return data;
@@ -351,7 +351,7 @@ static inline const char *parse_vlan(struct packet *pkt, const char *data, uint1
         return data;
     }
 
-    struct raw_layer *layer = get_free_layer(pkt);
+    struct layer_private *layer = get_free_layer(pkt);
     if (unlikely(layer == NULL))
     {
         return data;
@@ -370,7 +370,7 @@ static inline const char *parse_pppoe_ses(struct packet *pkt, const char *data, 
         return data;
     }
 
-    struct raw_layer *layer = get_free_layer(pkt);
+    struct layer_private *layer = get_free_layer(pkt);
     if (unlikely(layer == NULL))
     {
         return data;
@@ -388,7 +388,7 @@ static inline const char *parse_mpls(struct packet *pkt, const char *data, uint1
         return data;
     }
 
-    struct raw_layer *layer = get_free_layer(pkt);
+    struct layer_private *layer = get_free_layer(pkt);
     if (unlikely(layer == NULL))
     {
         return data;
@@ -437,7 +437,7 @@ static inline const char *parse_ipv4(struct packet *pkt, const char *data, uint1
         return data;
     }
 
-    struct raw_layer *layer = get_free_layer(pkt);
+    struct layer_private *layer = get_free_layer(pkt);
     if (unlikely(layer == NULL))
     {
         return data;
@@ -511,7 +511,7 @@ static inline const char *parse_ipv6(struct packet *pkt, const char *data, uint1
         return data;
     }
 
-    struct raw_layer *layer = get_free_layer(pkt);
+    struct layer_private *layer = get_free_layer(pkt);
     if (unlikely(layer == NULL))
     {
         return data;
@@ -623,7 +623,7 @@ static inline const char *parse_auth(struct packet *pkt, const char *data, uint1
         return data;
     }
 
-    struct raw_layer *layer = get_free_layer(pkt);
+    struct layer_private *layer = get_free_layer(pkt);
     if (unlikely(layer == NULL))
     {
         return data;
@@ -642,7 +642,7 @@ static inline const char *parse_gre(struct packet *pkt, const char *data, uint16
         return data;
     }
 
-    struct raw_layer *layer = get_free_layer(pkt);
+    struct layer_private *layer = get_free_layer(pkt);
     if (unlikely(layer == NULL))
     {
         return data;
@@ -661,7 +661,7 @@ static inline const char *parse_udp(struct packet *pkt, const char *data, uint16
         return data;
     }
 
-    struct raw_layer *layer = get_free_layer(pkt);
+    struct layer_private *layer = get_free_layer(pkt);
     if (unlikely(layer == NULL))
     {
         return data;
@@ -735,7 +735,7 @@ static inline const char *parse_tcp(struct packet *pkt, const char *data, uint16
         return data;
     }
 
-    struct raw_layer *layer = get_free_layer(pkt);
+    struct layer_private *layer = get_free_layer(pkt);
     if (unlikely(layer == NULL))
     {
         return data;
@@ -759,7 +759,7 @@ static inline const char *parse_icmp(struct packet *pkt, const char *data, uint1
         return data;
     }
 
-    struct raw_layer *layer = get_free_layer(pkt);
+    struct layer_private *layer = get_free_layer(pkt);
     if (unlikely(layer == NULL))
     {
         return data;
@@ -777,7 +777,7 @@ static inline const char *parse_icmp6(struct packet *pkt, const char *data, uint
         return data;
     }
 
-    struct raw_layer *layer = get_free_layer(pkt);
+    struct layer_private *layer = get_free_layer(pkt);
     if (unlikely(layer == NULL))
     {
         return data;
@@ -795,7 +795,7 @@ static inline const char *parse_vxlan(struct packet *pkt, const char *data, uint
         return data;
     }
 
-    struct raw_layer *layer = get_free_layer(pkt);
+    struct layer_private *layer = get_free_layer(pkt);
     if (unlikely(layer == NULL))
     {
         return data;
@@ -828,7 +828,7 @@ static inline const char *parse_gtp_u(struct packet *pkt, const char *data, uint
         return data;
     }
 
-    struct raw_layer *layer = get_free_layer(pkt);
+    struct layer_private *layer = get_free_layer(pkt);
     if (unlikely(layer == NULL))
     {
         return data;
@@ -857,7 +857,7 @@ static inline const char *parse_gtp_c(struct packet *pkt, const char *data, uint
         return data;
     }
 
-    struct raw_layer *layer = get_free_layer(pkt);
+    struct layer_private *layer = get_free_layer(pkt);
     if (unlikely(layer == NULL))
     {
         return data;

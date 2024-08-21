@@ -97,7 +97,7 @@ static void tshark_format(const struct runtime *rte, const struct packet *pkt)
     {
         memset(tmp_src_buff, 0, sizeof(tmp_src_buff));
         memset(tmp_dst_buff, 0, sizeof(tmp_dst_buff));
-        const struct raw_layer *layer = packet_get_raw_layer(pkt, i);
+        const struct layer_private *layer = packet_get_layer(pkt, i);
         switch (layer->proto)
         {
         case LAYER_PROTO_ETHER:
