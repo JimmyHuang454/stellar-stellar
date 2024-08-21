@@ -206,6 +206,7 @@ struct tcp_segment *session_get_tcp_segment(struct session *sess)
 
     if (half->in_order.data != NULL && half->in_order.len > 0 && half->in_order_ref == 0)
     {
+        sess->mgr_stat->tcp_segs_consumed++;
         half->in_order_ref++;
         return &half->in_order;
     }
@@ -218,6 +219,7 @@ struct tcp_segment *session_get_tcp_segment(struct session *sess)
             session_inc_stat(sess, dir, STAT_TCP_PAYLOADS_REORDERED, seg->len);
 
             // TODO
+            sess->mgr_stat->tcp_segs_consumed++;
             sess->mgr_stat->tcp_segs_reordered++;
         }
         return seg;

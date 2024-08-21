@@ -17,7 +17,7 @@ cpu_mask = [5]
 enable = 1
 timeout = 10000    # range: [1, 60000] (ms)
 bucket_entries = 8 # range: [1, 4294967295] (must be power of 2)
-bucket_num = 4096  # range: [1, 4294967295]
+bucket_num = 1024  # range: [1, 4294967295]
 
 [session_manager]
 # max session number

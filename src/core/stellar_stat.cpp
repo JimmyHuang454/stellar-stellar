@@ -109,6 +109,7 @@ enum METRIC_TYPE
 
     // TCP segments
     METRIC_TYPE_TCP_SEGS_INPUT,
+    METRIC_TYPE_TCP_SEGS_CONSUMED,
     METRIC_TYPE_TCP_SEGS_TIMEOUT,
     METRIC_TYPE_TCP_SEGS_RETRANSMITED,
     METRIC_TYPE_TCP_SEGS_OVERLAPPED,
@@ -215,6 +216,7 @@ const char *name[] = {
 
     // TCP segments
     "tcp_segs_input",
+    "tcp_segs_consumed",
     "tcp_segs_timeout",
     "tcp_segs_retransmited",
     "tcp_segs_overlapped",
@@ -521,6 +523,9 @@ void stellar_stat_output(struct stellar_stat *stat)
                     // TCP segments
                 case METRIC_TYPE_TCP_SEGS_INPUT:
                     stat->metric_val[j] += thr_stat->session_mgr->tcp_segs_input;
+                    break;
+                case METRIC_TYPE_TCP_SEGS_CONSUMED:
+                    stat->metric_val[j] += thr_stat->session_mgr->tcp_segs_consumed;
                     break;
                 case METRIC_TYPE_TCP_SEGS_TIMEOUT:
                     stat->metric_val[j] += thr_stat->session_mgr->tcp_segs_timeout;

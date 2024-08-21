@@ -82,6 +82,7 @@ struct session_manager_stat
 
     // TCP segments
     uint64_t tcp_segs_input;            // sum
+    uint64_t tcp_segs_consumed;         // sum
     uint64_t tcp_segs_timeout;          // sum
     uint64_t tcp_segs_retransmited;     // sum
     uint64_t tcp_segs_overlapped;       // sum
