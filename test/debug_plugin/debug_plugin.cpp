@@ -10,8 +10,9 @@
 #include <arpa/inet.h>
 
 #include "utils.h"
-#include "session_utils.h"
 #include "packet_dump.h"
+#include "session_private.h"
+#include "stellar/session.h"
 #include "stellar/packet.h"
 #include "stellar/stellar_mq.h"
 #include "stellar/stellar_exdata.h"

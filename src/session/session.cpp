@@ -1,12 +1,5 @@
-#include <assert.h>
-
 #include "session_private.h"
-#include "session_utils.h"
 #include "session_manager.h"
-
-/******************************************************************************
- * session set/get
- ******************************************************************************/
 
 void session_init(struct session *sess)
 {
@@ -257,10 +250,6 @@ void session_free_tcp_segment(struct session *sess, struct tcp_segment *seg)
     }
 }
 
-/******************************************************************************
- * to string
- ******************************************************************************/
-
 const char *closing_reason_to_str(enum closing_reason reason)
 {
     switch (reason)
@@ -462,4 +451,11 @@ int session_to_str(const struct session *sess, int bref, char *buff, int size)
     }
 
     return used;
+}
+
+void session_print(const struct session *sess)
+{
+    char buff[4096];
+    session_to_str(sess, 0, buff, sizeof(buff));
+    printf("%s\n", buff);
 }

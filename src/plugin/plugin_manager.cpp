@@ -5,9 +5,9 @@
 #include "uthash/utlist.h"
 
 #include "core/stellar_core.h"
-#include "session/session_utils.h"
 #include "tuple/tuple.h"
 #include "packet/packet_private.h"
+#include "session/session_private.h"
 
 UT_icd plugin_specs_icd = {sizeof(struct plugin_specific), NULL, NULL, NULL};
 

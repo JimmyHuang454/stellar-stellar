@@ -12,7 +12,7 @@
 #include "utils.h"
 #include "packet_io.h"
 #include "packet_private.h"
-#include "session_utils.h"
+#include "session_private.h"
 #include "snowflake.h"
 #include "stellar_stat.h"
 #include "stellar_core.h"

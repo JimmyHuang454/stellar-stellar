@@ -1,5 +1,5 @@
 add_library(session_manager
-    session_utils.cpp
+    session.cpp
     session_pool.cpp
     session_table.cpp
     session_timer.cpp

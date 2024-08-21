@@ -1,7 +1,7 @@
 #include <gtest/gtest.h>
 
 #include "tuple.h"
-#include "session_utils.h"
+#include "session_private.h"
 #include "session_pool.h"
 #include "session_table.h"
 

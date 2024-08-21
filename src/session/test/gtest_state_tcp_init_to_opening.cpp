@@ -6,7 +6,7 @@
 #include "packet_private.h"
 #include "packet_parser.h"
 #include "snowflake.h"
-#include "session_utils.h"
+#include "session_private.h"
 #include "session_manager.h"
 #include "test_packets.h"
 

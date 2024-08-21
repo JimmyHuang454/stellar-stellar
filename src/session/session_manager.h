@@ -6,7 +6,7 @@ extern "C"
 #endif
 
 #include "tuple.h"
-#include "session_private.h"
+#include "stellar/session.h"
 
 struct session_manager_options
 {
