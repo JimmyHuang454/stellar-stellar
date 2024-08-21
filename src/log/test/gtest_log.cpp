@@ -16,10 +16,9 @@ TEST(LOG, STDERR)
     LOG_WARN("test", "test log 1");
     LOG_ERROR("test", "test log 1");
     LOG_FATAL("test", "test log 1");
-    LOG_STATE("test", "test log 1");
 
     system(buffer);
-    log_reload_level(config);
+    log_level_reload(config);
 
     LOG_TRACE("test", "test log 2");
     LOG_DEBUG("test", "test log 2");
@@ -27,7 +26,6 @@ TEST(LOG, STDERR)
     LOG_WARN("test", "test log 2");
     LOG_ERROR("test", "test log 2");
     LOG_FATAL("test", "test log 2");
-    LOG_STATE("test", "test log 2");
 
     log_free();
 }
@@ -47,10 +45,9 @@ TEST(LOG, FILE)
     LOG_WARN("test", "test log 1");
     LOG_ERROR("test", "test log 1");
     LOG_FATAL("test", "test log 1");
-    LOG_STATE("test", "test log 1");
 
     system(buffer);
-    log_reload_level(config);
+    log_level_reload(config);
 
     LOG_TRACE("test", "test log 2");
     LOG_DEBUG("test", "test log 2");
@@ -58,7 +55,6 @@ TEST(LOG, FILE)
     LOG_WARN("test", "test log 2");
     LOG_ERROR("test", "test log 2");
     LOG_FATAL("test", "test log 2");
-    LOG_STATE("test", "test log 2");
 
     log_free();
 }
@@ -85,7 +81,6 @@ TEST(LOG, REOPEN)
         LOG_WARN("test", "test log %d", i);
         LOG_ERROR("test", "test log %d", i);
         LOG_FATAL("test", "test log %d", i);
-        LOG_STATE("test", "test log %d", i);
         if (i == 1)
         {
             system(buffer2); // set date to 2099/01/01

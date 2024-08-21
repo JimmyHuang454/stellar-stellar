@@ -14,49 +14,42 @@ enum log_level
     LOG_WARN = 3,
     LOG_ERROR = 4,
     LOG_FATAL = 5,
-    LOG_STATE = 6,
 };
 
 #define LOG_TRACE(module, format, ...)                       \
-    if (log_level_enabled(LOG_TRACE))                        \
+    if (log_level_check(LOG_TRACE))                          \
     {                                                        \
         log_print(LOG_TRACE, module, format, ##__VA_ARGS__); \
     }
 
 #define LOG_DEBUG(module, format, ...)                       \
-    if (log_level_enabled(LOG_DEBUG))                        \
+    if (log_level_check(LOG_DEBUG))                          \
     {                                                        \
         log_print(LOG_DEBUG, module, format, ##__VA_ARGS__); \
     }
 
 #define LOG_INFO(module, format, ...)                       \
-    if (log_level_enabled(LOG_INFO))                        \
+    if (log_level_check(LOG_INFO))                          \
     {                                                       \
         log_print(LOG_INFO, module, format, ##__VA_ARGS__); \
     }
 
 #define LOG_WARN(module, format, ...)                       \
-    if (log_level_enabled(LOG_WARN))                        \
+    if (log_level_check(LOG_WARN))                          \
     {                                                       \
         log_print(LOG_WARN, module, format, ##__VA_ARGS__); \
     }
 
 #define LOG_ERROR(module, format, ...)                       \
-    if (log_level_enabled(LOG_ERROR))                        \
+    if (log_level_check(LOG_ERROR))                          \
     {                                                        \
         log_print(LOG_ERROR, module, format, ##__VA_ARGS__); \
     }
 
 #define LOG_FATAL(module, format, ...)                       \
-    if (log_level_enabled(LOG_FATAL))                        \
+    if (log_level_check(LOG_FATAL))                          \
     {                                                        \
         log_print(LOG_FATAL, module, format, ##__VA_ARGS__); \
-    }
-
-#define LOG_STATE(module, format, ...)                       \
-    if (log_level_enabled(LOG_STATE))                        \
-    {                                                        \
-        log_print(LOG_STATE, module, format, ##__VA_ARGS__); \
     }
 
 // return  0: success
@@ -64,8 +57,8 @@ enum log_level
 int log_init(const char *config_file);
 void log_free();
 
-int log_level_enabled(enum log_level level);
-void log_reload_level(const char *config_file);
+int log_level_check(enum log_level level);
+void log_level_reload(const char *config_file);
 void log_print(enum log_level level, const char *module, const char *fmt, ...);
 
 #ifdef __cplusplus
