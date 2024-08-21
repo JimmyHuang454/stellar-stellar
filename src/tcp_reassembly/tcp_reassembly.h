@@ -33,9 +33,6 @@ void tcp_reassembly_inc_recv_next(struct tcp_reassembly *assembler, uint32_t off
 void tcp_reassembly_set_recv_next(struct tcp_reassembly *assembler, uint32_t seq);
 uint32_t tcp_reassembly_get_recv_next(struct tcp_reassembly *assembler);
 
-const char *tcp_segment_get_data(const struct tcp_segment *seg);
-uint16_t tcp_segment_get_len(const struct tcp_segment *seg);
-
 /*
  * The next routines deal with comparing 32 bit unsigned ints
  * and worry about wraparound (automatic with unsigned arithmetic).

@@ -464,7 +464,6 @@ static void stellar_thread_join(struct stellar *st)
     struct stellar_runtime *runtime = &st->runtime;
     struct stellar_config *config = &st->config;
 
-    STELLAR_LOG_FATAL("wait worker thread exit ...");
     for (uint16_t i = 0; i < config->pkt_io_opts.nr_threads; i++)
     {
         struct stellar_thread *thread = &runtime->threads[i];
@@ -511,7 +510,7 @@ struct stellar *stellar_new(const char *stellar_cfg_file, const char *plugin_cfg
         STELLAR_LOG_ERROR("unable to init log");
         goto error_out;
     }
-    STELLAR_LOG_FATAL("start stellar (version: %s)\n %s", version, logo_str);
+    STELLAR_LOG_FATAL("stellar start (version: %s)\n %s", version, logo_str);
     STELLAR_LOG_FATAL("stellar config file : %s", st->stellar_cfg_file);
     STELLAR_LOG_FATAL("plugin  config file : %s", st->plugin_cfg_file);
     STELLAR_LOG_FATAL("log     config file : %s", st->log_cfg_file);
@@ -596,8 +595,8 @@ void stellar_run(struct stellar *st)
         // only available in dump file mode, automatically exits when all sessions have been released
         if (packet_io_isbreak(runtime->packet_io) && all_session_have_freed(runtime, config))
         {
-            stellar_stat_output(runtime->stat); // flush stat
             STELLAR_LOG_FATAL("all sessions have been released, notify threads to exit");
+            stellar_stat_output(runtime->stat); // flush stat
             ATOMIC_SET(&runtime->need_exit, 1);
         }
     }
