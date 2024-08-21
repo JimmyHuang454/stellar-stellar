@@ -138,13 +138,12 @@ int main(int argc, char *argv[])
 		assert(g_load_result_root != NULL && g_test_result_root != NULL);
 	}
 	::testing::InitGoogleTest(&argc, argv);
-	if (stellar_run(argc - 1, argv + 1) < 0)
-	{
-		return -1;
-	}
+	struct stellar *st = stellar_new("./conf/stellar.toml", "./plugin/spec.toml", "./conf/log.toml");
+	stellar_run(st);
 	if (result_json_path != NULL)
 	{
 		ret = RUN_ALL_TESTS();
 	}
+	stellar_free(st);
 	return ret;
 }
