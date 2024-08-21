@@ -1,4 +1,0 @@
-[log]
-output = file      # stderr, file
-file   = "log/stellar.log"
-level  = INFO       # TRACE, DEBUG, INFO, WARN, ERROR, FATAL
