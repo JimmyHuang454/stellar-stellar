@@ -12,7 +12,6 @@ extern "C"
 #endif
 #include <bits/types/struct_iovec.h>
 #include "stellar/stellar.h"
-#include "stellar/layer.h"
 #include "stellar/packet.h"
 #include "stellar/utils.h"
 #include "stellar/session.h"

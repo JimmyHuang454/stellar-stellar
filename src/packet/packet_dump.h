@@ -5,8 +5,6 @@ extern "C"
 {
 #endif
 
-#include <stdint.h>
-
 // return  0: success
 // return -1: failed
 int packet_dump_pcap(const struct packet *pkt, const char *file);

@@ -1,5 +1,3 @@
-#include <stdlib.h>
-
 #include "log.h"
 #include "tuple.h"
 #include "uthash.h"

@@ -5,8 +5,6 @@ extern "C"
 {
 #endif
 
-#include <stdint.h>
-
 // Duplicated Packet Filter for IPv4 Packet
 struct packet_filter;
 struct packet_filter *packet_filter_new(uint32_t capacity, uint32_t timeout, double error_rate, uint64_t now);

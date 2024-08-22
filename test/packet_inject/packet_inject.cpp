@@ -7,7 +7,7 @@
 
 #include "toml.h"
 #include "stellar/stellar.h"
-#include "stellar/layer.h"
+#include "stellar/packet.h"
 #include "stellar/session.h"
 #include "stellar/stellar_mq.h"
 

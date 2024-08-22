@@ -4,8 +4,6 @@
 #include "packet_private.h"
 #include "packet_parser.h"
 #include "packet_dump.h"
-#include "stellar/layer.h"
-#include "stellar/tunnel.h"
 
 /******************************************************************************
  * [Protocols in frame: eth:ethertype:vlan:ethertype:vlan:ethertype:ip:ip:udp:data]

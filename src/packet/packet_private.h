@@ -5,8 +5,6 @@ extern "C"
 {
 #endif
 
-#include "stellar/tunnel.h"
-#include "stellar/layer.h"
 #include "stellar/packet.h"
 
 #define PACKET_MAX_LAYERS 32

@@ -23,7 +23,7 @@
 #include "stellar/stellar_exdata.h"
 #include "stellar/stellar_mq.h"
 
-#include "stellar/layer.h"
+#include "stellar/packet.h"
 #include "stellar/appid.h"
 
 #include "app_l7_protocol.h"
