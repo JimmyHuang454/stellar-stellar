@@ -4,7 +4,6 @@
 #include "tuple.h"
 #include "packet_private.h"
 #include "packet_parser.h"
-#include "snowflake.h"
 #include "session_private.h"
 #include "session_manager.h"
 #include "test_packets.h"
@@ -49,6 +48,12 @@ struct session_manager_options opts = {
     .tcp_reassembly_max_segments = 16,
 };
 
+static uint64_t session_id_generator(uint64_t now_ms __attribute__((unused)))
+{
+    static uint64_t count = 0;
+    return (++count);
+}
+
 /******************************************************************************
  * case: UDP init -> opening (by C2S Packet)
  * case: UDP opening -> closing (by timeout)
@@ -65,6 +70,7 @@ TEST(UDP_INIT_TO_OPENING_TO_CLOSING, BY_C2S)
 
     mgr = session_manager_new(&opts, 1);
     EXPECT_TRUE(mgr != NULL);
+    session_manager_set_session_id_generator(mgr, session_id_generator);
 
     // C2S REQ Packet
     printf("\n=> Packet Parse: UDP C2S REQ packet\n");
@@ -143,6 +149,7 @@ TEST(UDP_INIT_TO_OPENING_TO_CLOSING, BY_S2C)
 
     mgr = session_manager_new(&opts, 1);
     EXPECT_TRUE(mgr != NULL);
+    session_manager_set_session_id_generator(mgr, session_id_generator);
 
     // S2C RESP Packet
     printf("\n=> Packet Parse: UDP S2C RESP packet\n");
@@ -209,11 +216,6 @@ TEST(UDP_INIT_TO_OPENING_TO_CLOSING, BY_S2C)
 
 int main(int argc, char **argv)
 {
-    struct snowflake_options opt = {
-        .snowflake_base = 1,
-        .snowflake_offset = 2,
-    };
-    snowflake_id_init(&opt);
     ::testing::InitGoogleTest(&argc, argv);
     return RUN_ALL_TESTS();
 }

@@ -3,10 +3,8 @@
 #include "tuple.h"
 #include "packet_private.h"
 #include "packet_parser.h"
-#include "snowflake.h"
 #include "session_private.h"
 #include "session_manager.h"
-#include "tcp_reassembly.h"
 
 struct session_manager_options opts = {
     // max session number
@@ -47,6 +45,12 @@ struct session_manager_options opts = {
     .tcp_reassembly_max_timeout = 60000,
     .tcp_reassembly_max_segments = 16,
 };
+
+static uint64_t session_id_generator(uint64_t now_ms __attribute__((unused)))
+{
+    static uint64_t count = 0;
+    return (++count);
+}
 
 /******************************************************************************
  * case: TCP init -> opening (by TCP Fast Open)
@@ -310,6 +314,7 @@ TEST(CASE, TCP_FAST_OPEN)
 
     mgr = session_manager_new(&opts, 1);
     EXPECT_TRUE(mgr != NULL);
+    session_manager_set_session_id_generator(mgr, session_id_generator);
 
     // C2S SYN Packet
     printf("\n=> Packet Parse: TCP C2S fast open packet\n");
@@ -420,11 +425,6 @@ TEST(CASE, TCP_FAST_OPEN)
 
 int main(int argc, char **argv)
 {
-    struct snowflake_options opt = {
-        .snowflake_base = 1,
-        .snowflake_offset = 2,
-    };
-    snowflake_id_init(&opt);
     ::testing::InitGoogleTest(&argc, argv);
     return RUN_ALL_TESTS();
 }

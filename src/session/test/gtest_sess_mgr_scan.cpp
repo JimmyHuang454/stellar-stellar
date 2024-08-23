@@ -1,6 +1,5 @@
 #include <gtest/gtest.h>
 
-#include "snowflake.h"
 #include "session_private.h"
 #include "session_manager.h"
 #include "packet_private.h"
@@ -46,6 +45,12 @@ struct session_manager_options opts = {
     .tcp_reassembly_max_timeout = 60000,
     .tcp_reassembly_max_segments = 16,
 };
+
+static uint64_t session_id_generator(uint64_t now_ms __attribute__((unused)))
+{
+    static uint64_t count = 0;
+    return (++count);
+}
 
 static inline void packet_overwrite_src_addr(struct packet *pkt, struct in_addr addr)
 {
@@ -128,6 +133,7 @@ TEST(SESS_MGR_SCAN, OPTS)
 
     mgr = session_manager_new(&opts, 1);
     EXPECT_TRUE(mgr != NULL);
+    session_manager_set_session_id_generator(mgr, session_id_generator);
 
     // new session
     memset(&pkt, 0, sizeof(pkt));
@@ -388,11 +394,6 @@ TEST(SESS_MGR_SCAN, OPTS)
 
 int main(int argc, char **argv)
 {
-    struct snowflake_options opt = {
-        .snowflake_base = 1,
-        .snowflake_offset = 2,
-    };
-    snowflake_id_init(&opt);
     ::testing::InitGoogleTest(&argc, argv);
     return RUN_ALL_TESTS();
 }

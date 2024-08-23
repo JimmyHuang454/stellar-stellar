@@ -2,10 +2,8 @@
 #include <gtest/gtest.h>
 
 #include "tuple.h"
-#include "packet_helper.h"
 #include "packet_private.h"
 #include "packet_parser.h"
-#include "snowflake.h"
 #include "session_private.h"
 #include "session_manager.h"
 #include "test_packets.h"
@@ -50,6 +48,12 @@ struct session_manager_options opts = {
     .tcp_reassembly_max_segments = 16,
 };
 
+static uint64_t session_id_generator(uint64_t now_ms __attribute__((unused)))
+{
+    static uint64_t count = 0;
+    return (++count);
+}
+
 /******************************************************************************
  * case: TCP init -> opening (by SYN)
  ******************************************************************************/
@@ -65,6 +69,7 @@ TEST(TCP_INIT_TO_OPENING, BY_SYN)
 
     mgr = session_manager_new(&opts, 1);
     EXPECT_TRUE(mgr != NULL);
+    session_manager_set_session_id_generator(mgr, session_id_generator);
 
     // C2S SYN Packet
     printf("\n=> Packet Parse: TCP C2S SYN packet\n");
@@ -142,6 +147,7 @@ TEST(TCP_INIT_TO_OPENING, BY_SYNACK)
 
     mgr = session_manager_new(&opts, 1);
     EXPECT_TRUE(mgr != NULL);
+    session_manager_set_session_id_generator(mgr, session_id_generator);
 
     // S2C SYNACK Packet
     printf("\n=> Packet Parse: TCP S2C SYNACK packet\n");
@@ -219,6 +225,7 @@ TEST(TCP_INIT_TO_OPENING, BY_SYN_SYNACK)
 
     mgr = session_manager_new(&opts, 1);
     EXPECT_TRUE(mgr != NULL);
+    session_manager_set_session_id_generator(mgr, session_id_generator);
 
     // C2S SYN Packet
     printf("\n=> Packet Parse: TCP C2S SYN packet\n");
@@ -308,6 +315,7 @@ TEST(TCP_INIT_TO_OPENING, BY_SYN_SYNACK_ACK)
 
     mgr = session_manager_new(&opts, 1);
     EXPECT_TRUE(mgr != NULL);
+    session_manager_set_session_id_generator(mgr, session_id_generator);
 
     // C2S SYN Packet
     printf("\n=> Packet Parse: TCP C2S SYN packet\n");
@@ -411,6 +419,7 @@ TEST(TCP_INIT_TO_OPENING, BY_SYN_RETRANSMISSION)
 
     mgr = session_manager_new(&opts, 1);
     EXPECT_TRUE(mgr != NULL);
+    session_manager_set_session_id_generator(mgr, session_id_generator);
 
     // C2S SYN Packet
     printf("\n=> Packet Parse: TCP C2S SYN packet\n");
@@ -432,7 +441,7 @@ TEST(TCP_INIT_TO_OPENING, BY_SYN_RETRANSMISSION)
     packet_parse(&pkt, (const char *)syn_retransmission, sizeof(tcp_pkt1_c2s_syn));
     const struct layer_private *ipv4_layer = packet_get_innermost_layer(&pkt, LAYER_PROTO_IPV4);
     struct ip *hdr = (struct ip *)ipv4_layer->hdr_ptr;
-    ip4_hdr_set_ipid(hdr, 0x1234);
+    hdr->ip_id = htons(0x1234);
     printf("<= Packet Parse: done\n\n");
 
     // lookup session
@@ -507,6 +516,7 @@ TEST(TCP_INIT_TO_OPENING, BY_SYNACK_RETRANSMISSION)
 
     mgr = session_manager_new(&opts, 1);
     EXPECT_TRUE(mgr != NULL);
+    session_manager_set_session_id_generator(mgr, session_id_generator);
 
     // S2C SYNACK Packet
     printf("\n=> Packet Parse: TCP S2C SYNACK packet\n");
@@ -529,7 +539,7 @@ TEST(TCP_INIT_TO_OPENING, BY_SYNACK_RETRANSMISSION)
     const struct layer_private *ipv4_layer = packet_get_innermost_layer(&pkt, LAYER_PROTO_IPV4);
     EXPECT_TRUE(ipv4_layer);
     struct ip *hdr = (struct ip *)ipv4_layer->hdr_ptr;
-    ip4_hdr_set_ipid(hdr, 0x1234);
+    hdr->ip_id = htons(0x1234);
     printf("<= Packet Parse: done\n\n");
 
     // lookup session
@@ -602,6 +612,7 @@ TEST(TCP_INIT_TO_OPENING, BY_C2S_ASMMETRIC)
 
     mgr = session_manager_new(&opts, 1);
     EXPECT_TRUE(mgr != NULL);
+    session_manager_set_session_id_generator(mgr, session_id_generator);
 
     // C2S SYN Packet
     printf("\n=> Packet Parse: TCP C2S SYN packet\n");
@@ -691,6 +702,7 @@ TEST(TCP_INIT_TO_OPENING, BY_S2C_ASMMETRIC)
 
     mgr = session_manager_new(&opts, 1);
     EXPECT_TRUE(mgr != NULL);
+    session_manager_set_session_id_generator(mgr, session_id_generator);
 
     // S2C SYNACK Packet
     printf("\n=> Packet Parse: TCP S2C SYNACK packet\n");
@@ -767,11 +779,6 @@ TEST(TCP_INIT_TO_OPENING, BY_S2C_ASMMETRIC)
 
 int main(int argc, char **argv)
 {
-    struct snowflake_options opt = {
-        .snowflake_base = 1,
-        .snowflake_offset = 2,
-    };
-    snowflake_id_init(&opt);
     ::testing::InitGoogleTest(&argc, argv);
     return RUN_ALL_TESTS();
 }

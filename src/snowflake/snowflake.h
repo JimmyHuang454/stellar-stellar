@@ -7,16 +7,24 @@ extern "C"
 
 #include <stdint.h>
 
-struct snowflake_options
+struct snowflake;
+struct snowflake *snowflake_new(uint16_t thread_id, uint8_t worker_base_id, uint8_t worker_offset_id);
+void snowflake_free(struct snowflake *sf);
+
+struct snowflake_meta
 {
-    uint8_t snowflake_base;
-    uint8_t snowflake_offset;
+    uint64_t sequence;
+    uint64_t time_cycle;
+    uint64_t time_relative;
+    uint16_t thread_id;
+    uint16_t device_id;
+
+    uint8_t worker_base_id;
+    uint8_t worker_offset_id;
 };
 
-// return  0: success
-// return -1: failed
-int snowflake_id_init(const struct snowflake_options *opts);
-uint64_t snowflake_id_generate(uint64_t now_sec);
+uint64_t snowflake_generate(struct snowflake *sf, uint64_t now_sec);
+void snowflake_deserialize(uint64_t id, struct snowflake_meta *meta);
 
 #ifdef __cplusplus
 }

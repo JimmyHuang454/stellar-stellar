@@ -1,7 +1,6 @@
 #include <gtest/gtest.h>
 
 #include "utils.h"
-#include "packet_helper.h"
 #include "packet_private.h"
 #include "packet_parser.h"
 #include "session_private.h"
@@ -48,12 +47,18 @@ struct session_manager_options opts = {
     .tcp_reassembly_max_segments = 16,
 };
 
+static uint64_t session_id_generator(uint64_t now_ms __attribute__((unused)))
+{
+    static uint64_t count = 0;
+    return (++count);
+}
+
 static void packet_set_ip_src_addr(struct packet *pkt, uint32_t addr)
 {
     const struct layer_private *ipv4_layer = packet_get_innermost_layer(pkt, LAYER_PROTO_IPV4);
     EXPECT_TRUE(ipv4_layer);
     struct ip *hdr = (struct ip *)ipv4_layer->hdr_ptr;
-    ip4_hdr_set_src_addr(hdr, addr);
+    hdr->ip_src.s_addr = htonl(addr);
 }
 
 #if 1
@@ -65,6 +70,7 @@ TEST(TCP_OVERLOAD, EVICT_OLD_SESS)
 
     mgr = session_manager_new(&opts, 1);
     EXPECT_TRUE(mgr != NULL);
+    session_manager_set_session_id_generator(mgr, session_id_generator);
 
     // C2S SYN Packet
     printf("\n=> Packet Parse: TCP C2S SYN packet\n");
@@ -106,6 +112,7 @@ TEST(TCP_OVERLOAD, EVICT_NEW_SESS)
 
     mgr = session_manager_new(&_opts, 1);
     EXPECT_TRUE(mgr != NULL);
+    session_manager_set_session_id_generator(mgr, session_id_generator);
 
     // C2S SYN Packet
     printf("\n=> Packet Parse: TCP C2S SYN packet\n");

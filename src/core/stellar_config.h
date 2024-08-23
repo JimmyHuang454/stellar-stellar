@@ -6,7 +6,6 @@ extern "C"
 #endif
 
 #include "packet_io.h"
-#include "snowflake.h"
 #include "ip_reassembly.h"
 #include "session_manager.h"
 
@@ -24,6 +23,12 @@ struct schedule_options
     uint64_t output_stat_interval; // range: [1, 60000] (ms)
 
     uint64_t packet_io_yield_interval; // range: [1, 60000] (ms)
+};
+
+struct snowflake_options
+{
+    uint8_t snowflake_base;
+    uint8_t snowflake_offset;
 };
 
 struct stellar_config

@@ -1,0 +1,8 @@
+add_executable(gtest_snowflake gtest_snowflake.cpp)
+target_link_libraries(gtest_snowflake snowflake gtest)
+
+add_executable(snowflake_tool snowflake_tool.cpp)
+target_link_libraries(snowflake_tool snowflake)
+
+include(GoogleTest)
+gtest_discover_tests(gtest_snowflake)
