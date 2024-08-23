@@ -1,6 +1,6 @@
 #include <gtest/gtest.h>
 
-#include "log.h"
+#include "log_private.h"
 
 #if 1
 TEST(LOG, STDERR)
@@ -8,26 +8,27 @@ TEST(LOG, STDERR)
     char buffer[1024] = {0};
     const char *config = "./conf/log_stderr.toml";
     snprintf(buffer, sizeof(buffer), "sed -i 's/DEBUG/ERROR/g' %s", config);
-    EXPECT_TRUE(log_init(config) == 0);
+    struct logger *logger = log_new(config);
+    EXPECT_TRUE(logger);
 
-    LOG_TRACE("test", "test log 1");
-    LOG_DEBUG("test", "test log 1");
-    LOG_INFO("test", "test log 1");
-    LOG_WARN("test", "test log 1");
-    LOG_ERROR("test", "test log 1");
-    LOG_FATAL("test", "test log 1");
+    STELLAR_LOG_TRACE(logger, "test", "test log 1");
+    STELLAR_LOG_DEBUG(logger, "test", "test log 1");
+    STELLAR_LOG_INFO(logger, "test", "test log 1");
+    STELLAR_LOG_WARN(logger, "test", "test log 1");
+    STELLAR_LOG_ERROR(logger, "test", "test log 1");
+    STELLAR_LOG_FATAL(logger, "test", "test log 1");
 
     system(buffer);
-    log_level_reload(config);
+    log_level_reload(logger);
 
-    LOG_TRACE("test", "test log 2");
-    LOG_DEBUG("test", "test log 2");
-    LOG_INFO("test", "test log 2");
-    LOG_WARN("test", "test log 2");
-    LOG_ERROR("test", "test log 2");
-    LOG_FATAL("test", "test log 2");
+    STELLAR_LOG_TRACE(logger, "test", "test log 2");
+    STELLAR_LOG_DEBUG(logger, "test", "test log 2");
+    STELLAR_LOG_INFO(logger, "test", "test log 2");
+    STELLAR_LOG_WARN(logger, "test", "test log 2");
+    STELLAR_LOG_ERROR(logger, "test", "test log 2");
+    STELLAR_LOG_FATAL(logger, "test", "test log 2");
 
-    log_free();
+    log_free(logger);
 }
 #endif
 
@@ -37,26 +38,27 @@ TEST(LOG, FILE)
     char buffer[1024] = {0};
     const char *config = "./conf/log_file.toml";
     snprintf(buffer, sizeof(buffer), "sed -i 's/DEBUG/ERROR/g' %s", config);
-    EXPECT_TRUE(log_init(config) == 0);
+    struct logger *logger = log_new(config);
+    EXPECT_TRUE(logger);
 
-    LOG_TRACE("test", "test log 1");
-    LOG_DEBUG("test", "test log 1");
-    LOG_INFO("test", "test log 1");
-    LOG_WARN("test", "test log 1");
-    LOG_ERROR("test", "test log 1");
-    LOG_FATAL("test", "test log 1");
+    STELLAR_LOG_TRACE(logger, "test", "test log 1");
+    STELLAR_LOG_DEBUG(logger, "test", "test log 1");
+    STELLAR_LOG_INFO(logger, "test", "test log 1");
+    STELLAR_LOG_WARN(logger, "test", "test log 1");
+    STELLAR_LOG_ERROR(logger, "test", "test log 1");
+    STELLAR_LOG_FATAL(logger, "test", "test log 1");
 
     system(buffer);
-    log_level_reload(config);
+    log_level_reload(logger);
 
-    LOG_TRACE("test", "test log 2");
-    LOG_DEBUG("test", "test log 2");
-    LOG_INFO("test", "test log 2");
-    LOG_WARN("test", "test log 2");
-    LOG_ERROR("test", "test log 2");
-    LOG_FATAL("test", "test log 2");
+    STELLAR_LOG_TRACE(logger, "test", "test log 2");
+    STELLAR_LOG_DEBUG(logger, "test", "test log 2");
+    STELLAR_LOG_INFO(logger, "test", "test log 2");
+    STELLAR_LOG_WARN(logger, "test", "test log 2");
+    STELLAR_LOG_ERROR(logger, "test", "test log 2");
+    STELLAR_LOG_FATAL(logger, "test", "test log 2");
 
-    log_free();
+    log_free(logger);
 }
 #endif
 
@@ -75,12 +77,12 @@ TEST(LOG, REOPEN)
 
     for (int i = 0; i < 3; i++)
     {
-        LOG_TRACE("test", "test log %d", i);
-        LOG_DEBUG("test", "test log %d", i);
-        LOG_INFO("test", "test log %d", i);
-        LOG_WARN("test", "test log %d", i);
-        LOG_ERROR("test", "test log %d", i);
-        LOG_FATAL("test", "test log %d", i);
+        STELLAR_LOG_TRACE(logger, "test", "test log %d", i);
+        STELLAR_LOG_DEBUG(logger, "test", "test log %d", i);
+        STELLAR_LOG_INFO(logger, "test", "test log %d", i);
+        STELLAR_LOG_WARN(logger, "test", "test log %d", i);
+        STELLAR_LOG_ERROR(logger, "test", "test log %d", i);
+        STELLAR_LOG_FATAL(logger, "test", "test log %d", i);
         if (i == 1)
         {
             system(buffer2); // set date to 2099/01/01
@@ -91,7 +93,7 @@ TEST(LOG, REOPEN)
         }
     }
 
-    log_free();
+    log_free(logger);
 }
 #endif
 

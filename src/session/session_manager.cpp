@@ -2,8 +2,8 @@
 #include <stdlib.h>
 #include <assert.h>
 
-#include "log.h"
 #include "utils.h"
+#include "log_private.h"
 #include "packet_helper.h"
 #include "packet_filter.h"
 #include "session_private.h"
@@ -14,8 +14,8 @@
 #include "session_manager.h"
 #include "session_transition.h"
 
-#define SESSION_LOG_ERROR(format, ...) LOG_ERROR("session", format, ##__VA_ARGS__)
-#define SESSION_LOG_DEBUG(format, ...) LOG_DEBUG("session", format, ##__VA_ARGS__)
+#define SESSION_LOG_ERROR(format, ...) STELLAR_LOG_ERROR(__thread_local_logger, "session", format, ##__VA_ARGS__)
+#define SESSION_LOG_DEBUG(format, ...) STELLAR_LOG_DEBUG(__thread_local_logger, "session", format, ##__VA_ARGS__)
 
 struct session_manager
 {

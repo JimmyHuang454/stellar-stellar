@@ -5,12 +5,12 @@
 #include <string.h>
 #include <assert.h>
 
-#include "log.h"
+#include "log_private.h"
 #include "stellar_stat.h"
 #include "fieldstat/fieldstat_easy.h"
 #include "fieldstat/fieldstat_exporter.h"
 
-#define STAT_LOG_ERROR(format, ...) LOG_ERROR("stat", format, ##__VA_ARGS__)
+#define STAT_LOG_ERROR(format, ...) STELLAR_LOG_ERROR(__thread_local_logger, "stat", format, ##__VA_ARGS__)
 
 #define IS_FREE 0
 #define IS_BUSY 0xf

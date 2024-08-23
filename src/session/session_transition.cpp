@@ -1,11 +1,11 @@
 #include <stdio.h>
 #include <assert.h>
 
-#include "log.h"
+#include "log_private.h"
 #include "session_private.h"
 #include "session_transition.h"
 
-#define SESSION_TRANSITION_LOG_INFO(format, ...) LOG_INFO("session transition", format, ##__VA_ARGS__)
+#define SESSION_TRANSITION_LOG_INFO(format, ...) STELLAR_LOG_INFO(__thread_local_logger, "session transition", format, ##__VA_ARGS__)
 
 #define MAX_TRANSITION_PER_STATE 8
 

@@ -1,13 +1,13 @@
 #include <time.h>
 
-#include "log.h"
 #include "checksum.h"
-#include "packet_private.h"
+#include "log_private.h"
 #include "packet_helper.h"
 #include "packet_parser.h"
+#include "packet_private.h"
 
-#define PACKET_CRAFT_LOG_DEBUG(format, ...) LOG_DEBUG("packet craft", format, ##__VA_ARGS__)
-#define PACKET_CRAFT_LOG_ERROR(format, ...) LOG_ERROR("packet craft", format, ##__VA_ARGS__)
+#define PACKET_CRAFT_LOG_DEBUG(format, ...) STELLAR_LOG_DEBUG(__thread_local_logger, "packet craft", format, ##__VA_ARGS__)
+#define PACKET_CRAFT_LOG_ERROR(format, ...) STELLAR_LOG_ERROR(__thread_local_logger, "packet craft", format, ##__VA_ARGS__)
 
 struct fingerprint
 {

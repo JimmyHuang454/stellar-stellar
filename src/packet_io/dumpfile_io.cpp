@@ -9,16 +9,16 @@
 #include <sys/stat.h>
 #include <sys/types.h>
 
-#include "log.h"
 #include "tuple.h"
 #include "utils.h"
+#include "log_private.h"
 #include "dumpfile_io.h"
-#include "packet_private.h"
-#include "packet_parser.h"
 #include "packet_dump.h"
+#include "packet_parser.h"
+#include "packet_private.h"
 
-#define PACKET_IO_LOG_FATAL(format, ...) LOG_FATAL("dumpfile", format, ##__VA_ARGS__)
-#define PACKET_IO_LOG_ERROR(format, ...) LOG_ERROR("dumpfile", format, ##__VA_ARGS__)
+#define PACKET_IO_LOG_FATAL(format, ...) STELLAR_LOG_FATAL(__thread_local_logger, "dumpfile", format, ##__VA_ARGS__)
+#define PACKET_IO_LOG_ERROR(format, ...) STELLAR_LOG_ERROR(__thread_local_logger, "dumpfile", format, ##__VA_ARGS__)
 
 #define MAX_PACKET_QUEUE_SIZE (4096 * 1000)
 

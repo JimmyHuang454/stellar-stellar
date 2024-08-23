@@ -4,14 +4,14 @@
 #include <string.h>
 #include <sys/time.h>
 
-#include "log.h"
 #include "utils.h"
-#include "packet_helper.h"
-#include "packet_private.h"
+#include "log_private.h"
 #include "packet_dump.h"
 #include "packet_parser.h"
+#include "packet_helper.h"
+#include "packet_private.h"
 
-#define PACKET_DUMP_LOG_ERROR(format, ...) LOG_ERROR("packet dump", format, ##__VA_ARGS__)
+#define PACKET_DUMP_LOG_ERROR(format, ...) STELLAR_LOG_ERROR(__thread_local_logger, "packet dump", format, ##__VA_ARGS__)
 
 struct pcap_pkt_hdr
 {

@@ -3,16 +3,16 @@
 #include <sys/queue.h>
 #include <assert.h>
 
-#include "log.h"
 #include "checksum.h"
 #include "crc32_hash.h"
-#include "packet_private.h"
+#include "log_private.h"
+#include "ip_reassembly.h"
 #include "packet_parser.h"
 #include "packet_helper.h"
-#include "ip_reassembly.h"
+#include "packet_private.h"
 
-#define IP_REASSEMBLE_DEBUG(format, ...) LOG_DEBUG("ip_reassembly", format, ##__VA_ARGS__)
-#define IP_REASSEMBLE_ERROR(format, ...) LOG_ERROR("ip_reassembly", format, ##__VA_ARGS__)
+#define IP_REASSEMBLE_DEBUG(format, ...) STELLAR_LOG_DEBUG(__thread_local_logger, "ip_reassembly", format, ##__VA_ARGS__)
+#define IP_REASSEMBLE_ERROR(format, ...) STELLAR_LOG_ERROR(__thread_local_logger, "ip_reassembly", format, ##__VA_ARGS__)
 
 #define IPV4_KEYLEN 1
 #define IPV6_KEYLEN 4
