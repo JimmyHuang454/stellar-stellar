@@ -28,6 +28,7 @@ struct metadata
 
     enum packet_direction direction;
     enum packet_action action;
+    struct timeval tv;
     const void *origin_ctx;
 };
 
