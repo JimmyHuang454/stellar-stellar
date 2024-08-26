@@ -276,12 +276,19 @@ void log_free(struct logger *logger)
     }
 }
 
-int log_level_check(struct logger *logger, enum log_level level)
+int log_check_level(struct logger *logger, enum log_level level)
 {
-    return level >= logger->config.level;
+    if (logger)
+    {
+        return level >= logger->config.level;
+    }
+    else
+    {
+        return 0;
+    }
 }
 
-void log_level_reload(struct logger *logger)
+void log_reload_level(struct logger *logger)
 {
     struct log_config config = {};
     if (config_parse(&config, logger->config_file) == 0)

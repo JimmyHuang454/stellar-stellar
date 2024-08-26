@@ -19,7 +19,7 @@ TEST(LOG, STDERR)
     STELLAR_LOG_FATAL(logger, "test", "test log 1");
 
     system(buffer);
-    log_level_reload(logger);
+    log_reload_level(logger);
 
     STELLAR_LOG_TRACE(logger, "test", "test log 2");
     STELLAR_LOG_DEBUG(logger, "test", "test log 2");
@@ -49,7 +49,7 @@ TEST(LOG, FILE)
     STELLAR_LOG_FATAL(logger, "test", "test log 1");
 
     system(buffer);
-    log_level_reload(logger);
+    log_reload_level(logger);
 
     STELLAR_LOG_TRACE(logger, "test", "test log 2");
     STELLAR_LOG_DEBUG(logger, "test", "test log 2");

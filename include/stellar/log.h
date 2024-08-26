@@ -16,37 +16,37 @@ enum log_level
 };
 
 #define STELLAR_LOG_TRACE(logger, module, format, ...)                     \
-    if ((logger) && log_level_check((logger), LOG_TRACE))                  \
+    if (log_check_level((logger), LOG_TRACE))                              \
     {                                                                      \
         log_print((logger), LOG_TRACE, (module), (format), ##__VA_ARGS__); \
     }
 
 #define STELLAR_LOG_DEBUG(logger, module, format, ...)                     \
-    if ((logger) && log_level_check((logger), LOG_DEBUG))                  \
+    if (log_check_level((logger), LOG_DEBUG))                              \
     {                                                                      \
         log_print((logger), LOG_DEBUG, (module), (format), ##__VA_ARGS__); \
     }
 
 #define STELLAR_LOG_INFO(logger, module, format, ...)                     \
-    if ((logger) && log_level_check((logger), LOG_INFO))                  \
+    if (log_check_level((logger), LOG_INFO))                              \
     {                                                                     \
         log_print((logger), LOG_INFO, (module), (format), ##__VA_ARGS__); \
     }
 
 #define STELLAR_LOG_WARN(logger, module, format, ...)                     \
-    if ((logger) && log_level_check((logger), LOG_WARN))                  \
+    if (log_check_level((logger), LOG_WARN))                              \
     {                                                                     \
         log_print((logger), LOG_WARN, (module), (format), ##__VA_ARGS__); \
     }
 
 #define STELLAR_LOG_ERROR(logger, module, format, ...)                     \
-    if ((logger) && log_level_check((logger), LOG_ERROR))                  \
+    if (log_check_level((logger), LOG_ERROR))                              \
     {                                                                      \
         log_print((logger), LOG_ERROR, (module), (format), ##__VA_ARGS__); \
     }
 
 #define STELLAR_LOG_FATAL(logger, module, format, ...)                     \
-    if ((logger) && log_level_check((logger), LOG_FATAL))                  \
+    if (log_check_level((logger), LOG_FATAL))                              \
     {                                                                      \
         log_print((logger), LOG_FATAL, (module), (format), ##__VA_ARGS__); \
     }
@@ -54,7 +54,7 @@ enum log_level
 struct logger;
 struct logger *stellar_get_logger(struct stellar *st);
 
-int log_level_check(struct logger *logger, enum log_level level);
+int log_check_level(struct logger *logger, enum log_level level);
 void log_print(struct logger *logger, enum log_level level, const char *module, const char *fmt, ...);
 
 #ifdef __cplusplus
