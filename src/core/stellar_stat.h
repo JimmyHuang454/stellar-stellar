@@ -21,6 +21,7 @@ struct stellar_stat *stellar_stat_new(uint16_t nr_thread);
 void stellar_stat_free(struct stellar_stat *stat);
 void stellar_stat_output(struct stellar_stat *stat);
 void stellar_stat_merge(struct stellar_stat *stat, const struct thread_stat *thr_stat, uint16_t thr_idx);
+void stellar_stat_print(struct stellar_stat *stat, const struct thread_stat *thr_stat, uint16_t thr_idx);
 
 #ifdef __cplusplus
 }
