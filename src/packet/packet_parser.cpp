@@ -472,7 +472,7 @@ static inline const char *parse_ipv4(struct packet *pkt, const char *data, uint1
     // ip fragmented
     if (ip4_hdr_get_mf_flag(hdr) || ip4_hdr_get_frag_offset(hdr))
     {
-        PACKET_PARSE_LOG_WARN("packet %p ip layer %p is fragmented", pkt, layer);
+        PACKET_PARSE_LOG_DEBUG("packet %p ip layer %p is fragmented", pkt, layer);
         pkt->frag_layer = layer;
         return layer->pld_ptr;
     }
@@ -569,7 +569,7 @@ static inline const char *parse_ipv6(struct packet *pkt, const char *data, uint1
     // ipv6 fragment
     if (next_proto == IPPROTO_FRAGMENT)
     {
-        PACKET_PARSE_LOG_WARN("packet %p ipv6 layer %p is fragmented", pkt, layer);
+        PACKET_PARSE_LOG_DEBUG("packet %p ipv6 layer %p is fragmented", pkt, layer);
         pkt->frag_layer = layer;
         return layer->pld_ptr;
     }

@@ -62,6 +62,8 @@ global:
 	stellar_free;
 	stellar_loopbreak;
 	stellar_get_logger;
+	log_print;
+	log_check_level;
 
     	http_message_*;
     	http_decoder_init;
