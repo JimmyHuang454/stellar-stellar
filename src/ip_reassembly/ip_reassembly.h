@@ -13,7 +13,7 @@ struct ip_reassembly_options
     uint32_t bucket_num;     // range: [1, 4294967295]
 };
 
-struct ip_reassembly_stat
+struct __attribute__((aligned(64))) ip_reassembly_stat
 {
     // IPv4 frag stat
     uint64_t ip4_defrags_expected;

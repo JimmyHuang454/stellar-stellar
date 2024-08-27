@@ -48,7 +48,7 @@ struct session_manager_options
     uint32_t tcp_reassembly_max_segments; // range: [2, 512]
 };
 
-struct session_manager_stat
+struct __attribute__((aligned(64))) session_manager_stat
 {
     // TCP session
     uint64_t history_tcp_sessions;

@@ -59,8 +59,9 @@ tcp_reassembly_max_segments = 128  # range: [2, 4096]
 
 [schedule]
 # Note: free_expired_session_interval determines the precision of session_manager timeout
-free_expired_session_interval = 50 # range: [1, 60000] (ms)
-free_expired_session_batch = 1000  # range: [1, 60000]
+free_expired_session_interval = 50   # range: [1, 60000] (ms)
+free_expired_session_batch = 1000    # range: [1, 60000]
+froce_session_expire_before_exit = 0 # 1: force session to expire before exit, 0: wait for session to naturally expire before exit.
 
 # Note: free_expired_ip_frag_interval determines the precision of ip_reassembly timeout
 free_expired_ip_frag_interval = 50 # range: [1, 60000] (ms)
