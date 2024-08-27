@@ -196,7 +196,7 @@ static void *work_thread(void *arg)
     struct plugin_manager_schema *plug_mgr = runtime->plug_mgr;
     uint64_t free_expired_session_interval = config->sched_opts.free_expired_session_interval;
     uint64_t free_expired_session_batch = config->sched_opts.free_expired_session_batch;
-    uint64_t froce_session_expire_before_exit = config->sched_opts.froce_session_expire_before_exit;
+    uint64_t force_session_expire_before_exit = config->sched_opts.force_session_expire_before_exit;
     uint64_t free_expired_ip_frag_interval = config->sched_opts.free_expired_ip_frag_interval;
     uint64_t free_expired_ip_frag_batch = config->sched_opts.free_expired_ip_frag_batch;
     uint64_t merge_stat_interval = config->sched_opts.merge_stat_interval;
@@ -367,8 +367,8 @@ static void *work_thread(void *arg)
 
     while (sess_stat->tcp_sess_used > 0 || sess_stat->udp_sess_used > 0)
     {
-        // froce session expire
-        if (froce_session_expire_before_exit)
+        // force session expire
+        if (force_session_expire_before_exit)
         {
             free_expired_sessions(sess_mgr, free_expired_session_batch, UINT64_MAX);
         }

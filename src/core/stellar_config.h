@@ -14,7 +14,7 @@ struct schedule_options
     // Note: free_expired_session_interval determines the precision of session_manager timeout
     uint64_t free_expired_session_interval;    // range: [1, 60000] (ms)
     uint64_t free_expired_session_batch;       // range: [1, 60000]
-    uint64_t froce_session_expire_before_exit; // range: [0, 1]
+    uint64_t force_session_expire_before_exit; // range: [0, 1]
 
     // Note: free_expired_ip_frag_interval determines the precision of ip_reassembly timeout
     uint64_t free_expired_ip_frag_interval; // range: [1, 60000] (ms)

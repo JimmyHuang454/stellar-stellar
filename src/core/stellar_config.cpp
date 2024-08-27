@@ -473,16 +473,16 @@ static int parse_schedule_options(toml_table_t *root, struct schedule_options *o
         return -1;
     }
 
-    ptr = toml_raw_in(table, "froce_session_expire_before_exit");
+    ptr = toml_raw_in(table, "force_session_expire_before_exit");
     if (ptr == NULL)
     {
-        CONFIG_LOG_ERROR("config file missing schedule->froce_session_expire_before_exit");
+        CONFIG_LOG_ERROR("config file missing schedule->force_session_expire_before_exit");
         return -1;
     }
-    opts->froce_session_expire_before_exit = atoll(ptr);
-    if (opts->froce_session_expire_before_exit != 0 && opts->froce_session_expire_before_exit != 1)
+    opts->force_session_expire_before_exit = atoll(ptr);
+    if (opts->force_session_expire_before_exit != 0 && opts->force_session_expire_before_exit != 1)
     {
-        CONFIG_LOG_ERROR("config file invalid schedule->froce_session_expire_before_exit %ld, range [0, 1]", opts->froce_session_expire_before_exit);
+        CONFIG_LOG_ERROR("config file invalid schedule->force_session_expire_before_exit %ld, range [0, 1]", opts->force_session_expire_before_exit);
         return -1;
     }
 
