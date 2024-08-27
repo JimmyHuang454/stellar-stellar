@@ -1,6 +1,7 @@
 #include <stdio.h>
 #include <stddef.h>
 #include <signal.h>
+#include <stdlib.h>
 
 #include "stellar/log.h"
 #include "stellar/stellar.h"
@@ -13,19 +14,13 @@ static void signal_handler(int signo)
 
     if (signo == SIGINT)
     {
-        STELLAR_LOG_FATAL(logger, "signal", "SIGINT received, notify threads to exit");
-        stellar_loopbreak(st);
+        STELLAR_LOG_FATAL(logger, "signal", "SIGINT received, force exit");
+        exit(0);
     }
 
-    if (signo == SIGQUIT)
+    if (signo == SIGSTOP)
     {
-        STELLAR_LOG_FATAL(logger, "signal", "SIGQUIT received, notify threads to exit");
-        stellar_loopbreak(st);
-    }
-
-    if (signo == SIGTERM)
-    {
-        STELLAR_LOG_FATAL(logger, "signal", "SIGTERM received, notify threads to exit");
+        STELLAR_LOG_FATAL(logger, "signal", "SIGSTOP received, notify threads graceful exit");
         stellar_loopbreak(st);
     }
 
