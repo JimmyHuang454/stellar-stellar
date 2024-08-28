@@ -1,5 +1,5 @@
 # build libdebug_plugin.so
-add_library(debug_plugin SHARED debug_plugin.cpp)
+add_library(debug_plugin SHARED debug_plugin.c)
 target_link_libraries(debug_plugin stellar_devel session_manager packet)
 target_include_directories(debug_plugin PUBLIC ${CMAKE_SOURCE_DIR}/include/)
 target_include_directories(debug_plugin PUBLIC ${CMAKE_SOURCE_DIR}/infra/core/utils)
