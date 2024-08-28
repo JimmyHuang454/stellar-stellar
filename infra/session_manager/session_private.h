@@ -5,6 +5,8 @@ extern "C"
 {
 #endif
 
+#include <stdbool.h>
+
 #include "list.h"
 #include "tuple.h"
 #include "uthash.h"

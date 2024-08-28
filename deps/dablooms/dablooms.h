@@ -2,6 +2,12 @@
 
 #ifndef __BLOOM_H__
 #define __BLOOM_H__
+
+#ifdef __cplusplus
+extern "C"
+{
+#endif
+
 #include <stdint.h>
 #include <stdlib.h>
 
@@ -96,5 +102,9 @@ struct expiry_dablooms_handle *expiry_dablooms_new(unsigned int capacity, double
 int expiry_dablooms_element_count_get(struct expiry_dablooms_handle *handle, uint64_t *count);
 int expiry_dablooms_add(struct expiry_dablooms_handle *handle, const char *key, size_t len, time_t cur_time);
 int expiry_dablooms_search(struct expiry_dablooms_handle *handle, const char *key, size_t len, time_t cur_time);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif

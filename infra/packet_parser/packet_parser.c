@@ -9,7 +9,7 @@
 #include "packet_private.h"
 #include "packet_parser.h"
 
-#define PACKET_PARSE_LOG_DEBUG(format, ...) void(0) // STELLAR_LOG_DEBUG(__thread_local_logger, "packet parse", format, ##__VA_ARGS__)
+#define PACKET_PARSE_LOG_DEBUG(format, ...) // STELLAR_LOG_DEBUG(__thread_local_logger, "packet parse", format, ##__VA_ARGS__)
 #define PACKET_PARSE_LOG_ERROR(format, ...) STELLAR_LOG_ERROR(__thread_local_logger, "packet parse", format, ##__VA_ARGS__)
 #define PACKET_PARSE_LOG_WARN(format, ...) STELLAR_LOG_WARN(__thread_local_logger, "packet parse", format, ##__VA_ARGS__)
 
@@ -214,6 +214,7 @@ static inline const char *parse_ppp(struct packet *pkt, const char *data, uint16
 
     uint16_t hdr_len = 0;
     uint16_t next_proto = 0;
+    struct layer_private *layer = NULL;
 
     // ppp header 1 byte
     next_proto = *((uint8_t *)data);
@@ -236,7 +237,7 @@ static inline const char *parse_ppp(struct packet *pkt, const char *data, uint16
     hdr_len = 4;
 
 success:
-    struct layer_private *layer = get_free_layer(pkt);
+    layer = get_free_layer(pkt);
     if (unlikely(layer == NULL))
     {
         return data;

@@ -72,8 +72,8 @@ struct stellar
     struct stellar_config config;
 };
 
-static thread_local uint16_t __current_thread_idx = UINT16_MAX;
-static thread_local struct snowflake *__current_thread_snowflake = NULL;
+static __thread uint16_t __current_thread_idx = UINT16_MAX;
+static __thread struct snowflake *__current_thread_snowflake = NULL;
 
 uint64_t stellar_generate_session_id(uint64_t now_sec);
 

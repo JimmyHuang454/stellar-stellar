@@ -7,6 +7,11 @@
   include/linux/interval_tree_generic.h
 */
 
+#ifdef __cplusplus
+extern "C"
+{
+#endif
+
 #include "rbtree_augmented.h"
 
 /*
@@ -195,3 +200,7 @@
 				return node;                                                 \
 		}                                                                    \
 	}
+
+#ifdef __cplusplus
+}
+#endif

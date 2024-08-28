@@ -1,7 +1,5 @@
 #include "checksum.h"
 
-#include <arpa/inet.h>
-
 uint16_t checksum(const void *data, int len)
 {
     uint16_t *ptr = (uint16_t *)data;

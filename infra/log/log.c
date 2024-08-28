@@ -39,7 +39,7 @@ static unsigned char level_str[6][6] = {"TRACE", "DEBUG", "INFO", "WARN", "ERROR
 static unsigned char weekday_str[7][4] = {"Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"};
 static unsigned char month_str[12][4] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
 
-thread_local struct logger *__thread_local_logger;
+__thread struct logger *__thread_local_logger;
 
 /******************************************************************************
  * Private API
@@ -163,7 +163,7 @@ static int config_parse(struct log_config *config, const char *config_file)
         goto error_out;
     }
     config->level = (enum log_level)str_to_level(ptr_level);
-    if (config->level == -1)
+    if ((int)config->level == -1)
     {
         fprintf(stderr, "config file %s invalid log.level\n", config_file);
         goto error_out;

@@ -7,7 +7,7 @@ extern "C"
 
 #include "stellar/log.h"
 
-extern thread_local struct logger *__thread_local_logger;
+extern __thread struct logger *__thread_local_logger;
 
 struct logger *log_new(const char *config_file);
 void log_free(struct logger *logger);

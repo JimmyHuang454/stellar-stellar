@@ -17,6 +17,11 @@
 #ifndef _LINUX_RBTREE_H
 #define _LINUX_RBTREE_H
 
+#ifdef __cplusplus
+extern "C"
+{
+#endif
+
 #include <stdlib.h>
 
 struct rb_node
@@ -379,5 +384,9 @@ rb_next_match(const void *key, struct rb_node *node,
 #define rb_for_each(node, key, tree, cmp)              \
 	for ((node) = rb_find_first((key), (tree), (cmp)); \
 		 (node); (node) = rb_next_match((key), (node), (cmp)))
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif /* _LINUX_RBTREE_H */

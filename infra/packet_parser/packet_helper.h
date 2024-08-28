@@ -8,6 +8,7 @@ extern "C"
 #include "utils.h"
 #include <stdio.h>
 #include <string.h>
+#include <stdbool.h>
 #include <arpa/inet.h>
 #include <linux/if_ether.h>
 #include <netinet/ip.h>

@@ -12,6 +12,11 @@
 #ifndef _LINUX_RBTREE_AUGMENTED_H
 #define _LINUX_RBTREE_AUGMENTED_H
 
+#ifdef __cplusplus
+extern "C"
+{
+#endif
+
 #include "rbtree.h"
 
 /*
@@ -316,5 +321,9 @@ rb_erase_augmented_cached(struct rb_node *node, struct rb_root_cached *root,
 		root->rb_leftmost = rb_next(node);
 	rb_erase_augmented(node, &root->rb_root, augment);
 }
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif /* _LINUX_RBTREE_AUGMENTED_H */
