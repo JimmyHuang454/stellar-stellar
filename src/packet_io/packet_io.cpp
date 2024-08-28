@@ -81,27 +81,27 @@ int packet_io_init(struct packet_io *packet_io, uint16_t thr_idx)
     }
 }
 
-uint16_t packet_io_ingress(struct packet_io *packet_io, uint16_t thr_idx, struct packet *pkts, uint16_t nr_pkts)
+uint16_t packet_io_input(struct packet_io *packet_io, uint16_t thr_idx, struct packet *pkts, uint16_t nr_pkts)
 {
     if (likely(packet_io->mode == PACKET_IO_MARSIO))
     {
-        return marsio_io_ingress(packet_io->marsio, thr_idx, pkts, nr_pkts);
+        return marsio_io_input(packet_io->marsio, thr_idx, pkts, nr_pkts);
     }
     else
     {
-        return dumpfile_io_ingress(packet_io->dumpfile, thr_idx, pkts, nr_pkts);
+        return dumpfile_io_input(packet_io->dumpfile, thr_idx, pkts, nr_pkts);
     }
 }
 
-void packet_io_egress(struct packet_io *packet_io, uint16_t thr_idx, struct packet *pkts, uint16_t nr_pkts)
+void packet_io_output(struct packet_io *packet_io, uint16_t thr_idx, struct packet *pkts, uint16_t nr_pkts)
 {
     if (likely(packet_io->mode == PACKET_IO_MARSIO))
     {
-        marsio_io_egress(packet_io->marsio, thr_idx, pkts, nr_pkts);
+        marsio_io_output(packet_io->marsio, thr_idx, pkts, nr_pkts);
     }
     else
     {
-        dumpfile_io_egress(packet_io->dumpfile, thr_idx, pkts, nr_pkts);
+        dumpfile_io_output(packet_io->dumpfile, thr_idx, pkts, nr_pkts);
     }
 }
 
