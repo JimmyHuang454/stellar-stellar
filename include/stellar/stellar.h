@@ -64,6 +64,8 @@ void stellar_run(struct stellar *st);
 void stellar_free(struct stellar *st);
 void stellar_loopbreak(struct stellar *st);
 
+void stellar_reload_log_level(struct stellar *st);
+
 #ifdef __cplusplus
 }
 #endif

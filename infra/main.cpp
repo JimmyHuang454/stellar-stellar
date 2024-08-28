@@ -5,7 +5,6 @@
 
 #include "stellar/log.h"
 #include "stellar/stellar.h"
-#include "stellar_core.h"
 
 struct stellar *st = NULL;
 static void signal_handler(int signo)
