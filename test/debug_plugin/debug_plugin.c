@@ -271,8 +271,8 @@ void *debug_plugin_init(struct stellar *st)
     ctx->st = st;
     ctx->sess_exdata_idx = stellar_exdata_new_index(st, "DEBUG_PLUGIN_SESS_EXDATA", stellar_exdata_free_default, NULL);
     ctx->sess_plug_id = stellar_session_plugin_register(st, on_sess_new, on_sess_free, ctx);
-    ctx->udp_topic_id = stellar_mq_get_topic_id(st, TOPIC_UDP);
-    ctx->tcp_topic_id = stellar_mq_get_topic_id(st, TOPIC_TCP);
+    ctx->udp_topic_id = stellar_mq_get_topic_id(st, TOPIC_UDP_INPUT);
+    ctx->tcp_topic_id = stellar_mq_get_topic_id(st, TOPIC_TCP_INPUT);
     ctx->tcp_stream_topic_id = stellar_mq_get_topic_id(st, TOPIC_TCP_STREAM);
 
     stellar_session_mq_subscribe(st, ctx->udp_topic_id, on_sess_udp_msg, ctx->sess_plug_id);

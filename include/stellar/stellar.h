@@ -18,12 +18,14 @@ typedef void plugin_on_unload_func(void *plugin_env);
 typedef void *session_ctx_new_func(struct session *sess, void *plugin_env);
 typedef void session_ctx_free_func(struct session *sess, void *session_ctx, void *plugin_env);
 
-#define TOPIC_TCP "TCP"
 #define TOPIC_TCP_STREAM "TCP_STREAM"
-#define TOPIC_UDP "UDP"
-#define TOPIC_EGRESS "EGRESS"
 #define TOPIC_CONTROL_PACKET "CONTROL_PACKET"
 							
+#define TOPIC_TCP_INPUT "TCP_INPUT"
+#define TOPIC_TCP_OUTPUT "TCP_OUTPUT"
+#define TOPIC_UDP_INPUT "UDP_INPUT"
+#define TOPIC_UDP_OUTPUT "UDP_OUTPUT"
+
 //return session plugin_id
 int stellar_session_plugin_register(struct stellar *st, 
 									session_ctx_new_func session_ctx_new, 
