@@ -1,4 +1,4 @@
-add_library(log log.cpp)
+add_library(log log.c)
 target_include_directories(log PUBLIC ${CMAKE_CURRENT_LIST_DIR})
 target_include_directories(log PUBLIC ${CMAKE_SOURCE_DIR}/include)
 
