@@ -1,5 +1,5 @@
 #include <arpa/inet.h>
-#include "app_l7_protocol.h"
+#include "lpi_plugin.h"
 
 #define GQUIC_PUBLIC_FLAG_VERSION	0x01
 #define GQUIC_PUBLIC_FLAG_RST		0x02

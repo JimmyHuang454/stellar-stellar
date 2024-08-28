@@ -24,7 +24,7 @@
 #include <stdint.h>
 #include <arpa/inet.h>
 
-#include "app_l7_protocol.h"
+#include "lpi_plugin.h"
 /*
  * OpenVPN TCP / UDP Detection - 128/160 hmac
  *

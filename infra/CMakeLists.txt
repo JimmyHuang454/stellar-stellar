@@ -1,3 +1,8 @@
+set(LIBRARY session_manager plugin_manager ip_reassembly packet_io snowflake packet pthread fieldstat4 toml nmx_pool)
+set(PLUGIN http lpi)
+
+include_directories(${CMAKE_SOURCE_DIR}/infra)
+
 add_subdirectory(log)
 add_subdirectory(tuple)
 add_subdirectory(packet_parser)

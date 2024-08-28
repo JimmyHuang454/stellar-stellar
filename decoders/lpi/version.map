@@ -1,0 +1,10 @@
+VERS_2.4{
+global:
+extern "C" {
+        lpi_plugin_load;
+        lpi_plugin_unload;
+	GIT_VERSION_*;
+};
+
+local: *;
+};

@@ -72,8 +72,8 @@ global:
         http_decoder_tcp_stream_msg_cb;
         http_tunnel_message_*;
 
-        APP_GLIMPSE_DETECTOR_LOAD;
-        APP_GLIMPSE_DETECTOR_UNLOAD;
+        lpi_plugin_load;
+        lpi_plugin_unload;
 
 local: *;
 };

@@ -1,0 +1,11 @@
+# stellar_plugin.toml
+#
+[[plugin]]
+path = ""
+init = "lpi_plugin_load"
+exit = "lpi_plugin_unload"
+
+[[plugin]]
+path = ""
+init = "gtest_lpi_plugin_load"
+exit = "gtest_lpi_plugin_unload"

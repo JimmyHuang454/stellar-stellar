@@ -13,9 +13,6 @@
 
 #include "uthash/uthash.h"
 
-//#include <MESA/MESA_prof_load.h>
-//#include <MESA/MESA_handle_logger.h>
-
 
 #include "stellar/utils.h"
 
@@ -26,18 +23,17 @@
 #include "stellar/packet.h"
 #include "stellar/appid.h"
 
-#include "app_l7_protocol.h"
+#include "lpi_plugin.h"
 
 const char *dns_name="DNS";
 const char *imap_name="IMAP";
 const char *quic_name="QUIC";
 
 const char *g_app_proto_conffile="./tsgconf/main.conf";
-const char *l7_protocol_file = (char *)"./tsgconf/tsg_l7_protocol.conf";
-const char *log_path = (char *)"./tsglog/glimpse_detector/glimpse_detector";
+const char *log_path = (char *)"./tsglog/lpi/";
 
 
-struct glimpse_detector_schema
+struct lpi_plugin_env
 {
 	int level;
 	int max_pkts;
@@ -49,9 +45,6 @@ struct glimpse_detector_schema
 	int plugin_id;
 	struct stellar *st;
 	char log_path[128];
-	char l7_label_name[128];
-	char l7_bridge_name[128];
-	char l7_library_name[128];
 	char l7_protocol_file[128];
 	struct l7_protocol_hash *name_by_id;
 	void *logger;
@@ -156,35 +149,7 @@ static void get_host_order_port(struct session *sess __unused, unsigned short *s
 {
 	*sport=0;
 	*dport=0;
-#if 0
-	// DONE: get host order port from session api 1.0
-	enum session_addr_type addr_type;
-	struct session_addr *addr=session_get0_addr(sess, &addr_type);
-	unsigned short n_sport = (addr_type == SESSION_ADDR_TYPE_IPV4_TCP || addr_type ==  SESSION_ADDR_TYPE_IPV4_UDP) ? (addr->ipv4.sport) : ( (addr_type == SESSION_ADDR_TYPE_IPV6_TCP || addr_type ==  SESSION_ADDR_TYPE_IPV6_UDP) ? (addr->ipv6.sport) : 0);
-	unsigned short n_dport = (addr_type == SESSION_ADDR_TYPE_IPV4_TCP || addr_type == SESSION_ADDR_TYPE_IPV4_UDP) ? (addr->ipv4.dport) : ( (addr_type == SESSION_ADDR_TYPE_IPV6_TCP || addr_type == SESSION_ADDR_TYPE_IPV6_UDP) ? (addr->ipv6.dport) : 0);
-	//unsigned short n_dport = (pstream->addr.addrtype == ADDR_TYPE_IPV4) ? (pstream->addr.tuple4_v4->dest) : ( (pstream->addr.addrtype == ADDR_TYPE_IPV6) ? (pstream->addr.tuple4_v6->dest) : 0);
-
-	*sport=ntohs(n_sport);
-	*dport=ntohs(n_dport);
-#else
 //get host order port from stellar session api
-
-	#if 0
-	const struct tuple6 *t6 = session_get_tuple6(sess);
-	enum flow_direction flow_dir = session_get_tuple6_direction(sess);
-	if(flow_dir == FLOW_DIRECTION_C2S)
-	{
-		*sport = ntohs(t6->src_port);
-		*dport = ntohs(t6->dst_port);
-	}
-	else
-	{
-		*sport = ntohs(t6->dst_port);
-		*dport = ntohs(t6->src_port);
-	
-	}
-	#endif
-
 
 	const struct packet *pkt = session_get0_current_packet(sess);
 	enum flow_direction flow_dir=session_get_current_flow_direction(sess);
@@ -210,8 +175,6 @@ static void get_host_order_port(struct session *sess __unused, unsigned short *s
             *dport = tmp;
         }
     }
-#endif	
-	
 	return;
 }
 
@@ -364,7 +327,7 @@ static int update_protocol_id(unsigned short *old_id_array, int *old_id_num, uns
 	return 1;
 }
 
-static int l7_protocol_mapper(struct glimpse_detector_schema *g_app_proto_para, const char *filename)
+static int l7_protocol_mapper(struct lpi_plugin_env *g_app_proto_para, const char *filename)
 {
 	size_t i=0,ret=0;
 	FILE *fp=NULL;
@@ -567,7 +530,7 @@ int lpi_update_dpkt(lpi_data_t *data, struct session *sess,
 
 
 
-static int app_glimpse_detector(struct session *sess, struct traffic_context *context, struct glimpse_detector_schema *g_app_proto_para, const char *scan_data, const int scan_data_len, int l4_proto)
+static int lpi_detector(struct session *sess, struct traffic_context *context, struct lpi_plugin_env *g_app_proto_para, const char *scan_data, const int scan_data_len, int l4_proto)
 {
 	int ret=0,is_update=0;
 	//unsigned short sport=0, dport=0;
@@ -705,27 +668,27 @@ static int app_glimpse_detector(struct session *sess, struct traffic_context *co
 	return 1;
 }
 
-static void glimpse_detector_on_session_msg(struct session *sess, int topic_id __unused, const void *msg, void *per_session_ctx __unused, void *plugin_env)
+static void lpi_plugin_on_session_msg(struct session *sess, int topic_id __unused, const void *msg, void *per_session_ctx __unused, void *plugin_env)
 {
 	assert(plugin_env!=NULL);
 
 	if(msg==NULL)return;
 
-	struct glimpse_detector_schema *glimpse_detector_env=(struct glimpse_detector_schema *)plugin_env;
+	struct lpi_plugin_env *env=(struct lpi_plugin_env *)plugin_env;
 	int identify_continue=0;
-	struct traffic_context *context = (struct traffic_context *)session_exdata_get(sess, glimpse_detector_env->plugin_exdata_idx);
+	struct traffic_context *context = (struct traffic_context *)session_exdata_get(sess, env->plugin_exdata_idx);
 	if(context==NULL)
 	{
 		context= CALLOC(struct traffic_context, 1);
 		context->is_first_payload=1;
-		session_exdata_set(sess, glimpse_detector_env->plugin_exdata_idx, context);	
+		session_exdata_set(sess, env->plugin_exdata_idx, context);	
 	}
 	//size_t payload_len=0;
 	//const char *payload=session_get0_current_payload(sess, &payload_len);
 
 	uint16_t payload_len=packet_get_payload_len((struct packet*)msg);
 	const char *payload=packet_get_payload((struct packet*)msg);
-	if (payload!=NULL && payload_len>0 && context->pkt_cnt<glimpse_detector_env->max_pkts)
+	if (payload!=NULL && payload_len>0 && context->pkt_cnt<env->max_pkts)
 	{
 		int l4_proto=0;
 		enum session_type type= session_get_type(sess);
@@ -737,7 +700,7 @@ static void glimpse_detector_on_session_msg(struct session *sess, int topic_id _
 		{
 			l4_proto=17;
 		}
-		identify_continue=app_glimpse_detector(sess, context, glimpse_detector_env, payload, payload_len, l4_proto);	
+		identify_continue=lpi_detector(sess, context, env, payload, payload_len, l4_proto);	
 		context->is_first_payload=0;
 	}
 	else
@@ -747,91 +710,72 @@ static void glimpse_detector_on_session_msg(struct session *sess, int topic_id _
 	
 	if (identify_continue==0)
 	{
-		if(context->is_identify==0)
-		{
-			//MESA_handle_runtime_log(glimpse_detector_env->logger, RLOG_LV_INFO, "UNKNOWN", "addr: %s", session_get0_readable_addr(sess));
-		}
 		FREE(context);
-		session_exdata_set(sess, glimpse_detector_env->plugin_exdata_idx, NULL);
+		session_exdata_set(sess, env->plugin_exdata_idx, NULL);
 		stellar_session_plugin_dettach_current_session(sess);
     }
 	return;
 }
 
 
-extern "C" void APP_GLIMPSE_DETECTOR_UNLOAD(void *plugin_env)
+extern "C" void lpi_plugin_unload(void *plugin_env)
 {
 	if(plugin_env)
 	{
-		struct glimpse_detector_schema *glimpse_detector_env=(struct glimpse_detector_schema *)plugin_env;
+		struct lpi_plugin_env *env=(struct lpi_plugin_env *)plugin_env;
 		lpi_free_library();
-		free_l7_protocol_mapper(glimpse_detector_env->name_by_id);
-		//if(glimpse_detector_env->logger)
-		//{
-		//	MESA_destroy_runtime_log_handle(glimpse_detector_env->logger);
-		//}
+		free_l7_protocol_mapper(env->name_by_id);
 		FREE(plugin_env);
 	}
 }
 
-extern "C"  void * APP_GLIMPSE_DETECTOR_LOAD(struct stellar *st)
+extern "C"  void * lpi_plugin_load(struct stellar *st)
 {
 	int ret=0;
-	struct glimpse_detector_schema *glimpse_detector_env=CALLOC(struct glimpse_detector_schema, 1);
-	glimpse_detector_env->st=st;
-	//MESA_load_profile_short_def(g_app_proto_conffile, "PROTO_IDENTIFY", "LOG_LEVEL", (short *)&glimpse_detector_env->level, 30);	
-	glimpse_detector_env->max_pkts=16;
-	strcpy(glimpse_detector_env->l7_bridge_name,"APP_IDENTIFY_RESULT_BRIDGE");
-	strcpy( glimpse_detector_env->l7_protocol_file, l7_protocol_file);
-	//MESA_load_profile_int_def(g_app_proto_conffile, "PROTO_IDENTIFY", "MAX_IDENTIFY_PACKETS", &glimpse_detector_env->max_pkts, 16);
-	//MESA_load_profile_string_def(g_app_proto_conffile, "PROTO_IDENTIFY", "LOG_PATH", glimpse_detector_env->log_path, sizeof(glimpse_detector_env->log_path), log_path);
-	//MESA_load_profile_string_def(g_app_proto_conffile, "SYSTEM", "APP_IDENTIFY_RESULT_BRIDGE", glimpse_detector_env->l7_bridge_name, sizeof(glimpse_detector_env->l7_bridge_name), "APP_IDENTIFY_RESULT_BRIDGE");
-	//MESA_load_profile_string_def(g_app_proto_conffile, "SYSTEM", "L7_PROTOCOL_FILE", glimpse_detector_env->l7_protocol_file, sizeof(glimpse_detector_env->l7_protocol_file), l7_protocol_file);
+	struct lpi_plugin_env *env=CALLOC(struct lpi_plugin_env, 1);
+	env->st=st;
+	env->max_pkts=16;
+	strcpy( env->l7_protocol_file, "./tsgconf/tsg_l7_protocol.conf");
 
-	//glimpse_detector_env->logger=MESA_create_runtime_log_handle(glimpse_detector_env->log_path, glimpse_detector_env->level);
-	//if(glimpse_detector_env->logger==NULL)
-	//{
-	//	goto INIT_ERROR;
-	//}
 	ret=lpi_init_library(1); // 1, 2 or 3
 	if(ret<0)
 	{
 		goto INIT_ERROR;
 	}
 
-	ret=l7_protocol_mapper(glimpse_detector_env,glimpse_detector_env->l7_protocol_file);
+	ret=l7_protocol_mapper(env,env->l7_protocol_file);
 	if(ret<0)
 	{
 		goto INIT_ERROR;
 	}
 
-	glimpse_detector_env->plugin_id=stellar_session_plugin_register(st, NULL, NULL, glimpse_detector_env);
-	if(glimpse_detector_env->plugin_id < 0)
+	env->plugin_id=stellar_session_plugin_register(st, NULL, NULL, env);
+	if(env->plugin_id < 0)
 	{
 		goto INIT_ERROR;
 	}
-	glimpse_detector_env->tcp_topic_id=stellar_mq_get_topic_id(st, TOPIC_TCP_INPUT);
-	glimpse_detector_env->udp_topic_id=stellar_mq_get_topic_id(st, TOPIC_UDP_INPUT);
-	if(glimpse_detector_env->tcp_topic_id < 0 || glimpse_detector_env->udp_topic_id < 0)
+	env->tcp_topic_id=stellar_mq_get_topic_id(st, TOPIC_TCP_INPUT);
+	env->udp_topic_id=stellar_mq_get_topic_id(st, TOPIC_UDP_INPUT);
+	if(env->tcp_topic_id < 0 || env->udp_topic_id < 0)
 	{
 		perror("get tcp or udp topic id failed\n");
 		exit(-1);
 	}
 
-	stellar_session_mq_subscribe(st, glimpse_detector_env->tcp_topic_id, glimpse_detector_on_session_msg, glimpse_detector_env->plugin_id);
-	stellar_session_mq_subscribe(st, glimpse_detector_env->udp_topic_id, glimpse_detector_on_session_msg, glimpse_detector_env->plugin_id);
+	stellar_session_mq_subscribe(st, env->tcp_topic_id, lpi_plugin_on_session_msg, env->plugin_id);
+	stellar_session_mq_subscribe(st, env->udp_topic_id, lpi_plugin_on_session_msg, env->plugin_id);
 
-	glimpse_detector_env->plugin_exdata_idx = stellar_exdata_new_index(st, "EXDATA_LPI", stellar_exdata_free_default, NULL);	
-	glimpse_detector_env->l7_app_id_exdata_idx = stellar_exdata_new_index(st, "L7_PROTOCOL", stellar_exdata_free_default, NULL);	
-	glimpse_detector_env->topic_id=stellar_mq_get_topic_id(st, APP_ID_MESSAGE_TOPIC);
-	if(glimpse_detector_env->topic_id < 0)
+	env->plugin_exdata_idx = stellar_exdata_new_index(st, "EXDATA_LPI", stellar_exdata_free_default, NULL);	
+	env->l7_app_id_exdata_idx = stellar_exdata_new_index(st, "L7_PROTOCOL", stellar_exdata_free_default, NULL);	
+	env->topic_id=stellar_mq_get_topic_id(st, APP_ID_MESSAGE_TOPIC);
+	if(env->topic_id < 0)
 	{
-		glimpse_detector_env->topic_id=stellar_mq_create_topic(st, APP_ID_MESSAGE_TOPIC, stellar_msg_free_default, NULL);
+		env->topic_id=stellar_mq_create_topic(st, APP_ID_MESSAGE_TOPIC, stellar_msg_free_default, NULL);
 	}
-	return glimpse_detector_env;
+	return env;
 
 INIT_ERROR:
-	APP_GLIMPSE_DETECTOR_UNLOAD(glimpse_detector_env);
+	lpi_plugin_unload(env);
 	exit(-1);
 	return NULL;
 
