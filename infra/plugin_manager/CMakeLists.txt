@@ -1,4 +1,4 @@
-add_library(plugin_manager plugin_manager.cpp)
+add_library(plugin_manager plugin_manager.c)
 target_include_directories(plugin_manager PUBLIC ${CMAKE_CURRENT_LIST_DIR})
 target_include_directories(plugin_manager PUBLIC ${CMAKE_SOURCE_DIR}/include/)
 target_include_directories(plugin_manager PUBLIC ${CMAKE_SOURCE_DIR}/infra/core)

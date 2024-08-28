@@ -4,6 +4,8 @@
 #include "toml/toml.h"
 #include "uthash/utlist.h"
 
+#include <stdbool.h>
+
 #include "stellar_core.h"
 #include "tuple.h"
 #include "packet_private.h"
@@ -12,7 +14,7 @@
 UT_icd plugin_specs_icd = {sizeof(struct plugin_specific), NULL, NULL, NULL};
 
 // TODO: set scratch_sess to per_thread_data
-thread_local struct session *per_thread_scratch_sess;
+__thread struct session *per_thread_scratch_sess;
 
 inline static void plugin_manager_scratch_session_set(struct session *sess)
 {
