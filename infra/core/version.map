@@ -62,6 +62,7 @@ global:
 	stellar_free;
 	stellar_loopbreak;
 	stellar_get_logger;
+	stellar_reload_log_level;
 	log_print;
 	log_check_level;
 
