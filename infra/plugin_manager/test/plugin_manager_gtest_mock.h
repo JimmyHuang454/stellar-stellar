@@ -5,10 +5,10 @@ extern "C"
 {
 #endif
 
-#include "../plugin_manager_interna.h"
+#include "plugin_manager_interna.h"
 
 #include "stellar/session.h"
-#include "tuple/tuple.h"
+#include "tuple.h"
 
 //mock stellar
 struct stellar

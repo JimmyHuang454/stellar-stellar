@@ -1,4 +1,3 @@
 add_library(packet_io dumpfile_io.cpp marsio_io.cpp packet_io.cpp)
 target_include_directories(packet_io PUBLIC ${CMAKE_CURRENT_LIST_DIR})
-target_include_directories(packet_io PUBLIC ${CMAKE_SOURCE_DIR}/src/stellar)
 target_link_libraries(packet_io marsio pcap packet)

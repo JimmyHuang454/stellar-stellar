@@ -8,9 +8,8 @@ add_library(session_manager
     session_transition.cpp
 )
 target_include_directories(session_manager PUBLIC ${CMAKE_CURRENT_LIST_DIR})
-target_include_directories(session_manager PUBLIC ${CMAKE_SOURCE_DIR}/src/core)
+target_include_directories(session_manager PUBLIC ${CMAKE_SOURCE_DIR}/infra/core)
 target_include_directories(session_manager PUBLIC ${CMAKE_SOURCE_DIR}/include)
-target_include_directories(session_manager PUBLIC ${CMAKE_SOURCE_DIR}/src/utils)
 target_link_libraries(session_manager timeout packet tcp_reassembly)
 
 add_subdirectory(test)
