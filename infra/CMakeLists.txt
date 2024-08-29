@@ -1,21 +1,11 @@
-set(MODULES log tuple packet packet_io snowflake ip_reassembly tcp_reassembly session_manager plugin_manager)
+set(INFRA log tuple packet_parser packet_io snowflake ip_reassembly tcp_reassembly session_manager plugin_manager core)
 set(DEPS bitmap dablooms interval_tree nmx_pool rbtree timeout toml)
-set(PLUGIN http lpi)
+set(DECODERS http lpi)
+set(WHOLE_ARCHIVE ${DEPS} ${INFRA} ${DECODERS})
 
-include_directories(${CMAKE_CURRENT_SOURCE_DIR})
-
-add_subdirectory(log)
-add_subdirectory(tuple)
-add_subdirectory(packet_parser)
-add_subdirectory(packet_io)
-add_subdirectory(snowflake)
-add_subdirectory(ip_reassembly)
-add_subdirectory(tcp_reassembly)
-add_subdirectory(session_manager)
-add_subdirectory(plugin_manager)
-add_subdirectory(core)
-
-set(WHOLE_ARCHIVE core ${DEPS} ${MODULES} ${PLUGIN})
+foreach(infra ${INFRA})
+    add_subdirectory(${infra})
+endforeach()
 
 file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/stellar_devel.c "")
 
