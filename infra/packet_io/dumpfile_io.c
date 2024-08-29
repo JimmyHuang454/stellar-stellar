@@ -25,7 +25,7 @@
 struct dumpfile_io
 {
     enum packet_io_mode mode;
-    uint16_t nr_threads;
+    uint16_t nr_worker_thread;
     char dumpfile_path[256];
 
     pcap_t *pcap;
@@ -152,7 +152,7 @@ static void pcap_pkt_handler(u_char *user, const struct pcap_pkthdr *h, const u_
     uint64_t hash = packet_ldbc_hash(&pkt, PKT_LDBC_METH_OUTERMOST_INT_EXT_IP, PACKET_DIRECTION_OUTGOING);
 
     // push packet to queue
-    struct packet_queue *queue = handle->queue[hash % handle->nr_threads];
+    struct packet_queue *queue = handle->queue[hash % handle->nr_worker_thread];
     while (packet_queue_push(queue, pcap_pkt) == -1)
     {
         if (ATOMIC_READ(&handle->io_thread_need_exit))
@@ -199,7 +199,7 @@ static int all_packet_consumed(struct dumpfile_io *handle)
 {
     uint64_t consumed_pkts = 0;
     uint64_t read_pcap_pkts = ATOMIC_READ(&handle->read_pcap_pkts);
-    for (uint16_t i = 0; i < handle->nr_threads; i++)
+    for (uint16_t i = 0; i < handle->nr_worker_thread; i++)
     {
         consumed_pkts += ATOMIC_READ(&handle->stat[i].pkts_rx);
     }
@@ -287,7 +287,7 @@ erro_out:
  * Public API
  ******************************************************************************/
 
-struct dumpfile_io *dumpfile_io_new(const char *dumpfile_path, enum packet_io_mode mode, uint16_t nr_threads)
+struct dumpfile_io *dumpfile_io_new(const char *dumpfile_path, enum packet_io_mode mode, uint16_t nr_worker_thread)
 {
     pthread_t tid;
     struct dumpfile_io *handle = (struct dumpfile_io *)calloc(1, sizeof(struct dumpfile_io));
@@ -298,11 +298,11 @@ struct dumpfile_io *dumpfile_io_new(const char *dumpfile_path, enum packet_io_mo
     }
 
     handle->mode = mode;
-    handle->nr_threads = nr_threads;
+    handle->nr_worker_thread = nr_worker_thread;
     handle->logger = __thread_local_logger;
     strncpy(handle->dumpfile_path, dumpfile_path, MIN(strlen(dumpfile_path), sizeof(handle->dumpfile_path)));
 
-    for (uint16_t i = 0; i < handle->nr_threads; i++)
+    for (uint16_t i = 0; i < handle->nr_worker_thread; i++)
     {
         handle->queue[i] = packet_queue_new(MAX_PACKET_QUEUE_SIZE);
         if (handle->queue[i] == NULL)
@@ -336,7 +336,7 @@ void dumpfile_io_free(struct dumpfile_io *handle)
         }
 
         struct pcap_pkt *pcap_pkt = NULL;
-        for (uint16_t i = 0; i < handle->nr_threads; i++)
+        for (uint16_t i = 0; i < handle->nr_worker_thread; i++)
         {
             while (1)
             {

@@ -64,7 +64,7 @@ struct packet_io_options
     char app_symbol[64];
     char dev_symbol[64];
 
-    uint16_t nr_threads;
+    uint16_t nr_worker_thread;
     uint16_t cpu_mask[MAX_THREAD_NUM];
 };
 

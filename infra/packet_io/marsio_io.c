@@ -175,12 +175,12 @@ static inline int is_keepalive_packet(const char *data, int len)
  * Public API
  ******************************************************************************/
 
-struct marsio_io *marsio_io_new(const char *app_symbol, const char *dev_symbol, uint16_t *cpu_mask, uint16_t nr_threads)
+struct marsio_io *marsio_io_new(const char *app_symbol, const char *dev_symbol, uint16_t *cpu_mask, uint16_t nr_worker_thread)
 {
     int opt = 1;
     cpu_set_t coremask;
     CPU_ZERO(&coremask);
-    for (uint16_t i = 0; i < nr_threads; i++)
+    for (uint16_t i = 0; i < nr_worker_thread; i++)
     {
         CPU_SET(cpu_mask[i], &coremask);
     }
@@ -205,7 +205,7 @@ struct marsio_io *marsio_io_new(const char *app_symbol, const char *dev_symbol, 
         PACKET_IO_LOG_ERROR("unable to init marsio instance");
         goto error_out;
     }
-    handle->mr_dev = marsio_open_device(handle->mr_ins, dev_symbol, nr_threads, nr_threads);
+    handle->mr_dev = marsio_open_device(handle->mr_ins, dev_symbol, nr_worker_thread, nr_worker_thread);
     if (handle->mr_dev == NULL)
     {
         PACKET_IO_LOG_ERROR("unable to open marsio device");

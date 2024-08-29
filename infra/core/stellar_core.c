@@ -42,7 +42,6 @@ struct stellar_thread
     pthread_t tid;
     uint16_t idx;
     uint64_t is_runing;
-    uint64_t last_free_expired_session_timestamp;
     uint64_t last_free_expired_ip_frag_timestamp;
     uint64_t last_merge_thread_stat_timestamp;
     struct snowflake *snowflake;
@@ -60,6 +59,7 @@ struct stellar_runtime
     struct packet_io *packet_io;
     struct plugin_manager_schema *plug_mgr;
     struct stellar_thread threads[MAX_THREAD_NUM];
+    struct session_manager_config *sess_mgr_cfg;
 };
 
 struct stellar
@@ -83,101 +83,45 @@ uint64_t stellar_generate_session_id(uint64_t now_sec);
 
 static void update_session_stat(struct session *sess, struct packet *pkt)
 {
-    if (sess)
+    enum flow_direction dir = session_get_current_flow_direction(sess);
+    assert(dir != FLOW_DIRECTION_NONE);
+    int is_ctrl = packet_is_ctrl(pkt);
+    uint16_t len = packet_get_raw_len(pkt);
+    switch (packet_get_action(pkt))
     {
-        enum flow_direction dir = session_get_current_flow_direction(sess);
-        assert(dir != FLOW_DIRECTION_NONE);
-        int is_ctrl = packet_is_ctrl(pkt);
-        uint16_t len = packet_get_raw_len(pkt);
-        switch (packet_get_action(pkt))
-        {
-        case PACKET_ACTION_DROP:
-            session_inc_stat(sess, dir, (is_ctrl ? STAT_CONTROL_PACKETS_DROPPED : STAT_RAW_PACKETS_DROPPED), 1);
-            session_inc_stat(sess, dir, (is_ctrl ? STAT_CONTROL_BYTES_DROPPED : STAT_RAW_BYTES_DROPPED), len);
-            break;
-        case PACKET_ACTION_FORWARD:
-            session_inc_stat(sess, dir, (is_ctrl ? STAT_CONTROL_PACKETS_TRANSMITTED : STAT_RAW_PACKETS_TRANSMITTED), 1);
-            session_inc_stat(sess, dir, (is_ctrl ? STAT_CONTROL_BYTES_TRANSMITTED : STAT_RAW_BYTES_TRANSMITTED), len);
-            break;
-        default:
-            assert(0);
-            break;
-        }
-
-        session_set_current_packet(sess, NULL);
-        session_set_current_flow_direction(sess, FLOW_DIRECTION_NONE);
+    case PACKET_ACTION_DROP:
+        session_inc_stat(sess, dir, (is_ctrl ? STAT_CONTROL_PACKETS_DROPPED : STAT_RAW_PACKETS_DROPPED), 1);
+        session_inc_stat(sess, dir, (is_ctrl ? STAT_CONTROL_BYTES_DROPPED : STAT_RAW_BYTES_DROPPED), len);
+        break;
+    case PACKET_ACTION_FORWARD:
+        session_inc_stat(sess, dir, (is_ctrl ? STAT_CONTROL_PACKETS_TRANSMITTED : STAT_RAW_PACKETS_TRANSMITTED), 1);
+        session_inc_stat(sess, dir, (is_ctrl ? STAT_CONTROL_BYTES_TRANSMITTED : STAT_RAW_BYTES_TRANSMITTED), len);
+        break;
+    default:
+        assert(0);
+        break;
     }
 }
 
-static inline void free_evicted_sessions(struct session_manager *sess_mgr, uint64_t max_free)
+static inline void clean_session(struct session_manager *sess_mgr, uint64_t now_ms)
 {
-    void *plugin_ctx = NULL;
+    struct plugin_manager_runtime *plugin_ctx = NULL;
     struct session *sess = NULL;
-    for (uint64_t i = 0; i < max_free; i++)
+    struct session *cleaned_sess[RX_BURST_MAX * 16];
+    uint64_t nr_sess_cleaned = session_manager_clean_session(sess_mgr, now_ms, cleaned_sess, sizeof(cleaned_sess) / sizeof(cleaned_sess[0]));
+    for (uint64_t j = 0; j < nr_sess_cleaned; j++)
     {
-        sess = session_manager_get_evicted_session(sess_mgr);
-        if (sess)
-        {
-            plugin_ctx = session_get_user_data(sess);
-            plugin_manager_on_session_closing(sess);
-            plugin_manager_session_runtime_free((struct plugin_manager_runtime *)plugin_ctx);
-            session_manager_free_session(sess_mgr, sess);
-        }
-        else
-        {
-            break;
-        }
+        sess = cleaned_sess[j];
+        plugin_ctx = (struct plugin_manager_runtime *)session_get_user_data(sess);
+        plugin_manager_on_session_closing(sess);
+        plugin_manager_session_runtime_free(plugin_ctx);
+        session_manager_free_session(sess_mgr, sess);
     }
-}
-
-static inline void free_expired_sessions(struct session_manager *sess_mgr, uint64_t max_free, uint64_t now_ms)
-{
-    void *plugin_ctx = NULL;
-    struct session *sess = NULL;
-    for (uint64_t i = 0; i < max_free; i++)
-    {
-        sess = session_manager_get_expired_session(sess_mgr, now_ms);
-        if (sess)
-        {
-            plugin_ctx = session_get_user_data(sess);
-            plugin_manager_on_session_closing(sess);
-            plugin_manager_session_runtime_free((struct plugin_manager_runtime *)plugin_ctx);
-            session_manager_free_session(sess_mgr, sess);
-        }
-        else
-        {
-            break;
-        }
-    }
-}
-
-static inline void merge_thread_stat(struct stellar_thread *thread)
-{
-    struct stellar *st = thread->st;
-    struct stellar_runtime *runtime = &st->runtime;
-    struct thread_stat thr_stat = {
-        .packet_io = packet_io_stat(runtime->packet_io, thread->idx),
-        .ip_reassembly = ip_reassembly_stat(thread->ip_mgr),
-        .session_mgr = session_manager_stat(thread->sess_mgr),
-    };
-    stellar_stat_merge(runtime->stat, &thr_stat, thread->idx);
-}
-
-static inline void print_thread_stat(struct stellar_thread *thread)
-{
-    struct stellar *st = thread->st;
-    struct stellar_runtime *runtime = &st->runtime;
-    struct thread_stat thr_stat = {
-        .packet_io = packet_io_stat(runtime->packet_io, thread->idx),
-        .ip_reassembly = ip_reassembly_stat(thread->ip_mgr),
-        .session_mgr = session_manager_stat(thread->sess_mgr),
-    };
-    stellar_stat_print(runtime->stat, &thr_stat, thread->idx);
 }
 
 static void *worker_thread(void *arg)
 {
-    int nr_recv;
+    int nr_pkt_received = 0;
     uint64_t now_ms = 0;
     char thd_name[16] = {0};
     void *plugin_ctx = NULL;
@@ -194,9 +138,12 @@ static void *worker_thread(void *arg)
     struct stellar_runtime *runtime = &st->runtime;
     struct packet_io *packet_io = runtime->packet_io;
     struct plugin_manager_schema *plug_mgr = runtime->plug_mgr;
-    uint64_t free_expired_session_interval = config->sched_opts.free_expired_session_interval;
-    uint64_t free_expired_session_batch = config->sched_opts.free_expired_session_batch;
-    uint64_t force_session_expire_before_exit = config->sched_opts.force_session_expire_before_exit;
+    struct thread_stat thr_stat = {
+        .packet_io = packet_io_stat(packet_io, thread->idx),
+        .ip_reassembly = ip_reassembly_stat(ip_reass),
+        .session_mgr = session_manager_stat(sess_mgr),
+    };
+
     uint64_t free_expired_ip_frag_interval = config->sched_opts.free_expired_ip_frag_interval;
     uint64_t free_expired_ip_frag_batch = config->sched_opts.free_expired_ip_frag_batch;
     uint64_t merge_stat_interval = config->sched_opts.merge_stat_interval;
@@ -237,13 +184,13 @@ static void *worker_thread(void *arg)
          * Suggestion: After modifying the system time, restart the service to ensure consistent timing.
          */
         now_ms = clock_get_real_time_ms();
-        nr_recv = packet_io_input(packet_io, thr_idx, packets, RX_BURST_MAX);
-        if (nr_recv == 0)
+        nr_pkt_received = packet_io_input(packet_io, thr_idx, packets, RX_BURST_MAX);
+        if (nr_pkt_received == 0)
         {
             goto idle_tasks;
         }
 
-        for (int i = 0; i < nr_recv; i++)
+        for (int i = 0; i < nr_pkt_received; i++)
         {
             sess = NULL;
             defraged_pkt = NULL;
@@ -300,11 +247,19 @@ static void *worker_thread(void *arg)
                 plugin_manager_on_packet_output(plug_mgr, pkt);
             }
 
-            if (sess && session_get_current_state(sess) == SESSION_STATE_DISCARD)
+            if (sess)
             {
-                packet_set_action(pkt, PACKET_ACTION_DROP);
+                if (session_get_current_state(sess) == SESSION_STATE_DISCARD)
+
+                {
+                    packet_set_action(pkt, PACKET_ACTION_DROP);
+                }
+
+                update_session_stat(sess, pkt);
+                session_set_current_packet(sess, NULL);
+                session_set_current_flow_direction(sess, FLOW_DIRECTION_NONE);
             }
-            update_session_stat(sess, pkt);
+
             if (packet_get_action(pkt) == PACKET_ACTION_DROP)
             {
                 if (pkt == defraged_pkt)
@@ -334,21 +289,13 @@ static void *worker_thread(void *arg)
         }
 
     idle_tasks:
-        // nr_recv packet atmost trigger nr_recv session evicted
-        free_evicted_sessions(sess_mgr, nr_recv);
+        clean_session(sess_mgr, now_ms);
         plugin_manager_on_polling(plug_mgr);
-
-        // per free_expired_session_interval MAX free_expired_session_batch sessions are released
-        if (now_ms - thread->last_free_expired_session_timestamp >= free_expired_session_interval)
-        {
-            free_expired_sessions(sess_mgr, free_expired_session_batch, now_ms);
-            thread->last_free_expired_session_timestamp = now_ms;
-        }
 
         // per merge_stat_interval merge thread stat
         if (now_ms - thread->last_merge_thread_stat_timestamp >= merge_stat_interval)
         {
-            merge_thread_stat(thread);
+            stellar_stat_merge(runtime->stat, &thr_stat, thread->idx);
             thread->last_merge_thread_stat_timestamp = now_ms;
         }
 
@@ -359,30 +306,22 @@ static void *worker_thread(void *arg)
             thread->last_free_expired_ip_frag_timestamp = now_ms;
         }
 
-        if (nr_recv == 0)
+        if (nr_pkt_received == 0)
         {
             packet_io_yield(packet_io, thr_idx, packet_io_yield_interval);
         }
     }
 
+    // before exit wait all session close
     while (sess_stat->tcp_sess_used > 0 || sess_stat->udp_sess_used > 0)
     {
-        // force session expire
-        if (force_session_expire_before_exit)
-        {
-            free_expired_sessions(sess_mgr, free_expired_session_batch, UINT64_MAX);
-        }
-        // wait session expire
-        else
-        {
-            now_ms = clock_get_real_time_ms();
-            free_expired_sessions(sess_mgr, free_expired_session_batch, now_ms);
-            usleep(1000); // 1ms
-        }
+        now_ms = clock_get_real_time_ms();
+        clean_session(sess_mgr, now_ms);
+        usleep(1000); // 1ms
     }
 
-    merge_thread_stat(thread);
-    print_thread_stat(thread);
+    stellar_stat_merge(runtime->stat, &thr_stat, thread->idx);
+    stellar_stat_print(runtime->stat, &thr_stat, thread->idx);
 
     ATOMIC_SET(&thread->is_runing, 0);
     CORE_LOG_FATAL("worker thread %d exit", thr_idx);
@@ -394,19 +333,32 @@ static void *worker_thread(void *arg)
  * Stellar Main Function
  ******************************************************************************/
 
+uint64_t stellar_generate_session_id(uint64_t now_sec)
+{
+    if (__current_thread_snowflake == NULL)
+    {
+        printf("get current thread snowflake before set\n");
+        abort();
+        return 0;
+    }
+    else
+    {
+        return snowflake_generate(__current_thread_snowflake, now_sec);
+    }
+}
+
 static int stellar_thread_init(struct stellar *st)
 {
     struct stellar_runtime *runtime = &st->runtime;
     struct stellar_config *config = &st->config;
 
     uint64_t now_ms = clock_get_real_time_ms();
-    for (uint16_t i = 0; i < config->pkt_io_opts.nr_threads; i++)
+    for (uint16_t i = 0; i < config->pkt_io_opts.nr_worker_thread; i++)
     {
         struct stellar_thread *thread = &runtime->threads[i];
         thread->idx = i;
         thread->is_runing = 0;
 
-        thread->last_free_expired_session_timestamp = now_ms;
         thread->last_free_expired_ip_frag_timestamp = now_ms;
         thread->last_merge_thread_stat_timestamp = now_ms;
 
@@ -416,7 +368,7 @@ static int stellar_thread_init(struct stellar *st)
             CORE_LOG_ERROR("unable to create snowflake id generator");
             return -1;
         }
-        thread->sess_mgr = session_manager_new(&config->sess_mgr_opts, now_ms);
+        thread->sess_mgr = session_manager_new(runtime->sess_mgr_cfg, now_ms);
         if (thread->sess_mgr == NULL)
         {
             CORE_LOG_ERROR("unable to create session manager");
@@ -441,7 +393,7 @@ static void stellar_thread_clean(struct stellar *st)
     struct stellar_config *config = &st->config;
 
     CORE_LOG_FATAL("cleaning worker thread context ...");
-    for (uint16_t i = 0; i < config->pkt_io_opts.nr_threads; i++)
+    for (uint16_t i = 0; i < config->pkt_io_opts.nr_worker_thread; i++)
     {
         struct stellar_thread *thread = &runtime->threads[i];
         if (ATOMIC_READ(&thread->is_runing) == 0)
@@ -459,7 +411,7 @@ static int stellar_thread_run(struct stellar *st)
     struct stellar_runtime *runtime = &st->runtime;
     struct stellar_config *config = &st->config;
 
-    for (uint16_t i = 0; i < config->pkt_io_opts.nr_threads; i++)
+    for (uint16_t i = 0; i < config->pkt_io_opts.nr_worker_thread; i++)
     {
         struct stellar_thread *thread = &runtime->threads[i];
         if (pthread_create(&thread->tid, NULL, worker_thread, (void *)thread) < 0)
@@ -478,7 +430,7 @@ static void stellar_thread_join(struct stellar *st)
     struct stellar_config *config = &st->config;
 
     CORE_LOG_FATAL("waiting worker thread stop ...");
-    for (uint16_t i = 0; i < config->pkt_io_opts.nr_threads; i++)
+    for (uint16_t i = 0; i < config->pkt_io_opts.nr_worker_thread; i++)
     {
         struct stellar_thread *thread = &runtime->threads[i];
         while (ATOMIC_READ(&thread->is_runing) == 1)
@@ -532,6 +484,14 @@ struct stellar *stellar_new(const char *stellar_cfg_file, const char *plugin_cfg
     CORE_LOG_FATAL("plugin  config file : %s", st->plugin_cfg_file);
     CORE_LOG_FATAL("log     config file : %s", st->log_cfg_file);
 
+    runtime->sess_mgr_cfg = session_manager_config_new(st->stellar_cfg_file);
+    if (runtime->sess_mgr_cfg == NULL)
+    {
+        CORE_LOG_ERROR("unable to create session manager config");
+        goto error_out;
+    }
+    session_manager_config_print(runtime->sess_mgr_cfg);
+
     if (stellar_config_load(config, st->stellar_cfg_file) != 0)
     {
         CORE_LOG_ERROR("unable to load config file");
@@ -539,7 +499,7 @@ struct stellar *stellar_new(const char *stellar_cfg_file, const char *plugin_cfg
     }
     stellar_config_print(config);
 
-    runtime->stat = stellar_stat_new(config->pkt_io_opts.nr_threads);
+    runtime->stat = stellar_stat_new(config->pkt_io_opts.nr_worker_thread);
     if (runtime->stat == NULL)
     {
         CORE_LOG_ERROR("unable to create stellar stat");
@@ -627,6 +587,7 @@ void stellar_free(struct stellar *st)
         packet_io_free(runtime->packet_io);
         plugin_manager_exit(runtime->plug_mgr);
         stellar_stat_free(runtime->stat);
+        session_manager_config_free(runtime->sess_mgr_cfg);
         CORE_LOG_FATAL("stellar exit\n");
         log_free(runtime->logger);
 
@@ -691,20 +652,6 @@ uint16_t stellar_get_current_thread_index()
     }
 }
 
-uint64_t stellar_generate_session_id(uint64_t now_sec)
-{
-    if (__current_thread_snowflake == NULL)
-    {
-        printf("get current thread snowflake before set\n");
-        abort();
-        return 0;
-    }
-    else
-    {
-        return snowflake_generate(__current_thread_snowflake, now_sec);
-    }
-}
-
 // only send user crafted packet, can't send packet which come from network
 void stellar_send_build_packet(struct stellar *st, struct packet *pkt)
 {
@@ -727,7 +674,7 @@ void stellar_send_build_packet(struct stellar *st, struct packet *pkt)
 
 int stellar_get_worker_thread_num(struct stellar *st)
 {
-    return st->config.pkt_io_opts.nr_threads;
+    return st->config.pkt_io_opts.nr_worker_thread;
 }
 
 struct logger *stellar_get_logger(struct stellar *st)
