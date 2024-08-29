@@ -22,6 +22,7 @@ extern "C"
 {
 #endif
 
+#include <stdbool.h>
 #include <stdlib.h>
 
 struct rb_node

@@ -12,6 +12,7 @@ extern "C"
 {
 #endif
 
+#include <stdbool.h>
 #include "rbtree_augmented.h"
 
 /*
