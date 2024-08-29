@@ -9,7 +9,7 @@ target_link_libraries(
         gtest gmock
 )
 
-target_link_libraries(gtest_lpi PRIVATE -Wl,--whole-archive lpi -Wl,--no-whole-archive)
+#target_link_libraries(gtest_lpi PRIVATE -Wl,--whole-archive lpi -Wl,--no-whole-archive)
 
 set(TEST_NAME "LPI_TEST")
 set(TEST_MAIN ${CMAKE_CURRENT_BINARY_DIR}/gtest_lpi)
