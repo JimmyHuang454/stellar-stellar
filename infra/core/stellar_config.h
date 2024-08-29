@@ -6,14 +6,9 @@ extern "C"
 #endif
 
 #include "packet_io.h"
-#include "ip_reassembly.h"
 
 struct schedule_options
 {
-    // Note: free_expired_ip_frag_interval determines the precision of ip_reassembly timeout
-    uint64_t free_expired_ip_frag_interval; // range: [1, 60000] (ms)
-    uint64_t free_expired_ip_frag_batch;    // range: [1, 60000]
-
     uint64_t merge_stat_interval;  // range: [1, 60000] (ms)
     uint64_t output_stat_interval; // range: [1, 60000] (ms)
 
@@ -30,7 +25,6 @@ struct stellar_config
 {
     struct packet_io_options pkt_io_opts;
     struct snowflake_options snowflake_opts;
-    struct ip_reassembly_options ip_reass_opts;
     struct schedule_options sched_opts;
 };
 

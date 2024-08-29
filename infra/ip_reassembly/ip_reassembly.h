@@ -5,12 +5,15 @@ extern "C"
 {
 #endif
 
-struct ip_reassembly_options
+struct ip_reassembly_config
 {
     uint8_t enable;
-    uint32_t timeout;        // range: [1, 60000]
     uint32_t bucket_entries; // range: [1, 4294967295] (must be power of 2)
     uint32_t bucket_num;     // range: [1, 4294967295]
+
+    uint64_t ip_frag_timeout_ms;                 // range: [1, 60000] (ms)
+    uint64_t ip_frag_expire_polling_interval_ms; // range: [0, 60000] (ms)
+    uint64_t ip_frag_expire_polling_limit;       // range: [1, 1024]
 };
 
 struct __attribute__((aligned(64))) ip_reassembly_stat
@@ -46,9 +49,13 @@ struct __attribute__((aligned(64))) ip_reassembly_stat
     uint64_t ip6_frags_bypass_dup_last_frag;
 };
 
-struct ip_reassembly *ip_reassembly_new(const struct ip_reassembly_options *opts);
+struct ip_reassembly_config *ip_reassembly_config_new(const char *toml_file);
+void ip_reassembly_config_free(struct ip_reassembly_config *cfg);
+void ip_reassembly_config_print(const struct ip_reassembly_config *cfg);
+
+struct ip_reassembly *ip_reassembly_new(const struct ip_reassembly_config *cfg, uint64_t now);
 void ip_reassembly_free(struct ip_reassembly *assy);
-void ip_reassembly_expire(struct ip_reassembly *assy, uint64_t max_free, uint64_t now);
+void ip_reassembly_expire(struct ip_reassembly *assy, uint64_t now);
 struct ip_reassembly_stat *ip_reassembly_stat(struct ip_reassembly *assy);
 
 /*

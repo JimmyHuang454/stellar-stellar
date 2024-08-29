@@ -198,14 +198,16 @@ TEST(IPV4_REASSEMBLE, PADDING_ORDER)
     struct packet *new_pkt;
     const struct layer_private *layer;
     struct ip_reassembly *assy;
-    struct ip_reassembly_options opts = {
+    struct ip_reassembly_config cfg = {
         .enable = true,
-        .timeout = 1,
         .bucket_entries = 16,
         .bucket_num = 8,
+        .ip_frag_timeout_ms = 1,
+        .ip_frag_expire_polling_interval_ms = 0,
+        .ip_frag_expire_polling_limit = 1024,
     };
 
-    assy = ip_reassembly_new(&opts);
+    assy = ip_reassembly_new(&cfg, 0);
     EXPECT_TRUE(assy != NULL);
 
     check_stat(ip_reassembly_stat(assy),
@@ -293,14 +295,16 @@ TEST(IPV4_REASSEMBLE, PADDING_UNORDER)
     struct packet *new_pkt;
     const struct layer_private *layer;
     struct ip_reassembly *assy;
-    struct ip_reassembly_options opts = {
+    struct ip_reassembly_config cfg = {
         .enable = true,
-        .timeout = 1,
         .bucket_entries = 16,
         .bucket_num = 8,
+        .ip_frag_timeout_ms = 1,
+        .ip_frag_expire_polling_interval_ms = 0,
+        .ip_frag_expire_polling_limit = 1024,
     };
 
-    assy = ip_reassembly_new(&opts);
+    assy = ip_reassembly_new(&cfg, 0);
     EXPECT_TRUE(assy != NULL);
 
     check_stat(ip_reassembly_stat(assy),
@@ -387,14 +391,16 @@ TEST(IPV4_REASSEMBLE, EXPIRE)
     struct packet pkt;
     struct packet *new_pkt;
     struct ip_reassembly *assy;
-    struct ip_reassembly_options opts = {
+    struct ip_reassembly_config cfg = {
         .enable = true,
-        .timeout = 1,
         .bucket_entries = 16,
         .bucket_num = 8,
+        .ip_frag_timeout_ms = 1,
+        .ip_frag_expire_polling_interval_ms = 0,
+        .ip_frag_expire_polling_limit = 1024,
     };
 
-    assy = ip_reassembly_new(&opts);
+    assy = ip_reassembly_new(&cfg, 0);
     EXPECT_TRUE(assy != NULL);
 
     check_stat(ip_reassembly_stat(assy),
@@ -441,14 +447,16 @@ TEST(IPV4_REASSEMBLE, DUP_FIRST_FRAG)
     struct packet *new_pkt;
     const struct layer_private *layer;
     struct ip_reassembly *assy;
-    struct ip_reassembly_options opts = {
+    struct ip_reassembly_config cfg = {
         .enable = true,
-        .timeout = 1,
         .bucket_entries = 16,
         .bucket_num = 8,
+        .ip_frag_timeout_ms = 1,
+        .ip_frag_expire_polling_interval_ms = 0,
+        .ip_frag_expire_polling_limit = 1024,
     };
 
-    assy = ip_reassembly_new(&opts);
+    assy = ip_reassembly_new(&cfg, 0);
     EXPECT_TRUE(assy != NULL);
 
     check_stat(ip_reassembly_stat(assy),
@@ -548,14 +556,16 @@ TEST(IPV4_REASSEMBLE, DUP_LAST_FRAG)
     struct packet *new_pkt;
     const struct layer_private *layer;
     struct ip_reassembly *assy;
-    struct ip_reassembly_options opts = {
+    struct ip_reassembly_config cfg = {
         .enable = true,
-        .timeout = 1,
         .bucket_entries = 16,
         .bucket_num = 8,
+        .ip_frag_timeout_ms = 1,
+        .ip_frag_expire_polling_interval_ms = 0,
+        .ip_frag_expire_polling_limit = 1024,
     };
 
-    assy = ip_reassembly_new(&opts);
+    assy = ip_reassembly_new(&cfg, 0);
     EXPECT_TRUE(assy != NULL);
 
     check_stat(ip_reassembly_stat(assy),
@@ -654,14 +664,16 @@ TEST(IPV4_REASSEMBLE, FULL)
     struct packet pkt;
     struct packet *new_pkt;
     struct ip_reassembly *assy;
-    struct ip_reassembly_options opts = {
+    struct ip_reassembly_config cfg = {
         .enable = true,
-        .timeout = 1,
         .bucket_entries = 1,
         .bucket_num = 1,
+        .ip_frag_timeout_ms = 1,
+        .ip_frag_expire_polling_interval_ms = 0,
+        .ip_frag_expire_polling_limit = 1024,
     };
 
-    assy = ip_reassembly_new(&opts);
+    assy = ip_reassembly_new(&cfg, 0);
     EXPECT_TRUE(assy != NULL);
 
     check_stat(ip_reassembly_stat(assy),

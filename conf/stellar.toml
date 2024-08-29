@@ -15,9 +15,12 @@ cpu_mask = [5, 6, 7, 8, 9, 10, 11, 12]
 
 [ip_reassembly]
 enable = 1
-timeout = 10000     # range: [1, 60000] (ms)
 bucket_entries = 32 # range: [1, 4294967295] (must be power of 2)
 bucket_num = 1024   # range: [1, 4294967295]
+
+ip_frag_timeout_ms = 10000             # range: [1, 60000] (ms)
+ip_frag_expire_polling_interval_ms = 0 # range: [0, 60000] (ms)
+ip_frag_expire_polling_limit = 1024    # range: [1, 1024]
 
 [session_manager]
 # max session number
@@ -62,10 +65,6 @@ tcp_reassembly_max_timeout_ms = 10000 # range: [1, 60000] (ms)
 tcp_reassembly_max_segments = 256     # range: [2, 4096]
 
 [schedule]
-# Note: free_expired_ip_frag_interval determines the precision of ip_reassembly timeout
-free_expired_ip_frag_interval = 50 # range: [1, 60000] (ms)
-free_expired_ip_frag_batch = 1000  # range: [1, 60000]
-
 merge_stat_interval = 500   # range: [1, 60000] (ms)
 output_stat_interval = 2000 # range: [1, 60000] (ms)
 

@@ -1,8 +1,10 @@
+#include <errno.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/queue.h>
 #include <assert.h>
 
+#include "toml.h"
 #include "checksum.h"
 #include "crc32_hash.h"
 #include "log_private.h"
@@ -13,6 +15,7 @@
 
 #define IP_REASSEMBLE_DEBUG(format, ...) STELLAR_LOG_DEBUG(__thread_local_logger, "ip_reassembly", format, ##__VA_ARGS__)
 #define IP_REASSEMBLE_ERROR(format, ...) STELLAR_LOG_ERROR(__thread_local_logger, "ip_reassembly", format, ##__VA_ARGS__)
+#define IP_REASSEMBLE_INFO(format, ...) STELLAR_LOG_INFO(__thread_local_logger, "ip_reassembly", format, ##__VA_ARGS__)
 
 #define IPV4_KEYLEN 1
 #define IPV6_KEYLEN 4
@@ -112,15 +115,13 @@ struct ip_frag_pkt
 
 struct ip_reassembly
 {
-    // options
-    bool enable;
-    uint32_t timeout;
-    uint32_t bucket_entries;
+    struct ip_reassembly_config cfg;
 
     // runtime
     uint32_t entry_used;
     uint32_t entry_total;
     uint32_t entry_mask;
+    uint64_t last_clean_expired_frag_ts;
 
     // stats
     struct ip_reassembly_stat stat;
@@ -188,38 +189,6 @@ static inline uint32_t align32pow2(uint32_t x)
 static inline int is_power_of_2(uint32_t n)
 {
     return n && !(n & (n - 1));
-}
-
-static int check_options(const struct ip_reassembly_options *opts)
-{
-    if (opts == NULL)
-    {
-        IP_REASSEMBLE_DEBUG("invalid options");
-        return -1;
-    }
-
-    if (opts->enable)
-    {
-        if (opts->timeout < 1 || opts->timeout > 60000)
-        {
-            IP_REASSEMBLE_DEBUG("invalid timeout: %u, supported range: [1, 60000]", opts->timeout);
-            return -1;
-        }
-
-        if (opts->bucket_entries < 1 || is_power_of_2(opts->bucket_entries) == 0)
-        {
-            IP_REASSEMBLE_DEBUG("invalid bucket_entries: %u, must be power of 2", opts->bucket_entries);
-            return -1;
-        }
-
-        if (opts->bucket_num == 0)
-        {
-            IP_REASSEMBLE_DEBUG("invalid bucket_num: %u, supported range: [1, 4294967295]", opts->bucket_num);
-            return -1;
-        }
-    }
-
-    return 0;
 }
 
 /******************************************************************************
@@ -517,9 +486,9 @@ static struct ip_frag_pkt *ip_reassembly_find_frag_pkt(struct ip_reassembly *ass
     // search in the bucket
     struct ip_frag_pkt *old = NULL;
     struct ip_frag_pkt *empty = NULL;
-    uint64_t timeout = assy->timeout;
-    uint32_t assoc = assy->bucket_entries;
-    for (uint32_t i = 0; i != assoc; i++)
+    uint64_t timeout = assy->cfg.ip_frag_timeout_ms;
+    uint32_t entries = assy->cfg.bucket_entries;
+    for (uint32_t i = 0; i != entries; i++)
     {
         if (ip_frag_key_cmp(key, &p1[i].key) == 0)
         {
@@ -594,7 +563,7 @@ static struct ip_frag_pkt *ip_reassembly_update_frag_pkt(struct ip_reassembly *a
     else
     {
         // expired
-        if (assy->timeout + frag_pkt->create_time <= now)
+        if (assy->cfg.ip_frag_timeout_ms + frag_pkt->create_time <= now)
         {
             IP_REASSEMBLE_DEBUG1("add ip frag pkt success: reuse expired entry", key);
             IP_REASSEMBLY_STAT_INC(&assy->stat, defrags_failed_timeout, key);
@@ -757,29 +726,144 @@ error_out_overlap:
  * Public API
  ******************************************************************************/
 
-struct ip_reassembly *ip_reassembly_new(const struct ip_reassembly_options *opts)
+#define PARSE_AND_CHECK_NUM(table, key, val, min, max)                                                                     \
+    do                                                                                                                     \
+    {                                                                                                                      \
+        const char *ptr = toml_raw_in(table, (key));                                                                       \
+        if (ptr == NULL)                                                                                                   \
+        {                                                                                                                  \
+            IP_REASSEMBLE_ERROR("config file missing ip_reassembly.%s", (key));                                            \
+            goto error_out;                                                                                                \
+        }                                                                                                                  \
+        (val) = atoll(ptr);                                                                                                \
+        if ((val) < (min) || (val) > (max))                                                                                \
+        {                                                                                                                  \
+            IP_REASSEMBLE_ERROR("invalid ip_reassembly.%s: %lu, supported range: [%lu, %lu]", (key), (val), (min), (max)); \
+            goto error_out;                                                                                                \
+        }                                                                                                                  \
+    } while (0)
+
+int ip_reassembly_config_load(struct ip_reassembly_config *cfg, const char *toml_file)
 {
-    if (check_options(opts) == -1)
+    int ret = -1;
+    char errbuf[200];
+    FILE *fp = NULL;
+    toml_table_t *root = NULL;
+    toml_table_t *table = NULL;
+    uint64_t zero = 0; // make compiler happy
+
+    fp = fopen(toml_file, "r");
+    if (fp == NULL)
+    {
+        IP_REASSEMBLE_ERROR("config file %s open failed, %s", toml_file, strerror(errno));
+        goto error_out;
+    }
+
+    root = toml_parse_file(fp, errbuf, sizeof(errbuf));
+    if (root == NULL)
+    {
+        IP_REASSEMBLE_ERROR("config file %s parse failed, %s", toml_file, errbuf);
+        goto error_out;
+    }
+
+    table = toml_table_in(root, "ip_reassembly");
+    if (table == NULL)
+    {
+        IP_REASSEMBLE_ERROR("config file %s missing ip_reassembly", toml_file);
+        goto error_out;
+    }
+
+    PARSE_AND_CHECK_NUM(table, "enable", cfg->enable, zero, 1);
+
+    if (cfg->enable)
+    {
+        PARSE_AND_CHECK_NUM(table, "bucket_entries", cfg->bucket_entries, 1, 4294967295);
+        PARSE_AND_CHECK_NUM(table, "bucket_num", cfg->bucket_num, 1, 4294967295);
+        PARSE_AND_CHECK_NUM(table, "ip_frag_timeout_ms", cfg->ip_frag_timeout_ms, 1, 60000);
+        PARSE_AND_CHECK_NUM(table, "ip_frag_expire_polling_interval_ms", cfg->ip_frag_expire_polling_interval_ms, zero, 60000);
+        PARSE_AND_CHECK_NUM(table, "ip_frag_expire_polling_limit", cfg->ip_frag_expire_polling_limit, 1, 1024);
+
+        if (is_power_of_2(cfg->bucket_entries) == 0)
+        {
+            IP_REASSEMBLE_ERROR("invalid ip_reassembly.bucket_entries: %lu, must be power of 2", cfg->bucket_entries);
+            goto error_out;
+        }
+    }
+
+    ret = 0;
+error_out:
+    if (root)
+    {
+        toml_free(root);
+    }
+    if (fp)
+    {
+        fclose(fp);
+    }
+
+    return ret;
+}
+
+struct ip_reassembly_config *ip_reassembly_config_new(const char *toml_file)
+{
+    if (toml_file == NULL)
     {
         return NULL;
     }
 
+    struct ip_reassembly_config *cfg = (struct ip_reassembly_config *)calloc(1, sizeof(struct ip_reassembly_config));
+    if (cfg == NULL)
+    {
+        return NULL;
+    }
+
+    if (ip_reassembly_config_load(cfg, toml_file) == -1)
+    {
+        ip_reassembly_config_free(cfg);
+        return NULL;
+    }
+
+    return cfg;
+}
+
+void ip_reassembly_config_free(struct ip_reassembly_config *cfg)
+{
+    if (cfg)
+    {
+        free(cfg);
+        cfg = NULL;
+    }
+}
+
+void ip_reassembly_config_print(const struct ip_reassembly_config *cfg)
+{
+    if (cfg)
+    {
+        IP_REASSEMBLE_INFO("ip_reassembly.enable                             : %u", cfg->enable);
+        IP_REASSEMBLE_INFO("ip_reassembly.bucket_entries                     : %u", cfg->bucket_entries);
+        IP_REASSEMBLE_INFO("ip_reassembly.bucket_num                         : %u", cfg->bucket_num);
+        IP_REASSEMBLE_INFO("ip_reassembly.ip_frag_timeout_ms                 : %lu", cfg->ip_frag_timeout_ms);
+        IP_REASSEMBLE_INFO("ip_reassembly.ip_frag_expire_polling_interval_ms : %lu", cfg->ip_frag_expire_polling_interval_ms);
+        IP_REASSEMBLE_INFO("ip_reassembly.ip_frag_expire_polling_limit       : %lu", cfg->ip_frag_expire_polling_limit);
+    }
+}
+
+struct ip_reassembly *ip_reassembly_new(const struct ip_reassembly_config *cfg, uint64_t now_ms)
+{
     struct ip_reassembly *assy = (struct ip_reassembly *)calloc(1, sizeof(struct ip_reassembly));
     if (assy == NULL)
     {
         IP_REASSEMBLE_ERROR("unable to allocate memory");
         return NULL;
     }
-    assy->enable = opts->enable;
-    assy->timeout = opts->timeout;
-    assy->bucket_entries = opts->bucket_entries;
+    memcpy(&assy->cfg, cfg, sizeof(struct ip_reassembly_config));
 
-    if (!assy->enable)
+    if (!assy->cfg.enable)
     {
         return assy;
     }
 
-    uint64_t entry_total = align32pow2(opts->bucket_num) * assy->bucket_entries * IP_FRAG_HASH_FNUM;
+    uint64_t entry_total = align32pow2(assy->cfg.bucket_num) * assy->cfg.bucket_entries * IP_FRAG_HASH_FNUM;
     if (entry_total > UINT32_MAX)
     {
         IP_REASSEMBLE_ERROR("bucket_num * bucket_entries is too large");
@@ -787,8 +871,9 @@ struct ip_reassembly *ip_reassembly_new(const struct ip_reassembly_options *opts
         return NULL;
     }
 
+    assy->last_clean_expired_frag_ts = now_ms;
     assy->entry_total = (uint32_t)entry_total;
-    assy->entry_mask = (assy->entry_total - 1) & ~(assy->bucket_entries - 1);
+    assy->entry_mask = (assy->entry_total - 1) & ~(assy->cfg.bucket_entries - 1);
     assy->table = (struct ip_frag_pkt *)calloc(assy->entry_total, sizeof(struct ip_frag_pkt));
     if (assy->table == NULL)
     {
@@ -821,11 +906,20 @@ void ip_reassembly_free(struct ip_reassembly *assy)
     }
 }
 
-void ip_reassembly_expire(struct ip_reassembly *assy, uint64_t max_free, uint64_t now)
+void ip_reassembly_expire(struct ip_reassembly *assy, uint64_t now)
 {
-    uint64_t count = 0;
+    if (now - assy->last_clean_expired_frag_ts >= assy->cfg.ip_frag_expire_polling_interval_ms)
+    {
+        assy->last_clean_expired_frag_ts = now;
+    }
+    else
+    {
+        return;
+    }
+
+    uint64_t cleaned_frags = 0;
     struct ip_frag_pkt *frag_pkt = NULL;
-    uint64_t timeout = assy->timeout;
+    uint64_t timeout = assy->cfg.ip_frag_timeout_ms;
     TAILQ_FOREACH(frag_pkt, &assy->lru, lru)
     {
         if (timeout + frag_pkt->create_time <= now)
@@ -833,9 +927,9 @@ void ip_reassembly_expire(struct ip_reassembly *assy, uint64_t max_free, uint64_
             IP_REASSEMBLE_DEBUG1("expire ip frag pkt: discarding old fragmented packets", &frag_pkt->key);
             IP_REASSEMBLY_STAT_INC(&assy->stat, defrags_failed_timeout, &frag_pkt->key);
             ip_reassembly_del_frag_pkt(assy, frag_pkt);
-            count++;
+            cleaned_frags++;
 
-            if (count >= max_free)
+            if (cleaned_frags >= assy->cfg.ip_frag_expire_polling_limit)
             {
                 break;
             }
@@ -869,7 +963,7 @@ struct packet *ip_reassembly_packet(struct ip_reassembly *assy, const struct pac
     struct packet *pkt1;
     struct packet *pkt2;
 
-    if (!assy->enable)
+    if (!assy->cfg.enable)
     {
         return NULL;
     }
