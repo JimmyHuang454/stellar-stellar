@@ -32,7 +32,7 @@ int packet_io_config_load(struct packet_io_config *cfg, const char *toml_file)
     int ret = -1;
     const char *ptr;
     char *ptr_mode = NULL;
-    char *ptr_dumpfile_path = NULL;
+    char *ptr_pcap_path = NULL;
     char *ptr_app_symbol = NULL;
     char *ptr_dev_symbol = NULL;
     char errbuf[200];
@@ -89,12 +89,12 @@ int packet_io_config_load(struct packet_io_config *cfg, const char *toml_file)
     if (cfg->mode == PACKET_IO_PCAPFILE || cfg->mode == PACKET_IO_PCAPLIST)
     {
         ptr = toml_raw_in(table, "pcap_path");
-        if (ptr == NULL || toml_rtos(ptr, &ptr_dumpfile_path) != 0)
+        if (ptr == NULL || toml_rtos(ptr, &ptr_pcap_path) != 0)
         {
             PACKET_IO_LOG_ERROR("config file missing packet_io.pcap_path");
             goto error_out;
         }
-        strcpy(cfg->pcap_path, ptr_dumpfile_path);
+        strcpy(cfg->pcap_path, ptr_pcap_path);
     }
     else
     {
@@ -164,9 +164,9 @@ error_out:
     {
         free(ptr_mode);
     }
-    if (ptr_dumpfile_path)
+    if (ptr_pcap_path)
     {
-        free(ptr_dumpfile_path);
+        free(ptr_pcap_path);
     }
     if (ptr_app_symbol)
     {

@@ -4,10 +4,9 @@
 #include <sys/queue.h>
 #include <assert.h>
 
-#include "toml.h"
+#include "utils.h"
 #include "checksum.h"
 #include "crc32_hash.h"
-#include "log_private.h"
 #include "ip_reassembly.h"
 #include "packet_parser.h"
 #include "packet_helper.h"
@@ -726,84 +725,6 @@ error_out_overlap:
  * Public API
  ******************************************************************************/
 
-#define PARSE_AND_CHECK_NUM(table, key, val, min, max)                                                                     \
-    do                                                                                                                     \
-    {                                                                                                                      \
-        const char *ptr = toml_raw_in(table, (key));                                                                       \
-        if (ptr == NULL)                                                                                                   \
-        {                                                                                                                  \
-            IP_REASSEMBLE_ERROR("config file missing ip_reassembly.%s", (key));                                            \
-            goto error_out;                                                                                                \
-        }                                                                                                                  \
-        (val) = atoll(ptr);                                                                                                \
-        if ((val) < (min) || (val) > (max))                                                                                \
-        {                                                                                                                  \
-            IP_REASSEMBLE_ERROR("invalid ip_reassembly.%s: %lu, supported range: [%lu, %lu]", (key), (val), (min), (max)); \
-            goto error_out;                                                                                                \
-        }                                                                                                                  \
-    } while (0)
-
-int ip_reassembly_config_load(struct ip_reassembly_config *cfg, const char *toml_file)
-{
-    int ret = -1;
-    char errbuf[200];
-    FILE *fp = NULL;
-    toml_table_t *root = NULL;
-    toml_table_t *table = NULL;
-    uint64_t zero = 0; // make compiler happy
-
-    fp = fopen(toml_file, "r");
-    if (fp == NULL)
-    {
-        IP_REASSEMBLE_ERROR("config file %s open failed, %s", toml_file, strerror(errno));
-        goto error_out;
-    }
-
-    root = toml_parse_file(fp, errbuf, sizeof(errbuf));
-    if (root == NULL)
-    {
-        IP_REASSEMBLE_ERROR("config file %s parse failed, %s", toml_file, errbuf);
-        goto error_out;
-    }
-
-    table = toml_table_in(root, "ip_reassembly");
-    if (table == NULL)
-    {
-        IP_REASSEMBLE_ERROR("config file %s missing ip_reassembly", toml_file);
-        goto error_out;
-    }
-
-    PARSE_AND_CHECK_NUM(table, "enable", cfg->enable, zero, 1);
-
-    if (cfg->enable)
-    {
-        PARSE_AND_CHECK_NUM(table, "bucket_entries", cfg->bucket_entries, 1, 4294967295);
-        PARSE_AND_CHECK_NUM(table, "bucket_num", cfg->bucket_num, 1, 4294967295);
-        PARSE_AND_CHECK_NUM(table, "ip_frag_timeout_ms", cfg->ip_frag_timeout_ms, 1, 60000);
-        PARSE_AND_CHECK_NUM(table, "ip_frag_expire_polling_interval_ms", cfg->ip_frag_expire_polling_interval_ms, zero, 60000);
-        PARSE_AND_CHECK_NUM(table, "ip_frag_expire_polling_limit", cfg->ip_frag_expire_polling_limit, 1, 1024);
-
-        if (is_power_of_2(cfg->bucket_entries) == 0)
-        {
-            IP_REASSEMBLE_ERROR("invalid ip_reassembly.bucket_entries: %lu, must be power of 2", cfg->bucket_entries);
-            goto error_out;
-        }
-    }
-
-    ret = 0;
-error_out:
-    if (root)
-    {
-        toml_free(root);
-    }
-    if (fp)
-    {
-        fclose(fp);
-    }
-
-    return ret;
-}
-
 struct ip_reassembly_config *ip_reassembly_config_new(const char *toml_file)
 {
     if (toml_file == NULL)
@@ -817,7 +738,20 @@ struct ip_reassembly_config *ip_reassembly_config_new(const char *toml_file)
         return NULL;
     }
 
-    if (ip_reassembly_config_load(cfg, toml_file) == -1)
+    int ret = 0;
+    ret += load_and_validate_toml_integer_config(toml_file, "ip_reassembly.enable", (uint64_t *)&cfg->enable, 0, 1);
+    ret += load_and_validate_toml_integer_config(toml_file, "ip_reassembly.bucket_entries", (uint64_t *)&cfg->bucket_entries, 1, 4294967295);
+    ret += load_and_validate_toml_integer_config(toml_file, "ip_reassembly.bucket_num", (uint64_t *)&cfg->bucket_num, 1, 4294967295);
+    ret += load_and_validate_toml_integer_config(toml_file, "ip_reassembly.ip_frag_timeout_ms", (uint64_t *)&cfg->ip_frag_timeout_ms, 1, 60000);
+    ret += load_and_validate_toml_integer_config(toml_file, "ip_reassembly.ip_frag_expire_polling_interval_ms", (uint64_t *)&cfg->ip_frag_expire_polling_interval_ms, 0, 60000);
+    ret += load_and_validate_toml_integer_config(toml_file, "ip_reassembly.ip_frag_expire_polling_limit", (uint64_t *)&cfg->ip_frag_expire_polling_limit, 1, 1024);
+
+    if (is_power_of_2(cfg->bucket_entries) == 0)
+    {
+        IP_REASSEMBLE_ERROR("invalid ip_reassembly.bucket_entries: %lu, must be power of 2", cfg->bucket_entries);
+        ret += -1;
+    }
+    if (ret != 0)
     {
         ip_reassembly_config_free(cfg);
         return NULL;
