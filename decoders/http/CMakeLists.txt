@@ -1,6 +1,3 @@
-add_definitions(-fPIC)
-include_directories(${CMAKE_BINARY_DIR}/vendor/llhttp/include)
-include_directories(${CMAKE_BINARY_DIR}/vendor/brotli/include)
 include_directories(${CMAKE_SOURCE_DIR}/deps)
 
 set(HTTP_SRC http_decoder.cpp http_decoder_utils.cpp http_decoder_half.cpp

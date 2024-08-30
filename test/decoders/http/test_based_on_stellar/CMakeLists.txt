@@ -6,14 +6,9 @@ set(TEST_MAIN http_test_main)
 
 include_directories(${CMAKE_SOURCE_DIR}/include)
 include_directories(${CMAKE_SOURCE_DIR}/test)
-include_directories(/usr/local/include/cjson)
-include_directories(/opt/tsg/framework/include/stellar)
-include_directories(/opt/MESA/include/MESA)
-include_directories(/opt/tsg/stellar/include/)
 
 #various ways to add -rdynamic for centos7, centos8, and different cmake version
 add_definitions(-rdynamic)
-link_directories(${SAPP_DEVEL_DIR})
 
 # assemble test env
 add_test(NAME HTTP_MKDIR_METRIC COMMAND sh -c "mkdir -p ${TEST_RUN_DIR}/metrics; mkdir -p ${TEST_RUN_DIR}/plugin; mkdir -p ${TEST_RUN_DIR}/log; mkdir -p ${TEST_RUN_DIR}/pcap")

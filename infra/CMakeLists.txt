@@ -1,5 +1,5 @@
-set(INFRA log tuple packet_parser packet_io snowflake ip_reassembly tcp_reassembly session_manager plugin_manager core)
-set(DEPS bitmap dablooms interval_tree nmx_pool rbtree timeout toml)
+set(INFRA tuple packet_parser packet_io snowflake ip_reassembly tcp_reassembly session_manager plugin_manager core)
+set(DEPS bitmap dablooms interval_tree logger nmx_pool rbtree timeout toml)
 set(DECODERS http lpi)
 set(WHOLE_ARCHIVE ${DEPS} ${INFRA} ${DECODERS})
 

@@ -17,7 +17,7 @@
 #include "stellar/session.h"
 #include "stellar/stellar_mq.h"
 
-#include "cjson/cJSON.h"
+#include "cJSON.h"
 
 
 struct gtest_json_result
