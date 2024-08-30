@@ -9,7 +9,7 @@ function(packet_inject_add_case EXEC_NAME)
     add_executable(${EXEC_NAME} ${EXEC_NAME}.cpp)
     target_include_directories(${EXEC_NAME} PUBLIC ${CMAKE_SOURCE_DIR}/include/)
     target_link_libraries(${EXEC_NAME} PRIVATE "-rdynamic")
-    target_link_libraries(${EXEC_NAME} PRIVATE stellar_devel gtest)
+    target_link_libraries(${EXEC_NAME} PRIVATE stellar_lib gtest)
     gtest_discover_tests(${EXEC_NAME})
 endfunction()
 

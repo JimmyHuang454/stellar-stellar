@@ -21,7 +21,7 @@ include_directories(${PROJECT_SOURCE_DIR}/include/stellar)
 aux_source_directory(${PROJECT_SOURCE_DIR}/deps/toml PERF_TEST_DEP_SRC)
 
 add_executable(gtest_http http_decoder_gtest.cpp ${PROJECT_SOURCE_DIR}/decoders/http/http_decoder_utils.cpp)
-target_link_libraries(gtest_http gtest stellar_devel llhttp-static)
+target_link_libraries(gtest_http gtest stellar_lib llhttp-static)
 
 add_executable(http_test_main plugin_test_main.cpp)
 set_target_properties(http_test_main 
@@ -35,7 +35,7 @@ set_target_properties(http_test_main
     "-rdynamic" 
     )
 set(LINK_FLAGS "-rdynamic")
-target_link_libraries(http_test_main gtest cjson-static stellar_devel llhttp-static)
+target_link_libraries(http_test_main gtest cjson-static stellar_lib llhttp-static)
 
 add_subdirectory(test_based_on_stellar)
 

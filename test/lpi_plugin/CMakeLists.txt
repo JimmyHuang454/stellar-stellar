@@ -4,7 +4,7 @@ target_include_directories(gtest_lpi PRIVATE ${CMAKE_SOURCE_DIR}/deps/)
 target_include_directories(gtest_lpi PRIVATE ${CMAKE_SOURCE_DIR}/decoders/lpi)
 
 target_link_libraries(
-        gtest_lpi PRIVATE stellar_devel cjson-static 
+        gtest_lpi PRIVATE stellar_lib cjson-static 
         dl "-rdynamic"
         gtest gmock
 )
