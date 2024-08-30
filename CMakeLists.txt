@@ -78,7 +78,7 @@ include_directories(${CMAKE_SOURCE_DIR}/deps)
 
 enable_testing()
 add_subdirectory(conf)
-add_subdirectory(vendor)
+add_subdirectory(vendors)
 add_subdirectory(deps)
 add_subdirectory(infra)
 add_subdirectory(decoders)

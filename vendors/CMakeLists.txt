@@ -35,12 +35,12 @@ ExternalProject_Add(cjson PREFIX cjson
 
 ExternalProject_Get_Property(cjson INSTALL_DIR)
 message(STATUS "cjson will be installed in: ${INSTALL_DIR}")
-file(MAKE_DIRECTORY ${INSTALL_DIR}/include/)
+file(MAKE_DIRECTORY ${INSTALL_DIR}/src/cjson/include/)
 
 add_library(cjson-static STATIC IMPORTED GLOBAL)
 add_dependencies(cjson-static cjson)
-set_property(TARGET cjson-static PROPERTY IMPORTED_LOCATION ${CMAKE_BINARY_DIR}/vendor/cjson/src/cjson/libcjson.a)
-set_property(TARGET cjson-static PROPERTY INTERFACE_INCLUDE_DIRECTORIES ${INSTALL_DIR}/include/)
+set_property(TARGET cjson-static PROPERTY IMPORTED_LOCATION ${INSTALL_DIR}/src/cjson/libcjson.a)
+set_property(TARGET cjson-static PROPERTY INTERFACE_INCLUDE_DIRECTORIES ${INSTALL_DIR}/src/cjson/include/)
 
 #llhttp-9.1.3
 ExternalProject_Add(llhttp PREFIX llhttp
@@ -48,6 +48,7 @@ ExternalProject_Add(llhttp PREFIX llhttp
                     URL_MD5 355ecc90e622035e3e1693a96a0c233b
 		    CMAKE_ARGS -DCMAKE_INSTALL_PREFIX=<INSTALL_DIR> -DBUILD_STATIC_LIBS=ON -DCMAKE_BUILD_TYPE=${CMAKE_BUILD_TYPE} -DCMAKE_C_FLAGS="-fPIC")
 ExternalProject_Get_Property(llhttp INSTALL_DIR)
+message(STATUS "llhttp will be installed in: ${INSTALL_DIR}")
 file(MAKE_DIRECTORY ${INSTALL_DIR}/include)
 
 add_library(llhttp-static STATIC IMPORTED GLOBAL)
