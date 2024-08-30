@@ -10,13 +10,10 @@ extern "C"
 #ifdef __cplusplus
 }
 #endif
-#include "http.h"
-#include "md5.h"
 #include <stdint.h>
 #include <stdlib.h>
 #include <arpa/inet.h>
 #include <pcap/pcap.h>
-#include "cJSON.h"
 
 #define TRUE 1
 #define FLASE 0

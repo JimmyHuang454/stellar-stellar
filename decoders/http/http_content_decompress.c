@@ -15,17 +15,22 @@ struct http_content_decompress
     size_t buffer_size;
 };
 
-enum http_content_encoding http_content_encoding_str2int(const char *content_encoding)
+void http_content_decompress_ownership_borrow(struct http_content_decompress *decompress)
 {
-    if (strcasestr(content_encoding, "gzip") != NULL)
+    decompress->buffer = NULL; // ownership move to data->decompress_buffer_list, will be freed when message has been processed by all plugins
+}
+
+enum http_content_encoding http_content_encoding_str2int(const char *content_encoding, size_t encoding_str_len)
+{
+    if (http_strncasecmp_safe("gzip", content_encoding, 4, encoding_str_len) == 0)
     {
         return HTTP_CONTENT_ENCODING_GZIP;
     }
-    if (strcasestr(content_encoding, "deflate") != NULL)
+    if (http_strncasecmp_safe("deflate", content_encoding, 7, encoding_str_len) == 0)
     {
         return HTTP_CONTENT_ENCODING_DEFLATE;
     }
-    if (strcasestr(content_encoding, "br") != NULL)
+    if (http_strncasecmp_safe("br", content_encoding, 2, encoding_str_len) == 0)
     {
         return HTTP_CONTENT_ENCODING_BR;
     }
@@ -128,11 +133,12 @@ static int http_content_decompress_write_zlib(struct http_content_decompress *de
     z_stream *z_stream_ptr = decompress->z_stream_ptr;
     z_stream_ptr->avail_in = (unsigned int)indata_len;
     z_stream_ptr->next_in = (unsigned char *)indata;
-    z_stream_ptr->avail_out = (unsigned int)decompress->buffer_size;
+    z_stream_ptr->avail_out = (unsigned int)HTTP_DECOMPRESS_BUFFER_SIZE;
     z_stream_ptr->next_out = (unsigned char *)decompress->buffer;
-
     *outdata = NULL;
     *outdata_len = 0;
+    size_t total_have = 0;
+    int no_buffer;
 
     do
     {
@@ -142,37 +148,36 @@ static int http_content_decompress_write_zlib(struct http_content_decompress *de
             (void)inflateEnd(z_stream_ptr);
             return -1;
         }
-
-        size_t have = decompress->buffer_size - z_stream_ptr->avail_out;
+        size_t have = HTTP_DECOMPRESS_BUFFER_SIZE - z_stream_ptr->avail_out;
         if (have > 0)
         {
+            total_have += have;
             if (0 == z_stream_ptr->avail_out)
             {
-                decompress->buffer_size += have;
-                decompress->buffer = REALLOC(char, decompress->buffer,
-                                             decompress->buffer_size);
+                decompress->buffer_size += HTTP_DECOMPRESS_BUFFER_SIZE;
+                decompress->buffer = REALLOC(char, decompress->buffer, decompress->buffer_size);
+                z_stream_ptr->avail_out = HTTP_DECOMPRESS_BUFFER_SIZE;
+                z_stream_ptr->next_out = (unsigned char *)decompress->buffer + total_have;
                 *outdata = decompress->buffer;
-                *outdata_len = *outdata_len + have;
-                // http_decoder_log(DEBUG, "%s realloc outbuffer %zu bytes",
-                //                  http_content_encoding_int2str(decompress->encoding),
-                //                  decompress->buffer_size);
-                z_stream_ptr->avail_out = have;
-                z_stream_ptr->next_out = (unsigned char *)decompress->buffer +
-                                         (decompress->buffer_size - have);
+                *outdata_len = total_have;
+                no_buffer = 1;
             }
             else
             {
                 *outdata = decompress->buffer;
-                *outdata_len = have;
+                *outdata_len = total_have;
+                no_buffer = 0;
             }
+        }
+        else
+        {
+            break;
         }
         if (Z_STREAM_END == ret)
         {
             break;
         }
-    } while (z_stream_ptr->avail_in != 0);
-    decompress->buffer = NULL;
-    decompress->buffer_size = 0;
+    } while (no_buffer == 1);
     return 0;
 }
 
@@ -182,56 +187,52 @@ static int http_content_decompress_write_br(struct http_content_decompress *deco
 {
     size_t available_in = indata_len;
     const unsigned char *next_in = (const unsigned char *)indata;
-    size_t available_out = decompress->buffer_size;
+    size_t available_out = HTTP_DECOMPRESS_BUFFER_SIZE;
     unsigned char *next_out = (unsigned char *)decompress->buffer;
 
     *outdata = NULL;
     *outdata_len = 0;
+    size_t total_have = 0;
+    int no_buffer;
 
-    for (;;)
+    do
     {
         int ret = BrotliDecoderDecompressStream(decompress->br_state, &available_in,
-                                                &next_in, &available_out, &next_out, 0);
-        size_t have = decompress->buffer_size - available_out;
+                                                &next_in, &available_out, &next_out, NULL);
+        if (ret == BROTLI_DECODER_RESULT_ERROR)
+        {
+            // BrotliDecoderErrorCode errcode = BrotliDecoderGetErrorCode(decompress->br_state);
+            *outdata = NULL;
+            *outdata_len = 0;
+            return -1;
+        }
+        size_t have = HTTP_DECOMPRESS_BUFFER_SIZE - available_out;
         if (have > 0)
         {
+            total_have += have;
             if (0 == available_out)
             {
-                decompress->buffer_size += have;
-                decompress->buffer = REALLOC(char, decompress->buffer,
-                                             decompress->buffer_size);
+                decompress->buffer_size += HTTP_DECOMPRESS_BUFFER_SIZE;
+                decompress->buffer = REALLOC(char, decompress->buffer, decompress->buffer_size);
+                available_out = HTTP_DECOMPRESS_BUFFER_SIZE;
+                next_out = (unsigned char *)decompress->buffer + total_have;
                 *outdata = decompress->buffer;
-                *outdata_len = *outdata_len + have;
-                available_out = have;
-                next_out = (unsigned char *)decompress->buffer +
-                           (decompress->buffer_size - have);
+                *outdata_len = total_have;
+                no_buffer = 1;
             }
             else
             {
                 *outdata = decompress->buffer;
                 *outdata_len = have;
+                no_buffer = 0;
             }
         }
-
-        if (ret == BROTLI_DECODER_RESULT_SUCCESS ||
-            ret == BROTLI_DECODER_RESULT_NEEDS_MORE_INPUT)
+        else
         {
-            decompress->buffer = NULL;
-            decompress->buffer_size = 0;
-            return 0;
+            break;
         }
-
-        if (ret == BROTLI_DECODER_RESULT_ERROR)
-        {
-            // BrotliDecoderErrorCode errcode =
-            BrotliDecoderGetErrorCode(decompress->br_state);
-            *outdata = NULL;
-            *outdata_len = 0;
-            return -1;
-        }
-
-        assert(ret == BROTLI_DECODER_RESULT_NEEDS_MORE_OUTPUT);
-    }
+    } while (no_buffer == 1);
+    return 0;
 }
 
 int http_content_decompress_write(struct http_content_decompress *decompress,
@@ -243,7 +244,6 @@ int http_content_decompress_write(struct http_content_decompress *decompress,
     assert(indata_len > 0);
     assert(outdata);
     assert(outdata_len);
-
     *outdata = NULL;
     *outdata_len = 0;
 

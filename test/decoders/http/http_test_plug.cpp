@@ -11,8 +11,8 @@
 extern "C"
 {
 #include "cJSON.h"
-#include "http_decoder_gtest.h"
-#include "md5.h"
+#include "http_gtest.h"
+#include "md5/md5.h"
 #include "toml/toml.h"
 
     int commit_test_result_json(cJSON *node, const char *name);
@@ -92,7 +92,7 @@ void output_http_res_line(struct http_response_line *res_line)
     printf("res_status:%s\n", tmp_str);
 }
 
-void output_http_header(struct http_header *header)
+void output_http_header(struct http_header_field *header)
 {
     char tmp_key[MAX_KEY_STR_LEN] = {0};
     char tmp_val[MAX_KEY_STR_LEN] = {0};
@@ -168,11 +168,9 @@ void transaction_index_to_json(cJSON *ctx, int transaction_index)
 
 void req_line_to_json(cJSON *ctx, struct http_request_line *req_line)
 {
-    http_field_to_json(ctx, "method", (char *)req_line->method.iov_base,
-                       req_line->method.iov_len);
-    http_field_to_json(ctx, "uri", (char *)req_line->uri.iov_base, req_line->uri.iov_len);
-    http_field_to_json(ctx, "req_version", (char *)req_line->version.iov_base,
-                       req_line->version.iov_len);
+    http_field_to_json(ctx, "method", (char *)req_line->method, req_line->method_len);
+    http_field_to_json(ctx, "uri", (char *)req_line->uri, req_line->uri_len);
+    http_field_to_json(ctx, "req_version", (char *)req_line->version, req_line->version_len);
 
     cJSON_AddNumberToObject(ctx, "major_version", req_line->major_version);
     cJSON_AddNumberToObject(ctx, "minor_version", req_line->minor_version);
@@ -180,36 +178,34 @@ void req_line_to_json(cJSON *ctx, struct http_request_line *req_line)
 
 void res_line_to_json(cJSON *ctx, struct http_response_line *res_line)
 {
-    http_field_to_json(ctx, "res_version", (char *)res_line->version.iov_base,
-                       res_line->version.iov_len);
-    http_field_to_json(ctx, "res_status", (char *)res_line->status.iov_base,
-                       res_line->status.iov_len);
+    http_field_to_json(ctx, "res_version", (char *)res_line->version, res_line->version_len);
+    http_field_to_json(ctx, "res_status", (char *)res_line->status, res_line->status_len);
 
     cJSON_AddNumberToObject(ctx, "major_version", res_line->major_version);
     cJSON_AddNumberToObject(ctx, "minor_version", res_line->minor_version);
     cJSON_AddNumberToObject(ctx, "status_code", res_line->status_code);
 }
 
-void http_header_to_json(cJSON *ctx, struct http_header *header)
+void http_header_to_json(cJSON *ctx, struct http_header_field *header)
 {
     char key[MAX_KEY_STR_LEN] = {0};
-    if ((header->key.iov_base == NULL) || (header->val.iov_base == NULL))
+    if ((header->name == NULL) || (header->value == NULL))
     {
         return;
     }
 
-    memcpy(key, header->key.iov_base, header->key.iov_len);
+    memcpy(key, header->name, header->name_len);
 
     if (cJSON_HasObjectItem(ctx, key) == FALSE)
     {
-        http_field_to_json(ctx, key, (char *)header->val.iov_base, header->val.iov_len);
+        http_field_to_json(ctx, key, (char *)header->value, header->value_len);
     }
     else
     {
         // ctx already has the key, so rename key by key%d
-        char new_key[header->val.iov_len + 64] = {0};
-        snprintf(new_key,sizeof(new_key), "%s%d", key, g_header_count++);
-        http_field_to_json(ctx, new_key, (char *)header->val.iov_base, header->val.iov_len);
+        char new_key[header->value_len + 64] = {0};
+        snprintf(new_key, sizeof(new_key), "%s%d", key, g_header_count++);
+        http_field_to_json(ctx, new_key, (char *)header->value, header->value_len);
     }
 }
 
@@ -222,28 +218,31 @@ void http_url_add_to_json(cJSON *ctx, struct http_message *msg)
         return;
     }
 
-    http_message_raw_url_get0(msg, &raw_url_result);
+    http_message_get0_raw_url(msg, (const char **)&raw_url_result, &raw_url_result.iov_len);
     if (raw_url_result.iov_base == NULL)
     {
         return;
     }
 
-    struct http_header raw_url_header_result = {};
+    struct http_header_field raw_url_header_result = {};
 
-    raw_url_header_result.key.iov_base = (char *)GTEST_HTTP_URL_NAME;
-    raw_url_header_result.key.iov_len = strlen(GTEST_HTTP_URL_NAME);
-    raw_url_header_result.val = raw_url_result;
+    raw_url_header_result.name = (char *)GTEST_HTTP_URL_NAME;
+    raw_url_header_result.name_len = strlen(GTEST_HTTP_URL_NAME);
+    raw_url_header_result.value = (char *)raw_url_result.iov_base;
+    raw_url_header_result.value_len = raw_url_result.iov_len;
 
     http_header_to_json(ctx, &raw_url_header_result);
 
-    hstring decode_url_result = {};
-    struct http_header decode_url_header_result = {};
-    http_message_decoded_url_get0(msg, &decode_url_result);
-    if (decode_url_result.iov_len != raw_url_result.iov_len)
+    char decoded_url_buffer[raw_url_result.iov_len] = {0};
+    size_t decode_url_len = http_url_decode((const char *)raw_url_result.iov_base, raw_url_result.iov_len, decoded_url_buffer, sizeof(decoded_url_buffer));
+
+    if (decode_url_len < raw_url_result.iov_len)
     {
-        decode_url_header_result.key.iov_base = (char *)"__X_HTTP_DECODED_URL";
-        decode_url_header_result.key.iov_len = strlen("__X_HTTP_DECODED_URL");
-        decode_url_header_result.val = decode_url_result;
+        struct http_header_field decode_url_header_result = {};
+        decode_url_header_result.name = (char *)"__X_HTTP_DECODED_URL";
+        decode_url_header_result.name_len = strlen("__X_HTTP_DECODED_URL");
+        decode_url_header_result.value = decoded_url_buffer;
+        decode_url_header_result.value_len = decode_url_len;
         http_header_to_json(ctx, &decode_url_header_result);
     }
 }
@@ -395,10 +394,10 @@ extern "C" void http_decoder_test_entry(struct session *sess, int topic_id, cons
     (void)plugin_env;
     struct http_request_line req_line = {};
     struct http_response_line res_line = {};
-    struct http_header header = {};
+    struct http_header_field header = {};
     hstring body = {};
     struct http_message *msg = (struct http_message *)raw_msg;
-    enum http_message_type msg_type = http_message_type_get(msg);
+    enum http_message_type msg_type = http_message_get_type(msg);
 
     struct gtest_plug_exdata_t *gtest_plug_exdata = (struct gtest_plug_exdata_t *)session_exdata_get(sess, g_exdata_idx);
     if (NULL == gtest_plug_exdata)
@@ -422,11 +421,11 @@ extern "C" void http_decoder_test_entry(struct session *sess, int topic_id, cons
     {
     case HTTP_MESSAGE_REQ_LINE:
         commit_last_half_flow_data(gtest_plug_exdata, msg, HTTP_TRANSACTION_REQ, 0);
-        http_message_request_line_get0(msg, &req_line);
+        http_message_get0_request_line(msg, &req_line);
         req_line_to_json(gtest_plug_exdata->result_jnode[HTTP_TRANSACTION_REQ], &req_line);
         break;
     case HTTP_MESSAGE_REQ_HEADER:
-        while (http_message_header_next(msg, &header) >= 0)
+        while (http_message_get0_next_header(msg, &header) >= 0)
         {
             http_header_to_json(gtest_plug_exdata->result_jnode[HTTP_TRANSACTION_REQ], &header);
         }
@@ -438,13 +437,13 @@ extern "C" void http_decoder_test_entry(struct session *sess, int topic_id, cons
     case HTTP_MESSAGE_REQ_BODY_START:
     case HTTP_MESSAGE_REQ_BODY:
         memset(&body, 0, sizeof(hstring));
-        http_message_raw_body_get0(msg, &body);
+        http_message_get0_uncompressed_body(msg, (const char **)&body.iov_base, &body.iov_len);
         if (body.iov_base && body.iov_len)
         {
             append_http_payload(sess, gtest_plug_exdata, PAYLOAD_RAW, &body, HTTP_TRANSACTION_REQ);
         }
         //  output_http_body(&body, 0);
-        http_message_decompress_body_get0(msg, &body);
+        http_message_get0_decompressed_body(msg, (const char **)&body.iov_base, &body.iov_len);
         // output_http_body(&body, 1);
         if (body.iov_base && body.iov_len)
         {
@@ -453,11 +452,11 @@ extern "C" void http_decoder_test_entry(struct session *sess, int topic_id, cons
         break;
     case HTTP_MESSAGE_RES_LINE:
         commit_last_half_flow_data(gtest_plug_exdata, msg, HTTP_TRANSACTION_RES, 0);
-        http_message_response_line_get0(msg, &res_line);
+        http_message_get0_response_line(msg, &res_line);
         res_line_to_json(gtest_plug_exdata->result_jnode[HTTP_TRANSACTION_RES], &res_line);
         break;
     case HTTP_MESSAGE_RES_HEADER:
-        while (http_message_header_next(msg, &header) >= 0)
+        while (http_message_get0_next_header(msg, &header) >= 0)
         {
             http_header_to_json(gtest_plug_exdata->result_jnode[HTTP_TRANSACTION_RES], &header);
         }
@@ -466,14 +465,14 @@ extern "C" void http_decoder_test_entry(struct session *sess, int topic_id, cons
     case HTTP_MESSAGE_RES_BODY_START:
     case HTTP_MESSAGE_RES_BODY:
         memset(&body, 0, sizeof(hstring));
-        http_message_raw_body_get0(msg, &body);
+        http_message_get0_uncompressed_body(msg, (const char **)&body.iov_base, &body.iov_len);
         if (body.iov_base && body.iov_len)
         {
             append_http_payload(sess, gtest_plug_exdata, PAYLOAD_RAW, &body, HTTP_TRANSACTION_RES);
         }
         //  output_http_body(&body, 0);
         memset(&body, 0, sizeof(hstring));
-        http_message_decompress_body_get0(msg, &body);
+        http_message_get0_decompressed_body(msg, (const char **)&body.iov_base, &body.iov_len);
         // output_http_body(&body, 1);
         if (body.iov_base && body.iov_len)
         {
@@ -525,7 +524,7 @@ extern "C" void http_decoder_test_state_entry(struct session *sess, int topic_id
     char msg_index_name[64] = {};
     char msg_index_value[64] = {};
     cJSON *json_object = NULL;
-    enum http_message_type msg_type = http_message_type_get((struct http_message *)raw_msg);
+    enum http_message_type msg_type = http_message_get_type((struct http_message *)raw_msg);
 
     struct gtest_plug_exdata_t *gtest_plug_exdata = (struct gtest_plug_exdata_t *)session_exdata_get(sess, g_exdata_idx);
     if (NULL == gtest_plug_exdata)

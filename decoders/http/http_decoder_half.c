@@ -33,7 +33,8 @@ struct http_decoder_half_data
 #endif
     int joint_url_complete;
     int url_is_encoded;
-    hstring joint_url; // http://<host>[:<port>]/<path>?<searchpart>
+    // http://<host>[:<port>]/<path>?<searchpart>
+    hstring joint_url;
     hstring decoded_url;
     long long transaction_index;
 };
@@ -67,7 +68,7 @@ static void printf_debug_info(const char *desc, const char *at, size_t length)
 {
     if (at)
     {
-        char *temp = safe_dup(at, length);
+        char *temp = http_safe_dup(at, length);
         printf("HTTP PARSER STAGE: %s: %s\n", desc, temp);
         FREE(temp);
     }
@@ -131,7 +132,7 @@ static void http_decoder_half_data_decompress(struct http_decoder_half_data *dat
     }
 
     hstring raw_body = {};
-    http_decoder_table_get_body(data->table, &raw_body);
+    http_decoder_table_get_body(data->table, (char **)&raw_body.iov_base, &raw_body.iov_len);
     if (raw_body.iov_base == NULL || raw_body.iov_len == 0)
     {
         return;
@@ -163,6 +164,7 @@ static void http_decoder_half_data_decompress(struct http_decoder_half_data *dat
         decompress_buffer->iov.iov_base = local_outdata;
         decompress_buffer->iov.iov_len = local_outdata_len;
         DL_APPEND(data->decompress_buffer_list, decompress_buffer);
+        http_content_decompress_ownership_borrow(data->decompress);
     }
 }
 
@@ -327,7 +329,7 @@ static int on_uri_complete(llhttp_t *http)
     http_decoder_table_commit(half->ref_data->table, HTTP_ITEM_URI);
 
     hstring uri_result = {};
-    http_decoder_table_get_uri(half->ref_data->table, &uri_result);
+    http_decoder_table_get_uri(half->ref_data->table, (char **)&uri_result.iov_base, &uri_result.iov_len);
     assert(uri_result.iov_base);
     http_decoder_cached_portion_url(half, &uri_result);
 
@@ -472,19 +474,11 @@ static int on_header_value_complete(llhttp_t *http)
 
     if (half->ref_data->content_encoding == HTTP_CONTENT_ENCODING_NONE)
     {
-        struct http_header http_hdr = {};
-        hstring key = {.iov_base = (char *)"Content-Encoding", .iov_len = 16};
+        struct http_header_field http_hdr = {};
 
-        if (http_decoder_table_get_header(half->ref_data->table, &key, &http_hdr) == 0)
+        if (http_decoder_table_get_header(half->ref_data->table, (char *)"Content-Encoding", 16, &http_hdr) == 0)
         {
-            char encoding_str[MAX_ENCODING_STR_LEN + 1] = {0};
-            size_t iov_len = http_hdr.val.iov_len;
-            if (iov_len > MAX_ENCODING_STR_LEN)
-            {
-                iov_len = MAX_ENCODING_STR_LEN;
-            }
-            memcpy(encoding_str, http_hdr.val.iov_base, iov_len);
-            half->ref_data->content_encoding = http_content_encoding_str2int(encoding_str);
+            half->ref_data->content_encoding = http_content_encoding_str2int(http_hdr.value, http_hdr.value_len);
         }
     }
 
@@ -910,9 +904,9 @@ void http_decoder_half_data_free(nmx_pool_t *mempool, struct http_decoder_half_d
 int http_decoder_half_data_get_request_line(struct http_decoder_half_data *data,
                                             struct http_request_line *line)
 {
-    http_decoder_table_get_method(data->table, &line->method);
-    http_decoder_table_get_uri(data->table, &line->uri);
-    http_decoder_table_get_version(data->table, &line->version);
+    http_decoder_table_get_method(data->table, &line->method, &line->method_len);
+    http_decoder_table_get_uri(data->table, &line->uri, &line->uri_len);
+    http_decoder_table_get_version(data->table, &line->version, &line->version_len);
 
     line->major_version = data->major_version;
     line->minor_version = data->minor_version;
@@ -923,8 +917,8 @@ int http_decoder_half_data_get_request_line(struct http_decoder_half_data *data,
 int http_decoder_half_data_get_response_line(struct http_decoder_half_data *data,
                                              struct http_response_line *line)
 {
-    http_decoder_table_get_version(data->table, &line->version);
-    http_decoder_table_get_status(data->table, &line->status);
+    http_decoder_table_get_version(data->table, &line->version, &line->version_len);
+    http_decoder_table_get_status(data->table, &line->status, &line->status_len);
 
     line->major_version = data->major_version;
     line->minor_version = data->minor_version;
@@ -934,14 +928,14 @@ int http_decoder_half_data_get_response_line(struct http_decoder_half_data *data
 }
 
 int http_decoder_half_data_get_header(const struct http_decoder_half_data *data,
-                                      const hstring *key,
-                                      struct http_header *hdr_result)
+                                      const char *name, size_t name_len,
+                                      struct http_header_field *hdr_result)
 {
-    return http_decoder_table_get_header(data->table, key, hdr_result);
+    return http_decoder_table_get_header(data->table, name, name_len, hdr_result);
 }
 
 int http_decoder_half_data_iter_header(struct http_decoder_half_data *data,
-                                       struct http_header *header)
+                                       struct http_header_field *header)
 {
     return http_decoder_table_iter_header((struct http_decoder_table *)data->table, header);
 }
@@ -964,13 +958,13 @@ int http_decoder_half_data_has_parsed_header(struct http_decoder_half_data *data
     return http_decoder_table_has_parsed_header(data->table);
 }
 
-int http_decoder_half_data_get_raw_body(const struct http_decoder_half_data *data, hstring *body)
+int http_decoder_half_data_get_raw_body(const struct http_decoder_half_data *data, const char **body, size_t *body_len)
 {
     if (NULL == data || NULL == body)
     {
         return -1;
     }
-    return http_decoder_table_get_body(data->table, body);
+    return http_decoder_table_get_body(data->table, (char **)body, body_len);
 }
 #if 0
 int http_decoder_half_data_get_decompress_body(const struct http_decoder_half_data *data, hstring *body)
@@ -996,34 +990,33 @@ void http_decoder_half_data_dump(struct http_decoder_half *half)
     http_decoder_table_dump(half->ref_data->table);
 }
 
-static void using_session_addr_as_host(struct session *ref_session,
-                                       struct http_header *host_result, nmx_pool_t *mempool)
+static void using_session_addr_as_host(struct session *ref_session, struct http_header_field *host_result, nmx_pool_t *mempool)
 {
 #if 1 // in native steallar, can't get the tuple4 from the session yet!!!
     struct httpd_session_addr ssaddr = {};
     httpd_session_get_addr(ref_session, &ssaddr);
     if (ssaddr.ipver != 4 && ssaddr.ipver != 6)
     {
-        host_result->val.iov_base = MEMPOOL_CALLOC(mempool, char, 1);
-        sprintf((char *)host_result->val.iov_base, "%s", "");
-        host_result->val.iov_len = strlen((char *)host_result->val.iov_base);
+        host_result->value = MEMPOOL_CALLOC(mempool, char, 1);
+        sprintf((char *)host_result->value, "%s", "");
+        host_result->value_len = strlen((char *)host_result->value);
         return;
     }
 
     char ip_string_buf[INET6_ADDRSTRLEN];
     if (4 == ssaddr.ipver)
     {
-        host_result->val.iov_base = MEMPOOL_CALLOC(mempool, char, (INET_ADDRSTRLEN + 7) /* "ip:port" max length */);
+        host_result->value = MEMPOOL_CALLOC(mempool, char, (INET_ADDRSTRLEN + 7) /* "ip:port" max length */);
         inet_ntop(AF_INET, &ssaddr.daddr4, ip_string_buf, INET_ADDRSTRLEN);
-        sprintf((char *)host_result->val.iov_base, "%s:%u", ip_string_buf, ntohs(ssaddr.dport));
-        host_result->val.iov_len = strlen((char *)host_result->val.iov_base);
+        sprintf((char *)host_result->value, "%s:%u", ip_string_buf, ntohs(ssaddr.dport));
+        host_result->value_len = strlen((char *)host_result->value);
     }
     else if (6 == ssaddr.ipver)
     {
-        host_result->val.iov_base = MEMPOOL_CALLOC(mempool, char, (INET6_ADDRSTRLEN + 7) /* "ip:port" max length */);
+        host_result->value = MEMPOOL_CALLOC(mempool, char, (INET6_ADDRSTRLEN + 7) /* "ip:port" max length */);
         inet_ntop(AF_INET6, &ssaddr.daddr6, ip_string_buf, INET6_ADDRSTRLEN);
-        sprintf((char *)host_result->val.iov_base, "%s:%u", ip_string_buf, ntohs(ssaddr.dport));
-        host_result->val.iov_len = strlen((char *)host_result->val.iov_base);
+        sprintf((char *)host_result->value, "%s:%u", ip_string_buf, ntohs(ssaddr.dport));
+        host_result->value_len = strlen((char *)host_result->value);
     }
     else
     {
@@ -1036,19 +1029,19 @@ static void using_session_addr_as_host(struct session *ref_session,
 #endif
 }
 
-void http_decoder_join_url(struct http_decoder_half_data *hfdata, nmx_pool_t *mempool, const struct http_header *host_hdr)
+void http_decoder_join_url(struct http_decoder_half_data *hfdata, nmx_pool_t *mempool, const struct http_header_field *host_hdr)
 {
     int append_slash_len = 0;
     if ('/' != ((char *)hfdata->joint_url.iov_base)[0])
     {
         append_slash_len = 1;
     }
-    int url_cache_str_len = host_hdr->val.iov_len + hfdata->joint_url.iov_len + append_slash_len;
+    int url_cache_str_len = host_hdr->value_len + hfdata->joint_url.iov_len + append_slash_len;
     char *url_cache_str = MEMPOOL_CALLOC(mempool, char, url_cache_str_len);
 
     char *ptr = url_cache_str;
-    memcpy(ptr, host_hdr->val.iov_base, host_hdr->val.iov_len);
-    ptr += host_hdr->val.iov_len;
+    memcpy(ptr, host_hdr->value, host_hdr->value_len);
+    ptr += host_hdr->value_len;
     if (append_slash_len)
     {
         *ptr = '/';
@@ -1059,19 +1052,6 @@ void http_decoder_join_url(struct http_decoder_half_data *hfdata, nmx_pool_t *me
     MEMPOOL_FREE(mempool, hfdata->joint_url.iov_base); // free the cached uri buffer
     hfdata->joint_url.iov_base = url_cache_str;
     hfdata->joint_url.iov_len = url_cache_str_len;
-
-    hfdata->url_is_encoded = httpd_url_is_encoded(url_cache_str, url_cache_str_len);
-    if (hfdata->url_is_encoded)
-    {
-        hfdata->decoded_url.iov_base = MEMPOOL_CALLOC(mempool, char, url_cache_str_len);
-        httpd_url_decode(url_cache_str, url_cache_str_len, (char *)hfdata->decoded_url.iov_base, &hfdata->decoded_url.iov_len);
-    }
-    else
-    {
-        hfdata->decoded_url.iov_base = url_cache_str;
-        hfdata->decoded_url.iov_len = url_cache_str_len;
-    }
-
     hfdata->joint_url_complete = 1;
 }
 
@@ -1079,62 +1059,54 @@ void http_decoder_get_url(struct http_decoder_half_data *hfdata, nmx_pool_t *mem
 {
     struct http_request_line reqline = {};
     http_decoder_half_data_get_request_line(hfdata, &reqline);
-    if (unlikely(strncasecmp_safe("CONNECT", (char *)reqline.method.iov_base, 7, reqline.method.iov_len) == 0))
+    if (unlikely(http_strncasecmp_safe("CONNECT", (char *)reqline.method, 7, reqline.method_len) == 0))
     {
-        hfdata->joint_url.iov_base = MEMPOOL_CALLOC(mempool, char, reqline.uri.iov_len + 1);
-        memcpy(hfdata->joint_url.iov_base, reqline.uri.iov_base, reqline.uri.iov_len);
-        hfdata->joint_url.iov_len = reqline.uri.iov_len;
+        hfdata->joint_url.iov_base = MEMPOOL_CALLOC(mempool, char, reqline.uri_len + 1);
+        memcpy(hfdata->joint_url.iov_base, reqline.uri, reqline.uri_len);
+        hfdata->joint_url.iov_len = reqline.uri_len;
         hfdata->joint_url_complete = 1;
     }
 }
 
-int http_decoder_join_url_finally(struct http_event_context *ev_ctx,
-                                  struct http_decoder_half_data *hfdata,
-                                  nmx_pool_t *mempool)
+int http_decoder_join_url_finally(struct http_event_context *ev_ctx, struct http_decoder_half_data *hfdata, nmx_pool_t *mempool)
 {
-    struct http_header addr_as_host = {};
-
     if (hfdata->joint_url_complete)
     {
         return 0;
     }
-
+    struct http_header_field addr_as_host = {};
     using_session_addr_as_host(ev_ctx->ref_session, &addr_as_host, mempool);
     http_decoder_join_url(hfdata, mempool, &addr_as_host);
-    MEMPOOL_FREE(mempool, addr_as_host.val.iov_base); // free session addr to host buffer
+    MEMPOOL_FREE(mempool, addr_as_host.value); // free session addr to host buffer
     return 1;
 }
 
 void http_decoder_get_host_feed_url(struct http_decoder_half *half)
 {
-    struct http_header host_result = {};
-    hstring host_key = {(char *)"Host", 4};
-
     if (half->ref_data->joint_url_complete)
     {
         return;
     }
-
-    int host_header_cnt = http_decoder_half_data_get_header(half->ref_data, &host_key,
-                                                            &host_result);
+    struct http_header_field host_result = {};
+    int host_header_cnt = http_decoder_half_data_get_header(half->ref_data, (char *)"Host", 4, &host_result);
     if (host_header_cnt < 0)
     {
         return;
     }
-
     http_decoder_join_url(half->ref_data, half->http_ev_ctx->ref_mempool, &host_result);
 }
 
-int http_half_data_get_url(struct http_decoder_half_data *res_data, hstring *url)
+int http_half_data_get_url(struct http_decoder_half_data *res_data, const char **url_val, size_t *url_len)
 {
     if (0 == res_data->joint_url_complete)
     {
         return -1;
     }
-    url->iov_base = res_data->joint_url.iov_base;
-    url->iov_len = res_data->joint_url.iov_len;
+    *url_val = res_data->joint_url.iov_base;
+    *url_len = res_data->joint_url.iov_len;
     return 0;
 }
+#if 0
 int http_half_data_get_decode_url(struct http_decoder_half_data *res_data, hstring *url)
 {
     if (0 == res_data->joint_url_complete)
@@ -1145,6 +1117,7 @@ int http_half_data_get_decode_url(struct http_decoder_half_data *res_data, hstri
     url->iov_len = res_data->decoded_url.iov_len;
     return 0;
 }
+#endif
 
 int http_half_data_get_transaction_seq(struct http_decoder_half_data *hf_data)
 {

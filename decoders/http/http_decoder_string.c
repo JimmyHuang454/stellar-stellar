@@ -246,24 +246,23 @@ enum string_state http_decoder_string_state(const struct http_decoder_string *rs
     return rstr->state;
 }
 
-int http_decoder_string_get(const struct http_decoder_string *rstr, hstring *out)
+int http_decoder_string_get(const struct http_decoder_string *rstr, char **name, size_t *name_len)
 {
-    if (NULL == rstr || NULL == out)
+    if (NULL == rstr || NULL == name || 0 == name_len)
     {
         return -1;
     }
 
     if (http_decoder_string_state(rstr) == STRING_STATE_COMMIT)
     {
-        out->iov_base = rstr->commit.iov_base;
-        out->iov_len = rstr->commit.iov_len;
+        *name = rstr->commit.iov_base;
+        *name_len = rstr->commit.iov_len;
     }
     else
     {
-        out->iov_base = NULL;
-        out->iov_len = 0;
+        *name = NULL;
+        *name_len = 0;
     }
-
     return 0;
 }
 
@@ -274,9 +273,9 @@ void http_decoder_string_dump(struct http_decoder_string *rstr, const char *desc
         return;
     }
 
-    char *refer_str = safe_dup((char *)rstr->refer.iov_base, rstr->refer.iov_len);
-    char *cache_str = safe_dup((char *)rstr->cache.iov_base, rstr->cache.iov_len);
-    char *commit_str = safe_dup((char *)rstr->commit.iov_base, rstr->commit.iov_len);
+    char *refer_str = http_safe_dup((char *)rstr->refer.iov_base, rstr->refer.iov_len);
+    char *cache_str = http_safe_dup((char *)rstr->cache.iov_base, rstr->cache.iov_len);
+    char *commit_str = http_safe_dup((char *)rstr->commit.iov_base, rstr->commit.iov_len);
 
     printf("%s: state: %s, refer: {len: %02zu, iov_base: %s}, cache: {len: %02zu, iov_base: %s}, commit: {len: %02zu, iov_base: %s}\n",
            desc, string_state_to_desc(rstr->state),

@@ -23,8 +23,8 @@ int httpd_tunnel_identify(struct http_decoder_env *httpd_env, int curdir, struct
     {
         struct http_request_line reqline = {};
         http_decoder_half_data_get_request_line(hfdata, &reqline);
-        if (0 == strncasecmp_safe("CONNECT", (char *)reqline.method.iov_base,
-                                  7, reqline.method.iov_len))
+        if (0 == http_strncasecmp_safe("CONNECT", (char *)reqline.method,
+                                  7, reqline.method_len))
         {
             return 1;
         }
@@ -33,8 +33,8 @@ int httpd_tunnel_identify(struct http_decoder_env *httpd_env, int curdir, struct
     {
         struct http_response_line resline = {};
         http_decoder_half_data_get_response_line(hfdata, &resline);
-        if (resline.status_code == HTTP_STATUS_OK && 0 == strncasecmp_safe("Connection established", (char *)resline.status.iov_base,
-                                                                           strlen("Connection established"), resline.status.iov_len))
+        if (resline.status_code == HTTP_STATUS_OK && 0 == http_strncasecmp_safe("Connection established", (char *)resline.status,
+                                                                           strlen("Connection established"), resline.status_len))
         {
             return 1;
         }

@@ -3,7 +3,7 @@
 #include "stellar/http.h"
 #include "http_decoder_private.h"
 
-char *safe_dup(const char *str, size_t len)
+char *http_safe_dup(const char *str, size_t len)
 {
     if (str == NULL || len == 0)
     {
@@ -14,7 +14,7 @@ char *safe_dup(const char *str, size_t len)
     return dup;
 }
 
-int strncasecmp_safe(const char *fix_s1, const char *dyn_s2, size_t fix_n1, size_t dyn_n2)
+int http_strncasecmp_safe(const char *fix_s1, const char *dyn_s2, size_t fix_n1, size_t dyn_n2)
 {
     if (fix_s1 == NULL || dyn_s2 == NULL)
     {
@@ -187,11 +187,15 @@ static const unsigned char __g_httpd_hextable[] = {
 
 #include <ctype.h>
 // https://github.com/curl/curl/blob/2e930c333658725657b94a923d175c6622e0f41d/lib/urlapi.c
-void httpd_url_decode(const char *string, size_t length, char *ostring, size_t *olen)
+// void httpd_url_decode(const char *string, size_t length, char *ostring, size_t *olen)
+size_t http_url_decode(const char *string, size_t length, char *ostring, size_t olen)
 {
-    size_t alloc = length;
     char *ns = ostring;
-
+    if (NULL == string || NULL == ostring || 0 == olen)
+    {
+        return 0;
+    }
+    size_t alloc = length;
     while (alloc)
     {
         unsigned char in = (unsigned char)*string;
@@ -209,14 +213,12 @@ void httpd_url_decode(const char *string, size_t length, char *ostring, size_t *
             alloc--;
         }
         *ns++ = (char)in;
+        // if ((size_t)(ns - ostring) >= olen - 1)
+        // {
+        //     return 1;
+        // }
     }
-    *ns = 0; /* terminate it */
-
-    if (olen)
-        /* store output size */
-        *olen = ns - ostring;
-
-    return;
+    return ns - ostring;
 }
 
 int httpd_url_is_encoded(const char *url, size_t len)

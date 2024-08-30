@@ -3,7 +3,7 @@
 #include <unistd.h>
 #include <stdio.h>
 #include <assert.h>
-#include "http_decoder_gtest.h"
+#include "http_gtest.h"
 
 #ifdef __cplusplus
 extern "C"

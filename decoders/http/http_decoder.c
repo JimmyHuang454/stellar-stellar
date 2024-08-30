@@ -159,9 +159,10 @@ static void http_event_handler(enum http_event event, struct http_decoder_half_d
         int tot_c2s_headers = http_half_data_get_total_parsed_header_count(half_data);
         http_decoder_stat_update(&httpd_env->hd_stat, thread_id, HTTP_C2S_HEADERS, tot_c2s_headers);
 
-        hstring tmp_url = {};
-        http_half_data_get_url(half_data, &tmp_url);
-        http_decoder_stat_update(&httpd_env->hd_stat, thread_id, HTTP_URL_BYTES, tmp_url.iov_len);
+        const char *tmp_url = NULL;
+        size_t tmp_url_len = 0;
+        http_half_data_get_url(half_data, &tmp_url, &tmp_url_len);
+        http_decoder_stat_update(&httpd_env->hd_stat, thread_id, HTTP_URL_BYTES, tmp_url_len);
     }
     break;
     case HTTP_EVENT_REQ_BODY_BEGIN:
@@ -172,7 +173,7 @@ static void http_event_handler(enum http_event event, struct http_decoder_half_d
     {
         hstring raw_body = {};
         hstring decompress_body = {};
-        http_decoder_half_data_get_raw_body(half_data, &raw_body);
+        http_decoder_half_data_get_raw_body(half_data, (const char **)&raw_body.iov_base, &raw_body.iov_len);
         http_half_get_lastest_decompress_buffer(half_data, &decompress_body);
         msg = http_body_message_new(HTTP_MESSAGE_REQ_BODY, queue, queue_idx, HTTP_REQUEST, &raw_body, &decompress_body);
         session_mq_publish_message(ev_ctx->ref_session, exdata->pub_topic_id, msg);
@@ -303,7 +304,7 @@ static void http_event_handler(enum http_event event, struct http_decoder_half_d
     case HTTP_EVENT_RES_BODY_DATA:
     {
         hstring raw_body = {};
-        http_decoder_half_data_get_raw_body(half_data, &raw_body);
+        http_decoder_half_data_get_raw_body(half_data, (const char **)&raw_body.iov_base, &raw_body.iov_len);
         hstring decompress_body = {};
         http_half_get_lastest_decompress_buffer(half_data, &decompress_body);
         msg = http_body_message_new(HTTP_MESSAGE_RES_BODY, queue, queue_idx, HTTP_RESPONSE, &raw_body, &decompress_body);
@@ -536,31 +537,31 @@ static int load_http_decoder_config(const char *cfg_path,
     return ret;
 }
 
-static int http_msg_get_request_header(const struct http_message *msg, const hstring *key,
-                                       struct http_header *hdr_result)
+static int http_msg_get_request_header(const struct http_message *msg, const char *name, size_t name_len,
+                                       struct http_header_field *hdr_result)
 {
     const struct http_decoder_half_data *req_data =
         msg->ref_queue->array[msg->queue_index].req_data;
-    return http_decoder_half_data_get_header(req_data, key, hdr_result);
+    return http_decoder_half_data_get_header(req_data, name, name_len, hdr_result);
 }
 
-static int http_msg_get_response_header(const struct http_message *msg, const hstring *key,
-                                        struct http_header *hdr_result)
+static int http_msg_get_response_header(const struct http_message *msg, const char *name, size_t name_len,
+                                        struct http_header_field *hdr_result)
 {
     const struct http_decoder_half_data *res_data =
         msg->ref_queue->array[msg->queue_index].res_data;
-    return http_decoder_half_data_get_header(res_data, key, hdr_result);
+    return http_decoder_half_data_get_header(res_data, name, name_len, hdr_result);
 }
 
 static int http_msg_request_header_next(const struct http_message *msg,
-                                        struct http_header *hdr)
+                                        struct http_header_field *hdr)
 {
     const struct http_decoder_half_data *req_data =
         msg->ref_queue->array[msg->queue_index].req_data;
     return http_decoder_half_data_iter_header((struct http_decoder_half_data *)req_data, hdr);
 }
 
-static int http_msg_response_header_next(const struct http_message *msg, struct http_header *hdr)
+static int http_msg_response_header_next(const struct http_message *msg, struct http_header_field *hdr)
 {
     const struct http_decoder_half_data *res_data =
         msg->ref_queue->array[msg->queue_index].res_data;
@@ -656,7 +657,7 @@ extern "C"
         http_decoder_stat_update(&httpd_env->hd_stat, thread_id, HTTP_SESSION_FREE, 1);
     }
 
-    static void http_decoder_execute(struct session *sess, struct http_decoder_env *httpd_env, http_decoder_exdata *exdata, const char *payload, uint16_t payload_len)
+    static void http_decoder_execute(struct session *sess, struct http_decoder_env *httpd_env, struct http_decoder_exdata *exdata, const char *payload, uint16_t payload_len)
     {
         if (httpd_in_tunnel_transmitting(httpd_env, exdata))
         {
@@ -820,7 +821,7 @@ extern "C"
     static const struct http_topic_exdata_compose g_topic_exdata_compose[HTTPD_TOPIC_INDEX_MAX] =
         {
             {HTTPD_TOPIC_TCP_STREAM_INDEX, TOPIC_TCP_STREAM, http_decoder_tcp_stream_msg_cb, NULL, "HTTP_DECODER_EXDATA_BASEON_TCP_STREAM", httpd_ex_data_free_cb, -1, -1},
-            {HTTPD_TOPIC_HTTP_MSG_INDEX, HTTP_DECODER_TOPIC, NULL, http_message_free, NULL, NULL, -1, -1},
+            {HTTPD_TOPIC_HTTP_MSG_INDEX, HTTP_TOPIC, NULL, http_message_free, NULL, NULL, -1, -1},
             {HTTPD_TOPIC_HTTP_TUNNEL_INDEX, HTTP_DECODER_TUNNEL_TOPIC, http_decoder_tunnel_msg_cb, http_message_free, "HTTP_DECODER_EXDATA_BASEON_HTTP_TUNNEL", httpd_ex_data_free_cb, -1, -1},
     };
 
@@ -910,7 +911,7 @@ extern "C"
         _http_decoder_context_free(httpd_env);
     }
 
-    enum http_message_type http_message_type_get(const struct http_message *msg)
+    enum http_message_type http_message_get_type(const struct http_message *msg)
     {
         if (unlikely(NULL == msg))
         {
@@ -919,16 +920,16 @@ extern "C"
         return msg->type;
     }
 
-    void http_message_request_line_get0(const struct http_message *msg,
+    void http_message_get0_request_line(const struct http_message *msg,
                                         struct http_request_line *line)
     {
         if (unlikely(NULL == msg || msg->type != HTTP_MESSAGE_REQ_LINE))
         {
             if (line)
             {
-                line->method.iov_base = NULL;
-                line->uri.iov_base = NULL;
-                line->version.iov_base = NULL;
+                line->method = NULL;
+                line->uri = NULL;
+                line->version = NULL;
             }
             return;
         }
@@ -941,15 +942,15 @@ extern "C"
         http_decoder_half_data_get_request_line(req_data, line);
     }
 
-    void http_message_response_line_get0(const struct http_message *msg,
+    void http_message_get0_response_line(const struct http_message *msg,
                                          struct http_response_line *line)
     {
         if (unlikely(NULL == msg || msg->type != HTTP_MESSAGE_RES_LINE))
         {
             if (line)
             {
-                line->version.iov_base = NULL;
-                line->status.iov_base = NULL;
+                line->version = NULL;
+                line->status = NULL;
             }
             return;
         }
@@ -962,11 +963,11 @@ extern "C"
         http_decoder_half_data_get_response_line(res_data, line);
     }
 
-    void http_message_header_get0(const struct http_message *msg, const hstring *key,
-                                  struct http_header *hdr_result)
+    void http_message_get0_header(const struct http_message *msg, const char *name, size_t name_len,
+                                  struct http_header_field *hdr_result)
     {
         int ret = -1;
-        if (unlikely(NULL == msg || NULL == key))
+        if (unlikely(NULL == msg || NULL == name || 0 == name_len))
         {
             goto fail;
         }
@@ -974,11 +975,11 @@ extern "C"
         assert(msg->queue_index < HD_RESULT_QUEUE_LEN);
         if (HTTP_MESSAGE_REQ_HEADER == msg->type)
         {
-            ret = http_msg_get_request_header(msg, key, hdr_result);
+            ret = http_msg_get_request_header(msg, name, name_len, hdr_result);
         }
         else if (HTTP_MESSAGE_RES_HEADER == msg->type)
         {
-            ret = http_msg_get_response_header(msg, key, hdr_result);
+            ret = http_msg_get_response_header(msg, name, name_len, hdr_result);
         }
         if (ret >= 0)
         {
@@ -987,13 +988,13 @@ extern "C"
     fail:
         if (hdr_result)
         {
-            hdr_result->key.iov_base = NULL;
-            hdr_result->val.iov_base = NULL;
+            hdr_result->name = NULL;
+            hdr_result->value = NULL;
         }
         return;
     }
 
-    int http_message_header_next(const struct http_message *msg, struct http_header *header)
+    int http_message_get0_next_header(const struct http_message *msg, struct http_header_field *header)
     {
         int ret = 1;
         if (unlikely(NULL == msg))
@@ -1018,8 +1019,8 @@ extern "C"
     fail:
         if (header)
         {
-            header->key.iov_base = NULL;
-            header->val.iov_base = NULL;
+            header->name = NULL;
+            header->value = NULL;
         }
         return -1;
     }
@@ -1047,7 +1048,7 @@ extern "C"
         return -1;
     }
 
-    void http_message_raw_body_get0(const struct http_message *msg, hstring *body)
+    void http_message_get0_uncompressed_body(const struct http_message *msg, const char **body_ptr, size_t *body_len)
     {
         if (unlikely(NULL == msg))
         {
@@ -1057,20 +1058,20 @@ extern "C"
         assert(msg->queue_index < HD_RESULT_QUEUE_LEN);
         if (msg->raw_payload.iov_base != NULL && msg->raw_payload.iov_len != 0)
         {
-            body->iov_base = msg->raw_payload.iov_base;
-            body->iov_len = msg->raw_payload.iov_len;
+            *body_ptr = msg->raw_payload.iov_base;
+            *body_len = msg->raw_payload.iov_len;
             return;
         }
     fail:
-        if (body)
+        if (body_ptr)
         {
-            body->iov_base = NULL;
-            body->iov_len = 0;
+            *body_ptr = NULL;
+            *body_len = 0;
         }
         return;
     }
 
-    void http_message_decompress_body_get0(const struct http_message *msg, hstring *decompress_body)
+    void http_message_get0_decompressed_body(const struct http_message *msg, const char **dec_body_ptr, size_t *dec_body_len)
     {
         enum http_content_encoding ecode = HTTP_CONTENT_ENCODING_NONE;
         struct http_decoder_half_data *ref_data = NULL;
@@ -1082,12 +1083,12 @@ extern "C"
         assert(msg->queue_index < HD_RESULT_QUEUE_LEN);
         if (msg->decompress_payload.iov_base != NULL && msg->decompress_payload.iov_len != 0)
         {
-            decompress_body->iov_base = msg->decompress_payload.iov_base;
-            decompress_body->iov_len = msg->decompress_payload.iov_len;
+            *dec_body_ptr = msg->decompress_payload.iov_base;
+            *dec_body_len = msg->decompress_payload.iov_len;
             return;
         }
         /**
-         * @brief If the body hasn't been compressed, same as http_message_raw_body_get0().
+         * @brief If the body hasn't been compressed, same as http_message_get0_uncompressed_body().
          *
          */
 
@@ -1107,51 +1108,46 @@ extern "C"
 
         if (msg->raw_payload.iov_base != NULL && msg->raw_payload.iov_len != 0)
         {
-            decompress_body->iov_base = msg->raw_payload.iov_base;
-            decompress_body->iov_len = msg->raw_payload.iov_len;
+            *dec_body_ptr = msg->raw_payload.iov_base;
+            *dec_body_len = msg->raw_payload.iov_len;
         }
         return;
     fail:
-        if (decompress_body)
+        if (dec_body_ptr)
         {
-            decompress_body->iov_base = NULL;
-            decompress_body->iov_len = 0;
+            *dec_body_ptr = NULL;
+            *dec_body_len = 0;
         }
         return;
     }
 
-    void http_message_raw_url_get0(const struct http_message *msg, hstring *url)
+    void http_message_get0_raw_url(const struct http_message *msg, const char **url_val, size_t *url_len)
     {
+        struct http_decoder_half_data *req_data = NULL;
         if (unlikely(NULL == msg))
         {
-            if (url)
-            {
-                url->iov_base = NULL;
-                url->iov_len = 0;
-            }
-            return;
+            goto fail;
         }
         assert(msg->ref_queue);
         assert(msg->queue_index < HD_RESULT_QUEUE_LEN);
 
-        struct http_decoder_half_data *req_data =
-            msg->ref_queue->array[msg->queue_index].req_data;
+        req_data = msg->ref_queue->array[msg->queue_index].req_data;
 
-        if (http_half_data_get_url(req_data, url) < 0)
+        if (http_half_data_get_url(req_data, url_val, url_len) < 0)
         {
             goto fail;
         }
         return;
 
     fail:
-        if (url)
+        if (url_val)
         {
-            url->iov_base = NULL;
-            url->iov_len = 0;
+            *url_val = NULL;
+            *url_len = 0;
         }
         return;
     }
-
+#if 0
     void http_message_decoded_url_get0(const struct http_message *msg, struct iovec *url)
     {
         if (unlikely(NULL == msg))
@@ -1183,7 +1179,7 @@ extern "C"
         }
         return;
     }
-
+#endif
     int http_message_get_transaction_seq(const struct http_message *msg)
     {
         if (unlikely(NULL == msg))

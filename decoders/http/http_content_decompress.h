@@ -17,7 +17,7 @@ extern "C"
 
     struct http_content_decompress;
 
-    enum http_content_encoding http_content_encoding_str2int(const char *content_encoding);
+    enum http_content_encoding http_content_encoding_str2int(const char *content_encoding, size_t encoding_str_len);
 
     const char *http_content_encoding_int2str(enum http_content_encoding content_encoding);
 
@@ -30,7 +30,7 @@ extern "C"
     int http_content_decompress_write(struct http_content_decompress *decompress,
                                       const char *indata, size_t indata_len,
                                       char **outdata, size_t *outdata_len);
-
+    void http_content_decompress_ownership_borrow(struct http_content_decompress *decompress);
 #ifdef __cplusplus
 }
 #endif

@@ -30,7 +30,7 @@ struct http_decoder_table
     size_t header_cnt;
     size_t header_index;        // current parsing header
     size_t header_iter;         // plugins iterate cursor
-    size_t commit_header_index; // pushed to plugins, whether has called http_message_header_next()
+    size_t commit_header_index; // pushed to plugins, whether has called http_message_get0_next_header()
     struct http_decoder_header *headers;
 };
 
@@ -410,58 +410,58 @@ void http_decoder_table_dump(struct http_decoder_table *table)
     }
 }
 
-int http_decoder_table_get_uri(const struct http_decoder_table *table, hstring *out)
+int http_decoder_table_get_uri(const struct http_decoder_table *table, char **out, size_t *out_len)
 {
     if (NULL == table || NULL == out)
     {
         return -1;
     }
-    return http_decoder_string_get(&table->uri, out);
+    return http_decoder_string_get(&table->uri, out, out_len);
 }
 
-int http_decoder_table_get_method(const struct http_decoder_table *table, hstring *out)
+int http_decoder_table_get_method(const struct http_decoder_table *table, char **out, size_t *out_len)
 {
     if (NULL == table || NULL == out)
     {
         return -1;
     }
-    return http_decoder_string_get(&table->method, out);
+    return http_decoder_string_get(&table->method, out, out_len);
 }
 
-int http_decoder_table_get_status(const struct http_decoder_table *table, hstring *out)
+int http_decoder_table_get_status(const struct http_decoder_table *table, char **out, size_t *out_len)
 {
     if (NULL == table || NULL == out)
     {
         return -1;
     }
-    return http_decoder_string_get(&table->status, out);
+    return http_decoder_string_get(&table->status, out, out_len);
 }
 
-int http_decoder_table_get_version(const struct http_decoder_table *table, hstring *out)
+int http_decoder_table_get_version(const struct http_decoder_table *table, char **out, size_t *out_len)
 {
     if (NULL == table || NULL == out)
     {
         return -1;
     }
-    return http_decoder_string_get(&table->version, out);
+    return http_decoder_string_get(&table->version, out, out_len);
 }
 
-int http_decoder_table_get_body(const struct http_decoder_table *table, hstring *out)
+int http_decoder_table_get_body(const struct http_decoder_table *table, char **out, size_t *out_len)
 {
     if (NULL == table || NULL == out)
     {
         return -1;
     }
-    return http_decoder_string_get(&table->body, out);
+    return http_decoder_string_get(&table->body, (char **)out, out_len);
 }
 
-int http_decoder_table_get_header(const struct http_decoder_table *table, const hstring *key,
-                                  struct http_header *hdr_result)
+int http_decoder_table_get_header(const struct http_decoder_table *table, const char *name, size_t name_len,
+                                  struct http_header_field *hdr_result)
 {
     for (size_t i = 0; i < table->header_cnt; i++)
     {
         const struct http_decoder_header *tmp_header = &table->headers[i];
-        if (tmp_header->key.commit.iov_len != key->iov_len)
+        if (tmp_header->key.commit.iov_len != name_len)
         {
             continue;
         }
@@ -470,13 +470,13 @@ int http_decoder_table_get_header(const struct http_decoder_table *table, const 
             http_decoder_string_state(&tmp_header->val) == STRING_STATE_COMMIT)
         {
             hstring tmp_key;
-            http_decoder_string_get(&tmp_header->key, &tmp_key);
+            http_decoder_string_get(&tmp_header->key, (char **)&tmp_key.iov_base, &tmp_key.iov_len);
 
-            if (tmp_key.iov_len == key->iov_len &&
-                (0 == strncasecmp((char *)tmp_key.iov_base, (char *)key->iov_base, key->iov_len)))
+            if (tmp_key.iov_len == name_len &&
+                (0 == strncasecmp((char *)tmp_key.iov_base, name, name_len)))
             {
-                http_decoder_string_get(&tmp_header->key, &hdr_result->key);
-                http_decoder_string_get(&tmp_header->val, &hdr_result->val);
+                http_decoder_string_get(&tmp_header->key, &hdr_result->name, &hdr_result->name_len);
+                http_decoder_string_get(&tmp_header->val, &hdr_result->value, &hdr_result->value_len);
                 return 0;
             }
         }
@@ -484,7 +484,7 @@ int http_decoder_table_get_header(const struct http_decoder_table *table, const 
     return -1;
 }
 
-int http_decoder_table_iter_header(struct http_decoder_table *table, struct http_header *hdr)
+int http_decoder_table_iter_header(struct http_decoder_table *table, struct http_header_field *hdr)
 {
     if (NULL == table || NULL == hdr)
     {
@@ -502,17 +502,17 @@ int http_decoder_table_iter_header(struct http_decoder_table *table, struct http
             http_decoder_string_state(&tmp_header->val) == STRING_STATE_COMMIT)
         {
 
-            http_decoder_string_get(&tmp_header->key, &hdr->key);
-            http_decoder_string_get(&tmp_header->val, &hdr->val);
+            http_decoder_string_get(&tmp_header->key, &hdr->name, &hdr->name_len);
+            http_decoder_string_get(&tmp_header->val, &hdr->value, &hdr->value_len);
             table->header_iter++;
             return 1;
         }
     }
 
-    hdr->key.iov_base = NULL;
-    hdr->key.iov_len = 0;
-    hdr->val.iov_base = NULL;
-    hdr->val.iov_len = 0;
+    hdr->name = NULL;
+    hdr->name_len = 0;
+    hdr->value = NULL;
+    hdr->value_len = 0;
 
     return -1;
 }
