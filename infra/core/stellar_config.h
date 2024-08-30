@@ -5,14 +5,10 @@ extern "C"
 {
 #endif
 
-#include "packet_io.h"
-
 struct schedule_options
 {
     uint64_t merge_stat_interval;  // range: [1, 60000] (ms)
     uint64_t output_stat_interval; // range: [1, 60000] (ms)
-
-    uint64_t packet_io_yield_interval; // range: [1, 60000] (ms)
 };
 
 struct snowflake_options
@@ -23,7 +19,6 @@ struct snowflake_options
 
 struct stellar_config
 {
-    struct packet_io_options pkt_io_opts;
     struct snowflake_options snowflake_opts;
     struct schedule_options sched_opts;
 };

@@ -3,15 +3,13 @@ snowflake_base = 1   # [0, 31]
 snowflake_offset = 2 # [0, 127]
 
 [packet_io]
-mode = "dumpfile"      # dumpfile, dumpfilelist, marsio
+mode = "pcapfile"                      # pcapfile, pcaplist, marsio
 app_symbol = "stellar"
 dev_symbol = "nf_0_fw"
-
-dumpfile_path = "./pcap/test.pcap"
-#dumpfile_path = "/tmp/dumpfile/dumpfilelist"
-
-nr_worker_thread = 1                   # [1, 256]
+pcap_path = "./pcap/test.pcap"
+nr_worker_thread = 1                   # range: [1, 256]
 cpu_mask = [5, 6, 7, 8, 9, 10, 11, 12]
+idle_yield_interval_ms = 900           # range: [0, 60000] (ms)
 
 [ip_reassembly]
 enable = 1
@@ -67,5 +65,3 @@ tcp_reassembly_max_segments = 256     # range: [2, 4096]
 [schedule]
 merge_stat_interval = 50  # range: [1, 60000] (ms)
 output_stat_interval = 10 # range: [1, 60000] (ms)
-
-packet_io_yield_interval = 90 # range: [1, 60000] (ms)

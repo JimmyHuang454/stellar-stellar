@@ -12,21 +12,19 @@
 #include "tuple.h"
 #include "utils.h"
 #include "log_private.h"
-#include "dumpfile_io.h"
+#include "pcap_io.h"
 #include "packet_dump.h"
 #include "packet_parser.h"
 #include "packet_private.h"
 
-#define PACKET_IO_LOG_FATAL(format, ...) STELLAR_LOG_FATAL(__thread_local_logger, "dumpfile", format, ##__VA_ARGS__)
-#define PACKET_IO_LOG_ERROR(format, ...) STELLAR_LOG_ERROR(__thread_local_logger, "dumpfile", format, ##__VA_ARGS__)
+#define PCAP_IO_LOG_FATAL(format, ...) STELLAR_LOG_FATAL(__thread_local_logger, "pcap io", format, ##__VA_ARGS__)
+#define PCAP_IO_LOG_ERROR(format, ...) STELLAR_LOG_ERROR(__thread_local_logger, "pcap io", format, ##__VA_ARGS__)
 
 #define MAX_PACKET_QUEUE_SIZE (4096 * 1000)
 
-struct dumpfile_io
+struct pcap_io
 {
-    enum packet_io_mode mode;
-    uint16_t nr_worker_thread;
-    char dumpfile_path[256];
+    struct packet_io_config cfg;
 
     pcap_t *pcap;
     struct logger *logger;
@@ -64,14 +62,14 @@ static struct packet_queue *packet_queue_new(uint32_t size)
     struct packet_queue *queue = (struct packet_queue *)calloc(1, sizeof(struct packet_queue));
     if (queue == NULL)
     {
-        PACKET_IO_LOG_ERROR("unable to new packet queue");
+        PCAP_IO_LOG_ERROR("unable to new packet queue");
         return NULL;
     }
 
     queue->queue = (uint64_t *)calloc(size, sizeof(uint64_t));
     if (queue->queue == NULL)
     {
-        PACKET_IO_LOG_ERROR("unable to new packet queue");
+        PCAP_IO_LOG_ERROR("unable to new packet queue");
         free(queue);
         return NULL;
     }
@@ -103,7 +101,7 @@ static int packet_queue_push(struct packet_queue *queue, void *data)
 {
     if (__sync_val_compare_and_swap(&queue->queue[queue->tail], 0, data) != 0)
     {
-        PACKET_IO_LOG_ERROR("packet queue is full, retry later");
+        PCAP_IO_LOG_ERROR("packet queue is full, retry later");
         return -1;
     }
 
@@ -130,13 +128,13 @@ static void packet_queue_pop(struct packet_queue *queue, void **data)
 
 static void pcap_pkt_handler(u_char *user, const struct pcap_pkthdr *h, const u_char *bytes)
 {
-    struct dumpfile_io *handle = (struct dumpfile_io *)user;
+    struct pcap_io *handle = (struct pcap_io *)user;
 
     // copy packet data to new memory
     struct pcap_pkt *pcap_pkt = (struct pcap_pkt *)calloc(1, sizeof(struct pcap_pkt) + h->caplen);
     if (pcap_pkt == NULL)
     {
-        PACKET_IO_LOG_ERROR("unable to alloc packet");
+        PCAP_IO_LOG_ERROR("unable to alloc packet");
         return;
     }
     pcap_pkt->data = (char *)pcap_pkt + sizeof(struct pcap_pkt);
@@ -152,13 +150,13 @@ static void pcap_pkt_handler(u_char *user, const struct pcap_pkthdr *h, const u_
     uint64_t hash = packet_ldbc_hash(&pkt, PKT_LDBC_METH_OUTERMOST_INT_EXT_IP, PACKET_DIRECTION_OUTGOING);
 
     // push packet to queue
-    struct packet_queue *queue = handle->queue[hash % handle->nr_worker_thread];
+    struct packet_queue *queue = handle->queue[hash % handle->cfg.nr_worker_thread];
     while (packet_queue_push(queue, pcap_pkt) == -1)
     {
         if (ATOMIC_READ(&handle->io_thread_need_exit))
         {
             free(pcap_pkt);
-            PACKET_IO_LOG_FATAL("dumpfile io thread need exit");
+            PCAP_IO_LOG_FATAL("pcap io thread need exit");
             pcap_breakloop(handle->pcap);
             break;
         }
@@ -167,39 +165,39 @@ static void pcap_pkt_handler(u_char *user, const struct pcap_pkthdr *h, const u_
 
     if (ATOMIC_READ(&handle->io_thread_need_exit))
     {
-        PACKET_IO_LOG_FATAL("dumpfile io thread need exit");
+        PCAP_IO_LOG_FATAL("pcap io thread need exit");
         pcap_breakloop(handle->pcap);
     }
 }
 
-static int dumpfile_handler(struct dumpfile_io *handle, const char *pcap_file)
+static int pcap_io_handler(struct pcap_io *handle, const char *pcap_file)
 {
     char resolved_path[256];
     char pcap_errbuf[PCAP_ERRBUF_SIZE];
 
     realpath(pcap_file, resolved_path);
-    PACKET_IO_LOG_FATAL("dumpfile %s in-processing", resolved_path)
+    PCAP_IO_LOG_FATAL("pcap %s in-processing", resolved_path)
 
     handle->pcap = pcap_open_offline(resolved_path, pcap_errbuf);
     if (handle->pcap == NULL)
     {
-        PACKET_IO_LOG_ERROR("unable to open pcap file: %s, %s", resolved_path, pcap_errbuf);
+        PCAP_IO_LOG_ERROR("unable to open pcap file: %s, %s", resolved_path, pcap_errbuf);
         return -1;
     }
     handle->read_pcap_files++;
     pcap_loop(handle->pcap, -1, pcap_pkt_handler, (u_char *)handle);
     pcap_close(handle->pcap);
 
-    PACKET_IO_LOG_FATAL("dumpfile %s processed", resolved_path)
+    PCAP_IO_LOG_FATAL("pcap %s processed", resolved_path)
 
     return 0;
 }
 
-static int all_packet_consumed(struct dumpfile_io *handle)
+static int all_packet_consumed(struct pcap_io *handle)
 {
     uint64_t consumed_pkts = 0;
     uint64_t read_pcap_pkts = ATOMIC_READ(&handle->read_pcap_pkts);
-    for (uint16_t i = 0; i < handle->nr_worker_thread; i++)
+    for (uint16_t i = 0; i < handle->cfg.nr_worker_thread; i++)
     {
         consumed_pkts += ATOMIC_READ(&handle->stat[i].pkts_rx);
     }
@@ -213,32 +211,32 @@ static int all_packet_consumed(struct dumpfile_io *handle)
     }
 }
 
-static void *dumpfile_thread(void *arg)
+static void *pcap_io_thread(void *arg)
 {
-    struct dumpfile_io *handle = (struct dumpfile_io *)arg;
+    struct pcap_io *handle = (struct pcap_io *)arg;
     __thread_local_logger = handle->logger;
 
     ATOMIC_SET(&handle->io_thread_is_runing, 1);
-    PACKET_IO_LOG_FATAL("dumpfile io thread is running");
+    PCAP_IO_LOG_FATAL("pcap io thread is running");
 
-    if (handle->mode == PACKET_IO_DUMPFILE)
+    if (handle->cfg.mode == PACKET_IO_PCAPFILE)
     {
-        dumpfile_handler(handle, handle->dumpfile_path);
+        pcap_io_handler(handle, handle->cfg.pcap_path);
     }
-    else // PACKET_IO_DUMPFILELIST
+    else // PACKET_IO_PCAPLIST
     {
         FILE *fp = NULL;
-        if (strcmp(handle->dumpfile_path, "-") == 0)
+        if (strcmp(handle->cfg.pcap_path, "-") == 0)
         {
-            PACKET_IO_LOG_ERROR("dumpfile list is empty, read from stdin");
+            PCAP_IO_LOG_ERROR("pcap path is empty, read from stdin");
             fp = stdin;
         }
         else
         {
-            fp = fopen(handle->dumpfile_path, "r");
+            fp = fopen(handle->cfg.pcap_path, "r");
             if (fp == NULL)
             {
-                PACKET_IO_LOG_ERROR("unable to open dumpfile list: %s", handle->dumpfile_path);
+                PCAP_IO_LOG_ERROR("unable to open pcap path: %s", handle->cfg.pcap_path);
                 goto erro_out;
             }
         }
@@ -257,14 +255,14 @@ static void *dumpfile_thread(void *arg)
                 *pos = '\0';
             }
 
-            dumpfile_handler(handle, line);
+            pcap_io_handler(handle, line);
         }
         if (fp != stdin)
         {
             fclose(fp);
         }
     }
-    PACKET_IO_LOG_FATAL("dumpfile io thread read all pcap files");
+    PCAP_IO_LOG_FATAL("pcap io thread read all pcap files");
 
 erro_out:
     while (ATOMIC_READ(&handle->io_thread_need_exit) == 0)
@@ -277,7 +275,7 @@ erro_out:
         usleep(1000); // 1ms
     }
 
-    PACKET_IO_LOG_FATAL("dumpfile io thread exit (read_pcap_files: %lu, read_pcap_pkts: %lu)", handle->read_pcap_files, ATOMIC_READ(&handle->read_pcap_pkts));
+    PCAP_IO_LOG_FATAL("pcap io thread exit (read_pcap_files: %lu, read_pcap_pkts: %lu)", handle->read_pcap_files, ATOMIC_READ(&handle->read_pcap_pkts));
     ATOMIC_SET(&handle->io_thread_is_runing, 0);
 
     return NULL;
@@ -287,60 +285,59 @@ erro_out:
  * Public API
  ******************************************************************************/
 
-struct dumpfile_io *dumpfile_io_new(const char *dumpfile_path, enum packet_io_mode mode, uint16_t nr_worker_thread)
+void *pcap_io_new(const struct packet_io_config *cfg)
 {
     pthread_t tid;
-    struct dumpfile_io *handle = (struct dumpfile_io *)calloc(1, sizeof(struct dumpfile_io));
+    struct pcap_io *handle = (struct pcap_io *)calloc(1, sizeof(struct pcap_io));
     if (handle == NULL)
     {
-        PACKET_IO_LOG_ERROR("unable to allocate memory for dumpfile_io");
+        PCAP_IO_LOG_ERROR("unable to allocate memory for pcap_io");
         return NULL;
     }
 
-    handle->mode = mode;
-    handle->nr_worker_thread = nr_worker_thread;
     handle->logger = __thread_local_logger;
-    strncpy(handle->dumpfile_path, dumpfile_path, MIN(strlen(dumpfile_path), sizeof(handle->dumpfile_path)));
+    memcpy(&handle->cfg, cfg, sizeof(struct packet_io_config));
 
-    for (uint16_t i = 0; i < handle->nr_worker_thread; i++)
+    for (uint16_t i = 0; i < handle->cfg.nr_worker_thread; i++)
     {
         handle->queue[i] = packet_queue_new(MAX_PACKET_QUEUE_SIZE);
         if (handle->queue[i] == NULL)
         {
-            PACKET_IO_LOG_ERROR("unable to create packet queue");
+            PCAP_IO_LOG_ERROR("unable to create packet queue");
             goto error_out;
         }
     }
-    if (pthread_create(&tid, NULL, dumpfile_thread, (void *)handle) != 0)
+    if (pthread_create(&tid, NULL, pcap_io_thread, (void *)handle) != 0)
     {
-        PACKET_IO_LOG_ERROR("unable to create packet io thread");
+        PCAP_IO_LOG_ERROR("unable to create pcap io thread");
         goto error_out;
     }
 
     return handle;
 
 error_out:
-    dumpfile_io_free(handle);
+    pcap_io_free(handle);
     return NULL;
 }
 
-void dumpfile_io_free(struct dumpfile_io *handle)
+void pcap_io_free(void *handle)
 {
-    if (handle)
+    struct pcap_io *pcap_io = (struct pcap_io *)handle;
+    if (pcap_io)
     {
-        ATOMIC_SET(&handle->io_thread_need_exit, 1);
+        ATOMIC_SET(&pcap_io->io_thread_need_exit, 1);
 
-        while (ATOMIC_READ(&handle->io_thread_is_runing))
+        while (ATOMIC_READ(&pcap_io->io_thread_is_runing))
         {
             usleep(1000);
         }
 
         struct pcap_pkt *pcap_pkt = NULL;
-        for (uint16_t i = 0; i < handle->nr_worker_thread; i++)
+        for (uint16_t i = 0; i < pcap_io->cfg.nr_worker_thread; i++)
         {
             while (1)
             {
-                packet_queue_pop(handle->queue[i], (void **)&pcap_pkt);
+                packet_queue_pop(pcap_io->queue[i], (void **)&pcap_pkt);
                 if (pcap_pkt)
                 {
                     free(pcap_pkt);
@@ -351,30 +348,33 @@ void dumpfile_io_free(struct dumpfile_io *handle)
                 }
             }
 
-            packet_queue_free(handle->queue[i]);
+            packet_queue_free(pcap_io->queue[i]);
         }
-        free(handle);
-        handle = NULL;
+        free(pcap_io);
+        pcap_io = NULL;
     }
 }
 
-int dumpfile_io_isbreak(struct dumpfile_io *handle)
+int pcap_io_isbreak(void *handle)
 {
-    return ATOMIC_READ(&handle->io_thread_wait_exit);
+    struct pcap_io *pcap_io = (struct pcap_io *)handle;
+
+    return ATOMIC_READ(&pcap_io->io_thread_wait_exit);
 }
 
-int dumpfile_io_init(struct dumpfile_io *handle __attribute__((unused)), uint16_t thr_idx __attribute__((unused)))
+int pcap_io_init(void *handle __attribute__((unused)), uint16_t thr_idx __attribute__((unused)))
 {
     return 0;
 }
 
-uint16_t dumpfile_io_input(struct dumpfile_io *handle, uint16_t thr_idx, struct packet *pkts, uint16_t nr_pkts)
+uint16_t pcap_io_input(void *handle, uint16_t thr_idx, struct packet *pkts, uint16_t nr_pkts)
 {
-    struct packet_queue *queue = handle->queue[thr_idx];
-    struct packet_io_stat *stat = &handle->stat[thr_idx];
+    uint16_t nr_packet_parsed = 0;
+    struct packet *pkt = NULL;
     struct pcap_pkt *pcap_pkt = NULL;
-    struct packet *pkt;
-    uint16_t nr_parsed = 0;
+    struct pcap_io *pcap_io = (struct pcap_io *)handle;
+    struct packet_queue *queue = pcap_io->queue[thr_idx];
+    struct packet_io_stat *stat = &pcap_io->stat[thr_idx];
 
     for (uint16_t i = 0; i < nr_pkts; i++)
     {
@@ -391,24 +391,25 @@ uint16_t dumpfile_io_input(struct dumpfile_io *handle, uint16_t thr_idx, struct 
             stat->raw_pkts_rx++;
             stat->raw_bytes_rx += pcap_pkt->len;
 
-            pkt = &pkts[nr_parsed];
+            pkt = &pkts[nr_packet_parsed];
             packet_parse(pkt, pcap_pkt->data, pcap_pkt->len);
             memset(&pkt->meta, 0, sizeof(pkt->meta));
             packet_set_origin_ctx(pkt, pcap_pkt);
             packet_set_action(pkt, PACKET_ACTION_FORWARD);
             packet_set_timeval(pkt, &pcap_pkt->ts);
-            nr_parsed++;
+            nr_packet_parsed++;
         }
     }
 
-    return nr_parsed;
+    return nr_packet_parsed;
 }
 
-void dumpfile_io_output(struct dumpfile_io *handle, uint16_t thr_idx, struct packet *pkts, uint16_t nr_pkts)
+void pcap_io_output(void *handle, uint16_t thr_idx, struct packet *pkts, uint16_t nr_pkts)
 {
     int len;
     struct packet *pkt = NULL;
-    struct packet_io_stat *stat = &handle->stat[thr_idx];
+    struct pcap_io *pcap_io = (struct pcap_io *)handle;
+    struct packet_io_stat *stat = &pcap_io->stat[thr_idx];
 
     for (uint16_t i = 0; i < nr_pkts; i++)
     {
@@ -430,10 +431,11 @@ void dumpfile_io_output(struct dumpfile_io *handle, uint16_t thr_idx, struct pac
     }
 }
 
-void dumpfile_io_drop(struct dumpfile_io *handle, uint16_t thr_idx, struct packet *pkts, uint16_t nr_pkts)
+void pcap_io_drop(void *handle, uint16_t thr_idx, struct packet *pkts, uint16_t nr_pkts)
 {
     struct packet *pkt = NULL;
-    struct packet_io_stat *stat = &handle->stat[thr_idx];
+    struct pcap_io *pcap_io = (struct pcap_io *)handle;
+    struct packet_io_stat *stat = &pcap_io->stat[thr_idx];
 
     for (uint16_t i = 0; i < nr_pkts; i++)
     {
@@ -449,14 +451,15 @@ void dumpfile_io_drop(struct dumpfile_io *handle, uint16_t thr_idx, struct packe
     }
 }
 
-uint16_t dumpfile_io_inject(struct dumpfile_io *handle, uint16_t thr_idx, struct packet *pkts, uint16_t nr_pkts)
+uint16_t pcap_io_inject(void *handle, uint16_t thr_idx, struct packet *pkts, uint16_t nr_pkts)
 {
     uint16_t len;
-    struct packet *pkt = NULL;
-    struct packet_io_stat *stat = &handle->stat[thr_idx];
     struct tuple6 tuple;
+    struct packet *pkt = NULL;
+    struct pcap_io *pcap_io = (struct pcap_io *)handle;
+    struct packet_io_stat *stat = &pcap_io->stat[thr_idx];
 
-    char file[1024] = {0};
+    char file[PATH_MAX] = {0};
     char src_addr[INET6_ADDRSTRLEN] = {0};
     char dst_addr[INET6_ADDRSTRLEN] = {0};
 
@@ -491,11 +494,11 @@ uint16_t dumpfile_io_inject(struct dumpfile_io *handle, uint16_t thr_idx, struct
 
         if (packet_dump_pcap(pkt, file) == -1)
         {
-            PACKET_IO_LOG_ERROR("unable to dump pcap file: %s", file);
+            PCAP_IO_LOG_ERROR("unable to dump pcap file: %s", file);
         }
         else
         {
-            PACKET_IO_LOG_FATAL("dump inject packet: %s", file);
+            PCAP_IO_LOG_FATAL("dump inject packet: %s", file);
         }
         packet_free(pkt);
     }
@@ -503,12 +506,14 @@ uint16_t dumpfile_io_inject(struct dumpfile_io *handle, uint16_t thr_idx, struct
     return nr_pkts;
 }
 
-void dumpfile_io_yield(struct dumpfile_io *handle __attribute__((unused)), uint16_t thr_idx __attribute__((unused)), uint64_t timeout_ms __attribute__((unused)))
+void pcap_io_yield(void *handle __attribute__((unused)), uint16_t thr_idx __attribute__((unused)))
 {
     return;
 }
 
-struct packet_io_stat *dumpfile_io_stat(struct dumpfile_io *handle, uint16_t thr_idx)
+struct packet_io_stat *pcap_io_stat(void *handle, uint16_t thr_idx)
 {
-    return &handle->stat[thr_idx];
+    struct pcap_io *pcap_io = (struct pcap_io *)handle;
+
+    return &pcap_io->stat[thr_idx];
 }

@@ -10,10 +10,11 @@
 #include "packet_parser.h"
 #include "packet_private.h"
 
-#define PACKET_IO_LOG_ERROR(format, ...) STELLAR_LOG_ERROR(__thread_local_logger, "marsio", format, ##__VA_ARGS__)
+#define MARSIO_IO_LOG_ERROR(format, ...) STELLAR_LOG_ERROR(__thread_local_logger, "marsio", format, ##__VA_ARGS__)
 
 struct marsio_io
 {
+    struct packet_io_config cfg;
     struct mr_instance *mr_ins;
     struct mr_vdev *mr_dev;
     struct mr_sendpath *mr_path;
@@ -41,7 +42,7 @@ static void metadata_from_mbuff_to_packet(marsio_buff_t *mbuff, struct packet *p
     }
     else
     {
-        PACKET_IO_LOG_ERROR("failed to get route ctx");
+        MARSIO_IO_LOG_ERROR("failed to get route ctx");
     }
 
     sids.used = marsio_buff_get_sid_list(mbuff, sids.sid, sizeof(sids.sid) / sizeof(sids.sid[0]));
@@ -51,7 +52,7 @@ static void metadata_from_mbuff_to_packet(marsio_buff_t *mbuff, struct packet *p
     }
     else
     {
-        PACKET_IO_LOG_ERROR("failed to get sids");
+        MARSIO_IO_LOG_ERROR("failed to get sids");
     }
 
     if (marsio_buff_get_metadata(mbuff, MR_BUFF_SESSION_ID, &session_id, sizeof(session_id)) == sizeof(session_id))
@@ -60,7 +61,7 @@ static void metadata_from_mbuff_to_packet(marsio_buff_t *mbuff, struct packet *p
     }
     else
     {
-        PACKET_IO_LOG_ERROR("failed to get session id");
+        MARSIO_IO_LOG_ERROR("failed to get session id");
     }
 
 // TODO
@@ -71,7 +72,7 @@ static void metadata_from_mbuff_to_packet(marsio_buff_t *mbuff, struct packet *p
     }
     else
     {
-        PACKET_IO_LOG_ERROR("failed to get domain id");
+        MARSIO_IO_LOG_ERROR("failed to get domain id");
     }
 #endif
 
@@ -81,7 +82,7 @@ static void metadata_from_mbuff_to_packet(marsio_buff_t *mbuff, struct packet *p
     }
     else
     {
-        PACKET_IO_LOG_ERROR("failed to get link id");
+        MARSIO_IO_LOG_ERROR("failed to get link id");
     }
 
     is_ctrl = marsio_buff_is_ctrlbuf(mbuff);
@@ -93,7 +94,7 @@ static void metadata_from_mbuff_to_packet(marsio_buff_t *mbuff, struct packet *p
     }
     else
     {
-        PACKET_IO_LOG_ERROR("failed to get direction");
+        MARSIO_IO_LOG_ERROR("failed to get direction");
     }
 
     packet_set_action(pkt, PACKET_ACTION_FORWARD);
@@ -116,30 +117,30 @@ static void metadata_from_packet_to_mbuff(struct packet *pkt, marsio_buff_t *mbu
 
     if (marsio_buff_set_metadata(mbuff, MR_BUFF_ROUTE_CTX, (void *)route_ctx->data, route_ctx->used) != 0)
     {
-        PACKET_IO_LOG_ERROR("failed to set route ctx");
+        MARSIO_IO_LOG_ERROR("failed to set route ctx");
     }
 
     if (marsio_buff_set_sid_list(mbuff, (sid_t *)sids->sid, sids->used) != 0)
     {
-        PACKET_IO_LOG_ERROR("failed to set sids");
+        MARSIO_IO_LOG_ERROR("failed to set sids");
     }
 
     if (marsio_buff_set_metadata(mbuff, MR_BUFF_SESSION_ID, &session_id, sizeof(session_id)) != 0)
     {
-        PACKET_IO_LOG_ERROR("failed to set session id");
+        MARSIO_IO_LOG_ERROR("failed to set session id");
     }
 
 // TODO
 #if 0
     if (marsio_buff_set_metadata(mbuff, MR_BUFF_DOMAIN, &domain, sizeof(domain)) != 0)
     {
-        PACKET_IO_LOG_ERROR("failed to set domain id");
+        MARSIO_IO_LOG_ERROR("failed to set domain id");
     }
 #endif
 
     if (marsio_buff_set_metadata(mbuff, MR_BUFF_LINK_ID, &link_id, sizeof(link_id)) != 0)
     {
-        PACKET_IO_LOG_ERROR("failed to set link id");
+        MARSIO_IO_LOG_ERROR("failed to set link id");
     }
 
     if (is_ctrl)
@@ -149,7 +150,7 @@ static void metadata_from_packet_to_mbuff(struct packet *pkt, marsio_buff_t *mbu
 
     if (marsio_buff_set_metadata(mbuff, MR_BUFF_DIR, &direction, sizeof(direction)) != 0)
     {
-        PACKET_IO_LOG_ERROR("failed to set direction");
+        MARSIO_IO_LOG_ERROR("failed to set direction");
     }
 }
 
@@ -175,46 +176,48 @@ static inline int is_keepalive_packet(const char *data, int len)
  * Public API
  ******************************************************************************/
 
-struct marsio_io *marsio_io_new(const char *app_symbol, const char *dev_symbol, uint16_t *cpu_mask, uint16_t nr_worker_thread)
+void *marsio_io_new(const struct packet_io_config *cfg)
 {
     int opt = 1;
     cpu_set_t coremask;
     CPU_ZERO(&coremask);
-    for (uint16_t i = 0; i < nr_worker_thread; i++)
-    {
-        CPU_SET(cpu_mask[i], &coremask);
-    }
 
     struct marsio_io *handle = (struct marsio_io *)calloc(1, sizeof(struct marsio_io));
     if (handle == NULL)
     {
-        PACKET_IO_LOG_ERROR("unable to allocate memory for marsio_io");
+        MARSIO_IO_LOG_ERROR("unable to allocate memory for marsio_io");
         return NULL;
+    }
+    memcpy(&handle->cfg, cfg, sizeof(struct packet_io_config));
+
+    for (uint16_t i = 0; i < handle->cfg.nr_worker_thread; i++)
+    {
+        CPU_SET(handle->cfg.cpu_mask[i], &coremask);
     }
 
     handle->mr_ins = marsio_create();
     if (handle->mr_ins == NULL)
     {
-        PACKET_IO_LOG_ERROR("unable to create marsio instance");
+        MARSIO_IO_LOG_ERROR("unable to create marsio instance");
         goto error_out;
     }
     marsio_option_set(handle->mr_ins, MARSIO_OPT_THREAD_MASK_IN_CPUSET, &coremask, sizeof(cpu_set_t));
     marsio_option_set(handle->mr_ins, MARSIO_OPT_EXIT_WHEN_ERR, &opt, sizeof(opt));
-    if (marsio_init(handle->mr_ins, app_symbol) != 0)
+    if (marsio_init(handle->mr_ins, handle->cfg.app_symbol) != 0)
     {
-        PACKET_IO_LOG_ERROR("unable to init marsio instance");
+        MARSIO_IO_LOG_ERROR("unable to init marsio instance");
         goto error_out;
     }
-    handle->mr_dev = marsio_open_device(handle->mr_ins, dev_symbol, nr_worker_thread, nr_worker_thread);
+    handle->mr_dev = marsio_open_device(handle->mr_ins, handle->cfg.dev_symbol, handle->cfg.nr_worker_thread, handle->cfg.nr_worker_thread);
     if (handle->mr_dev == NULL)
     {
-        PACKET_IO_LOG_ERROR("unable to open marsio device");
+        MARSIO_IO_LOG_ERROR("unable to open marsio device");
         goto error_out;
     }
     handle->mr_path = marsio_sendpath_create_by_vdev(handle->mr_dev);
     if (handle->mr_path == NULL)
     {
-        PACKET_IO_LOG_ERROR("unable to create marsio sendpath");
+        MARSIO_IO_LOG_ERROR("unable to create marsio sendpath");
         goto error_out;
     }
 
@@ -225,58 +228,66 @@ error_out:
     return NULL;
 }
 
-void marsio_io_free(struct marsio_io *handle)
+void marsio_io_free(void *handle)
 {
-    if (handle)
+    struct marsio_io *mr_io = (struct marsio_io *)handle;
+    if (mr_io)
     {
-        if (handle->mr_path)
+        if (mr_io->mr_path)
         {
-            marsio_sendpath_destory(handle->mr_path);
-            handle->mr_path = NULL;
+            marsio_sendpath_destory(mr_io->mr_path);
+            mr_io->mr_path = NULL;
         }
-        if (handle->mr_dev)
+        if (mr_io->mr_dev)
         {
-            marsio_close_device(handle->mr_dev);
-            handle->mr_dev = NULL;
+            marsio_close_device(mr_io->mr_dev);
+            mr_io->mr_dev = NULL;
         }
-        if (handle->mr_ins)
+        if (mr_io->mr_ins)
         {
-            marsio_destory(handle->mr_ins);
-            handle->mr_ins = NULL;
+            marsio_destory(mr_io->mr_ins);
+            mr_io->mr_ins = NULL;
         }
-        free(handle);
-        handle = NULL;
+        free(mr_io);
+        mr_io = NULL;
     }
 }
 
-int marsio_io_init(struct marsio_io *handle, uint16_t thr_idx __attribute__((unused)))
+int marsio_io_isbreak(void *handle __attribute__((unused)))
 {
-    if (marsio_thread_init(handle->mr_ins) != 0)
+    return 0;
+}
+
+int marsio_io_init(void *handle, uint16_t thr_idx __attribute__((unused)))
+{
+    struct marsio_io *mr_io = (struct marsio_io *)handle;
+    if (marsio_thread_init(mr_io->mr_ins) != 0)
     {
-        PACKET_IO_LOG_ERROR("unable to init marsio thread");
+        MARSIO_IO_LOG_ERROR("unable to init marsio thread");
         return -1;
     }
 
     return 0;
 }
 
-uint16_t marsio_io_input(struct marsio_io *handle, uint16_t thr_idx, struct packet *pkts, uint16_t nr_pkts)
+uint16_t marsio_io_input(void *handle, uint16_t thr_idx, struct packet *pkts, uint16_t nr_pkts)
 {
+    int len;
+    char *data;
+    uint16_t nr_packet_parsed = 0;
     struct packet *pkt;
     marsio_buff_t *mbuff;
     marsio_buff_t *rx_buffs[RX_BURST_MAX];
-    struct packet_io_stat *stat = &handle->stat[thr_idx];
-    uint16_t nr_parsed = 0;
-    int len;
-    char *data;
+    struct marsio_io *mr_io = (struct marsio_io *)handle;
+    struct packet_io_stat *stat = &mr_io->stat[thr_idx];
 
-    int nr_recv = marsio_recv_burst(handle->mr_dev, thr_idx, rx_buffs, MIN(RX_BURST_MAX, nr_pkts));
-    if (nr_recv <= 0)
+    int nr_packet_received = marsio_recv_burst(mr_io->mr_dev, thr_idx, rx_buffs, MIN(RX_BURST_MAX, nr_pkts));
+    if (nr_packet_received <= 0)
     {
-        return nr_parsed;
+        return nr_packet_parsed;
     }
 
-    for (int i = 0; i < nr_recv; i++)
+    for (int i = 0; i < nr_packet_received; i++)
     {
         mbuff = rx_buffs[i];
         data = marsio_buff_mtod(mbuff);
@@ -293,11 +304,11 @@ uint16_t marsio_io_input(struct marsio_io *handle, uint16_t thr_idx, struct pack
             stat->pkts_tx++;
             stat->bytes_tx += len;
 
-            marsio_send_burst(handle->mr_path, thr_idx, &mbuff, 1);
+            marsio_send_burst(mr_io->mr_path, thr_idx, &mbuff, 1);
             continue;
         }
 
-        pkt = &pkts[nr_parsed++];
+        pkt = &pkts[nr_packet_parsed++];
         packet_parse(pkt, data, len);
         metadata_from_mbuff_to_packet(mbuff, pkt);
 
@@ -313,15 +324,16 @@ uint16_t marsio_io_input(struct marsio_io *handle, uint16_t thr_idx, struct pack
         }
     }
 
-    return nr_parsed;
+    return nr_packet_parsed;
 }
 
-void marsio_io_output(struct marsio_io *handle, uint16_t thr_idx, struct packet *pkts, uint16_t nr_pkts)
+void marsio_io_output(void *handle, uint16_t thr_idx, struct packet *pkts, uint16_t nr_pkts)
 {
+    int len;
     struct packet *pkt;
     marsio_buff_t *mbuff;
-    struct packet_io_stat *stat = &handle->stat[thr_idx];
-    int len;
+    struct marsio_io *mr_io = (struct marsio_io *)handle;
+    struct packet_io_stat *stat = &mr_io->stat[thr_idx];
 
     for (uint16_t i = 0; i < nr_pkts; i++)
     {
@@ -346,16 +358,17 @@ void marsio_io_output(struct marsio_io *handle, uint16_t thr_idx, struct packet 
             stat->raw_bytes_tx += len;
         }
 
-        marsio_send_burst(handle->mr_path, thr_idx, &mbuff, 1);
+        marsio_send_burst(mr_io->mr_path, thr_idx, &mbuff, 1);
         packet_free(pkt);
     }
 }
 
-void marsio_io_drop(struct marsio_io *handle, uint16_t thr_idx, struct packet *pkts, uint16_t nr_pkts)
+void marsio_io_drop(void *handle, uint16_t thr_idx, struct packet *pkts, uint16_t nr_pkts)
 {
     struct packet *pkt;
     marsio_buff_t *mbuff;
-    struct packet_io_stat *stat = &handle->stat[thr_idx];
+    struct marsio_io *mr_io = (struct marsio_io *)handle;
+    struct packet_io_stat *stat = &mr_io->stat[thr_idx];
 
     for (uint16_t i = 0; i < nr_pkts; i++)
     {
@@ -365,29 +378,30 @@ void marsio_io_drop(struct marsio_io *handle, uint16_t thr_idx, struct packet *p
         {
             stat->pkts_dropped++;
             stat->bytes_dropped += packet_get_raw_len(pkt);
-            marsio_buff_free(handle->mr_ins, &mbuff, 1, 0, thr_idx);
+            marsio_buff_free(mr_io->mr_ins, &mbuff, 1, 0, thr_idx);
         }
         packet_free(pkt);
     }
 }
 
-uint16_t marsio_io_inject(struct marsio_io *handle, uint16_t thr_idx, struct packet *pkts, uint16_t nr_pkts)
+uint16_t marsio_io_inject(void *handle, uint16_t thr_idx, struct packet *pkts, uint16_t nr_pkts)
 {
     int len;
     char *ptr;
     uint16_t nr_inject = 0;
     struct packet *pkt;
     marsio_buff_t *mbuff;
-    struct packet_io_stat *stat = &handle->stat[thr_idx];
+    struct marsio_io *mr_io = (struct marsio_io *)handle;
+    struct packet_io_stat *stat = &mr_io->stat[thr_idx];
 
     for (uint16_t i = 0; i < nr_pkts; i++)
     {
         pkt = &pkts[i];
         len = packet_get_raw_len(pkt);
 
-        if (marsio_buff_malloc_global(handle->mr_ins, &mbuff, 1, MARSIO_SOCKET_ID_ANY, MARSIO_LCORE_ID_ANY) < 0)
+        if (marsio_buff_malloc_global(mr_io->mr_ins, &mbuff, 1, MARSIO_SOCKET_ID_ANY, MARSIO_LCORE_ID_ANY) < 0)
         {
-            PACKET_IO_LOG_ERROR("unable to allocate marsio buffer for inject packet");
+            MARSIO_IO_LOG_ERROR("unable to allocate marsio buffer for inject packet");
             continue;
         }
 
@@ -406,23 +420,25 @@ uint16_t marsio_io_inject(struct marsio_io *handle, uint16_t thr_idx, struct pac
         memcpy(ptr, packet_get_raw_data(pkt), len);
         metadata_from_packet_to_mbuff(pkt, mbuff);
 
-        marsio_send_burst_with_options(handle->mr_path, thr_idx, &mbuff, 1, MARSIO_SEND_OPT_REHASH);
+        marsio_send_burst_with_options(mr_io->mr_path, thr_idx, &mbuff, 1, MARSIO_SEND_OPT_REHASH);
         packet_free(pkt);
     }
 
     return nr_inject;
 }
 
-void marsio_io_yield(struct marsio_io *handle, uint16_t thr_idx, uint64_t timeout_ms)
+void marsio_io_yield(void *handle, uint16_t thr_idx)
 {
+    struct marsio_io *mr_io = (struct marsio_io *)handle;
     struct mr_vdev *vdevs[1] = {
-        handle->mr_dev,
+        mr_io->mr_dev,
     };
 
-    marsio_poll_wait(handle->mr_ins, vdevs, 1, thr_idx, timeout_ms);
+    marsio_poll_wait(mr_io->mr_ins, vdevs, 1, thr_idx, mr_io->cfg.idle_yield_interval_ms);
 }
 
-struct packet_io_stat *marsio_io_stat(struct marsio_io *handle, uint16_t thr_idx)
+struct packet_io_stat *marsio_io_stat(void *handle, uint16_t thr_idx)
 {
-    return &handle->stat[thr_idx];
+    struct marsio_io *mr_io = (struct marsio_io *)handle;
+    return &mr_io->stat[thr_idx];
 }

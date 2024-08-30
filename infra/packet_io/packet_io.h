@@ -48,39 +48,39 @@ struct __attribute__((aligned(64))) packet_io_stat
 
 enum packet_io_mode
 {
-    PACKET_IO_DUMPFILE = 0,
-    PACKET_IO_DUMPFILELIST = 1,
+    PACKET_IO_PCAPFILE = 0,
+    PACKET_IO_PCAPLIST = 1,
     PACKET_IO_MARSIO = 2,
 };
 
-struct packet_io_options
+struct packet_io_config
 {
     enum packet_io_mode mode;
-
-    // for dumpfile
-    char dumpfile_path[PATH_MAX];
-
-    // for marsio
+    char pcap_path[PATH_MAX];
     char app_symbol[64];
     char dev_symbol[64];
-
-    uint16_t nr_worker_thread;
+    uint16_t nr_worker_thread; // range [1, MAX_THREAD_NUM]
     uint16_t cpu_mask[MAX_THREAD_NUM];
+    uint64_t idle_yield_interval_ms; // range: [0, 6000] (ms)
 };
+
+struct packet_io_config *packet_io_config_new(const char *toml_file);
+void packet_io_config_free(struct packet_io_config *cfg);
+void packet_io_config_print(const struct packet_io_config *cfg);
 
 struct packet;
 struct packet_io;
-struct packet_io *packet_io_new(struct packet_io_options *opts);
-void packet_io_free(struct packet_io *packet_io);
-int packet_io_isbreak(struct packet_io *packet_io); // used for dumpfile mode
+struct packet_io *packet_io_new(const struct packet_io_config *cfg);
+void packet_io_free(struct packet_io *pkt_io);
+int packet_io_isbreak(struct packet_io *pkt_io);
 
-int packet_io_init(struct packet_io *packet_io, uint16_t thr_idx);
-uint16_t packet_io_input(struct packet_io *packet_io, uint16_t thr_idx, struct packet *pkts, uint16_t nr_pkts);
-void packet_io_output(struct packet_io *packet_io, uint16_t thr_idx, struct packet *pkts, uint16_t nr_pkts);
-void packet_io_drop(struct packet_io *packet_io, uint16_t thr_idx, struct packet *pkts, uint16_t nr_pkts);
-uint16_t packet_io_inject(struct packet_io *packet_io, uint16_t thr_idx, struct packet *pkts, uint16_t nr_pkts);
-void packet_io_yield(struct packet_io *packet_io, uint16_t thr_idx, uint64_t timeout_ms);
-struct packet_io_stat *packet_io_stat(struct packet_io *packet_io, uint16_t thr_idx);
+int packet_io_init(struct packet_io *pkt_io, uint16_t thr_idx);
+uint16_t packet_io_input(struct packet_io *pkt_io, uint16_t thr_idx, struct packet *pkts, uint16_t nr_pkts);
+void packet_io_output(struct packet_io *pkt_io, uint16_t thr_idx, struct packet *pkts, uint16_t nr_pkts);
+void packet_io_drop(struct packet_io *pkt_io, uint16_t thr_idx, struct packet *pkts, uint16_t nr_pkts);
+uint16_t packet_io_inject(struct packet_io *pkt_io, uint16_t thr_idx, struct packet *pkts, uint16_t nr_pkts);
+void packet_io_yield(struct packet_io *pkt_io, uint16_t thr_idx);
+struct packet_io_stat *packet_io_stat(struct packet_io *pkt_io, uint16_t thr_idx);
 
 #ifdef __cplusplus
 }
