@@ -42,7 +42,7 @@ global:
 	session_get0_current_packet;
 	session_get_closing_reason;
 	session_get_direction;
-	session_get_current_flow_direction;
+	session_get_flow_type;
 	session_get_first_packet;
 	session_get_id;
 	session_get_timestamp;

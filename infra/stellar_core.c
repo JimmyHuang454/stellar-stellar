@@ -79,21 +79,21 @@ uint64_t stellar_generate_session_id(uint64_t now_sec);
  * Stellar Thread Main Loop
  ******************************************************************************/
 
-static void update_session_stat(struct session *sess, struct packet *pkt)
+static void update_stat(struct session *sess, struct packet *pkt)
 {
-    enum flow_direction dir = session_get_current_flow_direction(sess);
-    assert(dir != FLOW_DIRECTION_NONE);
+    enum flow_type type = session_get_flow_type(sess);
+    assert(type != FLOW_TYPE_NONE);
     int is_ctrl = packet_is_ctrl(pkt);
     uint16_t len = packet_get_raw_len(pkt);
     switch (packet_get_action(pkt))
     {
     case PACKET_ACTION_DROP:
-        session_inc_stat(sess, dir, (is_ctrl ? STAT_CONTROL_PACKETS_DROPPED : STAT_RAW_PACKETS_DROPPED), 1);
-        session_inc_stat(sess, dir, (is_ctrl ? STAT_CONTROL_BYTES_DROPPED : STAT_RAW_BYTES_DROPPED), len);
+        session_inc_stat(sess, type, (is_ctrl ? STAT_CONTROL_PACKETS_DROPPED : STAT_RAW_PACKETS_DROPPED), 1);
+        session_inc_stat(sess, type, (is_ctrl ? STAT_CONTROL_BYTES_DROPPED : STAT_RAW_BYTES_DROPPED), len);
         break;
     case PACKET_ACTION_FORWARD:
-        session_inc_stat(sess, dir, (is_ctrl ? STAT_CONTROL_PACKETS_TRANSMITTED : STAT_RAW_PACKETS_TRANSMITTED), 1);
-        session_inc_stat(sess, dir, (is_ctrl ? STAT_CONTROL_BYTES_TRANSMITTED : STAT_RAW_BYTES_TRANSMITTED), len);
+        session_inc_stat(sess, type, (is_ctrl ? STAT_CONTROL_PACKETS_TRANSMITTED : STAT_RAW_PACKETS_TRANSMITTED), 1);
+        session_inc_stat(sess, type, (is_ctrl ? STAT_CONTROL_BYTES_TRANSMITTED : STAT_RAW_BYTES_TRANSMITTED), len);
         break;
     default:
         assert(0);
@@ -242,9 +242,9 @@ static void *worker_thread(void *arg)
                     packet_set_action(pkt, PACKET_ACTION_DROP);
                 }
 
-                update_session_stat(sess, pkt);
+                update_stat(sess, pkt);
                 session_set_current_packet(sess, NULL);
-                session_set_current_flow_direction(sess, FLOW_DIRECTION_NONE);
+                session_set_flow_type(sess, FLOW_TYPE_NONE);
             }
 
             if (packet_get_action(pkt) == PACKET_ACTION_DROP)

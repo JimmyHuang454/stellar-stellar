@@ -152,8 +152,8 @@ static void get_host_order_port(struct session *sess __unused, unsigned short *s
 //get host order port from stellar session api
 
 	const struct packet *pkt = session_get0_current_packet(sess);
-	enum flow_direction flow_dir=session_get_current_flow_direction(sess);
-	if(pkt && (flow_dir==FLOW_DIRECTION_C2S || flow_dir==FLOW_DIRECTION_S2C))
+	enum flow_type flow_type=session_get_flow_type(sess);
+	if(pkt && (flow_type==FLOW_TYPE_C2S || flow_type==FLOW_TYPE_S2C))
 	{
 		int layer_cnt=packet_get_layer_count(pkt);
 		const struct layer *layer = packet_get_layer_by_idx(pkt, layer_cnt - 1);
@@ -168,7 +168,7 @@ static void get_host_order_port(struct session *sess __unused, unsigned short *s
 			*dport = ntohs(layer->hdr.udp->uh_dport);
 		}
 		//S2C, swap sport and dport
-        if(flow_dir == FLOW_DIRECTION_S2C)
+        if(flow_type == FLOW_TYPE_S2C)
         {
             unsigned short tmp = *sport;
             *sport = *dport;
@@ -539,10 +539,10 @@ static int lpi_detector(struct session *sess, struct traffic_context *context, s
 	struct l7_protocol_label *l7_protocol=NULL;
 	//const struct packet *raw_packet=session_get0_current_packet(sess);
 	//int cur_pkt_dir= packet_get_direction(raw_packet);  
-	int cur_pkt_dir=session_get_current_flow_direction(sess);
+	int cur_pkt_dir=session_get_flow_type(sess);
 	context->pkt_cnt++;
-	(cur_pkt_dir==FLOW_DIRECTION_C2S) ? (context->c2s_pkt++) : (context->s2c_pkt++);
-	int is_c2s_pkt=((cur_pkt_dir==FLOW_DIRECTION_C2S) ? 1 : 0);
+	(cur_pkt_dir==FLOW_TYPE_C2S) ? (context->c2s_pkt++) : (context->s2c_pkt++);
+	int is_c2s_pkt=((cur_pkt_dir==FLOW_TYPE_C2S) ? 1 : 0);
 	ret=lpi_update_dpkt(&(context->lpi_data), sess, scan_data, scan_data_len, l4_proto, is_c2s_pkt);
 	if(!ret)
 	{
@@ -560,7 +560,7 @@ static int lpi_detector(struct session *sess, struct traffic_context *context, s
 	{
 		ret=revise_lpi_result(sess, scan_data, scan_data_len, &modify_lpi_result, context, 
 							(l4_proto==6?1:0), 
-							(cur_pkt_dir==FLOW_DIRECTION_C2S?1:0));
+							(cur_pkt_dir==FLOW_TYPE_C2S?1:0));
 		if(ret==0)
 		{
 			return 1;
@@ -569,7 +569,7 @@ static int lpi_detector(struct session *sess, struct traffic_context *context, s
 		plpi_mod=&modify_lpi_result;
 	}
 
-	if (plpi_mod->protocol == LPI_PROTO_FTP_CONTROL && context->is_first_payload == 1 && cur_pkt_dir == FLOW_DIRECTION_S2C)
+	if (plpi_mod->protocol == LPI_PROTO_FTP_CONTROL && context->is_first_payload == 1 && cur_pkt_dir == FLOW_TYPE_S2C)
 	{
 		if ((((scan_data_len >= 4 && (memcmp(scan_data, "220-", 4) == 0)) || memcmp(scan_data, "220 ", 4) == 0)) &&
 			(((scan_data_len >= 7 && (memmem(scan_data, scan_data_len, " ESMTP ", 7) != NULL)) ||
@@ -585,7 +585,7 @@ static int lpi_detector(struct session *sess, struct traffic_context *context, s
 		}
 	}
 
-	if (plpi_mod->protocol == LPI_PROTO_SMTP && context->is_first_payload == 1 && cur_pkt_dir == FLOW_DIRECTION_S2C)
+	if (plpi_mod->protocol == LPI_PROTO_SMTP && context->is_first_payload == 1 && cur_pkt_dir == FLOW_TYPE_S2C)
 	{
 		if (
 			(scan_data_len >= 4) &&

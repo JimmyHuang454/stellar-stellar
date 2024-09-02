@@ -47,9 +47,9 @@ struct tcp_half
 struct session
 {
     uint64_t id;
-    uint64_t stats[MAX_FLOW_DIRECTION][MAX_STAT];
+    uint64_t stats[MAX_FLOW_TYPE][MAX_STAT];
     uint64_t timestamps[MAX_TIMESTAMP]; // realtime msec
-    struct tcp_half tcp_halfs[MAX_FLOW_DIRECTION];
+    struct tcp_half tcp_halfs[MAX_FLOW_TYPE];
     struct timeout timeout;
     struct list_head lru;
     struct list_head free;
@@ -59,18 +59,17 @@ struct session
     UT_hash_handle hh3;
     struct tuple6 tuple;
     char tuple_str[TUPLE6_STR_SIZE];
-    struct sids sids[MAX_FLOW_DIRECTION];
-    struct route_ctx route_ctx[MAX_FLOW_DIRECTION];
-    const struct packet *first_pkt[MAX_FLOW_DIRECTION];
+    struct sids sids[MAX_FLOW_TYPE];
+    struct route_ctx route_ctx[MAX_FLOW_TYPE];
+    const struct packet *first_pkt[MAX_FLOW_TYPE];
     const struct packet *curr_pkt;
     void *ex_data[EX_DATA_MAX_COUNT];
     void *user_data;
     int is_symmetric;
     int dup;
     enum session_direction sess_dir;
-    enum flow_direction tuple_dir;
-    enum flow_direction flow_dir;
-    enum session_type type;
+    enum flow_type flow_type;
+    enum session_type sess_type;
     enum session_state state;
     enum closing_reason reason;
     struct session_manager *mgr;
@@ -89,8 +88,8 @@ const struct tuple6 *session_get_tuple6(const struct session *sess);
 void session_set_direction(struct session *sess, enum session_direction dir);
 enum session_direction session_get_direction(const struct session *sess);
 
-void session_set_current_flow_direction(struct session *sess, enum flow_direction dir);
-// enum flow_direction session_get_current_flow_direction(const struct session *sess);
+void session_set_flow_type(struct session *sess, enum flow_type type);
+// enum flow_type session_get_flow_type(const struct session *sess);
 
 void session_set_current_state(struct session *sess, enum session_state state);
 // enum session_state session_get_current_state(const struct session *sess);
@@ -104,22 +103,22 @@ void session_set_duplicate_traffic(struct session *sess);
 void session_set_closing_reason(struct session *sess, enum closing_reason reason);
 // enum closing_reason session_get_closing_reason(const struct session *sess);
 
-void session_inc_stat(struct session *sess, enum flow_direction dir, enum session_stat stat, uint64_t val);
-// uint64_t session_get_stat(const struct session *sess, enum flow_direction dir, enum session_stat stat);
+void session_inc_stat(struct session *sess, enum flow_type type, enum session_stat stat, uint64_t val);
+// uint64_t session_get_stat(const struct session *sess, enum flow_type dir, enum session_stat stat);
 
 void session_set_timestamp(struct session *sess, enum session_timestamp type, uint64_t value);
 // uint64_t session_get_timestamp(const struct session *sess, enum session_timestamp type);
 
-void session_clear_sids(struct session *sess, enum flow_direction dir);
-void session_set_sids(struct session *sess, enum flow_direction dir, const struct sids *sids);
-const struct sids *session_get_sids(const struct session *sess, enum flow_direction dir);
+void session_clear_sids(struct session *sess, enum flow_type type);
+void session_set_sids(struct session *sess, enum flow_type type, const struct sids *sids);
+const struct sids *session_get_sids(const struct session *sess, enum flow_type type);
 
-void session_clear_route_ctx(struct session *sess, enum flow_direction dir);
-void session_set_route_ctx(struct session *sess, enum flow_direction dir, const struct route_ctx *ctx);
-const struct route_ctx *session_get_route_ctx(const struct session *sess, enum flow_direction dir);
+void session_clear_route_ctx(struct session *sess, enum flow_type type);
+void session_set_route_ctx(struct session *sess, enum flow_type type, const struct route_ctx *ctx);
+const struct route_ctx *session_get_route_ctx(const struct session *sess, enum flow_type type);
 
-void session_set_first_packet(struct session *sess, enum flow_direction dir, const struct packet *pkt);
-// const struct packet *session_get_first_packet(const struct session *sess, enum flow_direction dir);
+void session_set_first_packet(struct session *sess, enum flow_type type, const struct packet *pkt);
+// const struct packet *session_get_first_packet(const struct session *sess, enum flow_type type);
 
 void session_set_current_packet(struct session *sess, const struct packet *pkt);
 // const struct packet *session_get0_current_packet(const struct session *sess);
@@ -139,7 +138,7 @@ void session_free_tcp_segment(struct session *sess, struct tcp_segment *seg);
 const char *closing_reason_to_str(enum closing_reason reason);
 const char *session_state_to_str(enum session_state state);
 const char *session_type_to_str(enum session_type type);
-const char *flow_direction_to_str(enum flow_direction dir);
+const char *flow_direction_to_str(enum flow_type type);
 
 // bref : 1, output session bref info
 // bref : 0, output session detail info
