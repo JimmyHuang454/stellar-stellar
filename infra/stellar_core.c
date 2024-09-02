@@ -319,6 +319,7 @@ static int stellar_thread_init(struct stellar *st)
         struct stellar_thread *thread = &runtime->threads[i];
         thread->idx = i;
         thread->is_runing = 0;
+        thread->st = st;
 
         config->sess_mgr_cfg->session_id_seed = config->instance_id << 8 | i;
         thread->sess_mgr = session_manager_new(config->sess_mgr_cfg, now_ms);
@@ -334,28 +335,9 @@ static int stellar_thread_init(struct stellar *st)
             CORE_LOG_ERROR("unable to create ip reassemble manager");
             return -1;
         }
-        thread->st = st;
     }
 
     return 0;
-}
-
-static void stellar_thread_clean(struct stellar *st)
-{
-    struct stellar_runtime *runtime = &st->runtime;
-    struct stellar_config *config = &st->config;
-
-    CORE_LOG_FATAL("cleaning worker thread context ...");
-    for (uint16_t i = 0; i < config->pkt_io_cfg->nr_worker_thread; i++)
-    {
-        struct stellar_thread *thread = &runtime->threads[i];
-        if (ATOMIC_READ(&thread->is_runing) == 0)
-        {
-            ip_reassembly_free(thread->ip_reass);
-            session_manager_free(thread->sess_mgr);
-        }
-    }
-    CORE_LOG_FATAL("worker thread context cleaned");
 }
 
 static int stellar_thread_run(struct stellar *st)
@@ -381,16 +363,16 @@ static void stellar_thread_join(struct stellar *st)
     struct stellar_runtime *runtime = &st->runtime;
     struct stellar_config *config = &st->config;
 
-    CORE_LOG_FATAL("waiting worker thread stop ...");
+    CORE_LOG_FATAL("waiting worker thread exit");
     for (uint16_t i = 0; i < config->pkt_io_cfg->nr_worker_thread; i++)
     {
         struct stellar_thread *thread = &runtime->threads[i];
-        while (ATOMIC_READ(&thread->is_runing) == 1)
-        {
-            usleep(1000); // 1ms
-        }
+        pthread_join(thread->tid, NULL);
+
+        ip_reassembly_free(thread->ip_reass);
+        session_manager_free(thread->sess_mgr);
     }
-    CORE_LOG_FATAL("all worker thread stoped");
+    CORE_LOG_FATAL("all worker thread exited");
 }
 
 struct stellar *stellar_new(const char *stellar_cfg_file, const char *plugin_cfg_file, const char *log_cfg_file)
@@ -429,9 +411,7 @@ struct stellar *stellar_new(const char *stellar_cfg_file, const char *plugin_cfg
     }
     __thread_local_logger = runtime->logger;
     CORE_LOG_FATAL("stellar start (version: %s)\n %s", version, logo_str);
-    CORE_LOG_FATAL("stellar config file : %s", stellar_cfg_file);
-    CORE_LOG_FATAL("plugin  config file : %s", plugin_cfg_file);
-    CORE_LOG_FATAL("log     config file : %s", log_cfg_file);
+    CORE_LOG_FATAL("stellar config file: %s, plugin config file: %s, log config file: %s", stellar_cfg_file, plugin_cfg_file, log_cfg_file);
 
     if (load_and_validate_toml_integer_config(stellar_cfg_file, "instance.id", (uint64_t *)&config->instance_id, 0, 4095) != 0)
     {
@@ -463,11 +443,10 @@ struct stellar *stellar_new(const char *stellar_cfg_file, const char *plugin_cfg
         CORE_LOG_ERROR("unable to create stellar stat config");
         goto error_out;
     }
-
-    session_manager_config_print(config->sess_mgr_cfg);
-    ip_reassembly_config_print(config->ip_reass_cfg);
-    packet_io_config_print(config->pkt_io_cfg);
     stellar_stat_config_print(config->stat_cfg);
+    packet_io_config_print(config->pkt_io_cfg);
+    ip_reassembly_config_print(config->ip_reass_cfg);
+    session_manager_config_print(config->sess_mgr_cfg);
 
     runtime->stat = stellar_stat_new(config->stat_cfg, clock_get_real_time_ms());
     if (runtime->stat == NULL)
@@ -544,7 +523,6 @@ void stellar_run(struct stellar *st)
     }
 
     stellar_thread_join(st);
-    stellar_stat_output(runtime->stat, UINT64_MAX);
 }
 
 void stellar_free(struct stellar *st)
@@ -554,7 +532,6 @@ void stellar_free(struct stellar *st)
         struct stellar_runtime *runtime = &st->runtime;
         struct stellar_config *config = &st->config;
 
-        stellar_thread_clean(st);
         packet_io_free(runtime->packet_io);
         plugin_manager_exit(runtime->plug_mgr);
         stellar_stat_free(runtime->stat);
@@ -593,11 +570,6 @@ void stellar_reload_log_level(struct stellar *st)
  * Stellar Utility Function
  ******************************************************************************/
 
-struct packet_io *stellar_get_packet_io(const struct stellar *st)
-{
-    return st->runtime.packet_io;
-}
-
 struct plugin_manager_schema *stellar_get_plugin_manager(const struct stellar *st)
 {
     return st->runtime.plug_mgr;
@@ -608,32 +580,12 @@ void stellar_set_plugin_manger(struct stellar *st, struct plugin_manager_schema 
     st->runtime.plug_mgr = plug_mgr;
 }
 
-struct session_manager *stellar_get_session_manager(const struct stellar *st)
-{
-    uint16_t idx = stellar_get_current_thread_index();
-    return st->runtime.threads[idx].sess_mgr;
-}
-
-uint16_t stellar_get_current_thread_index()
-{
-    if (__current_thread_idx == UINT16_MAX)
-    {
-        printf("get current thread index before set\n");
-        abort();
-        return UINT16_MAX;
-    }
-    else
-    {
-        return __current_thread_idx;
-    }
-}
-
-// only send user crafted packet, can't send packet which come from network
+// only send user build packet, can't send packet which come from network
 void stellar_send_build_packet(struct stellar *st, struct packet *pkt)
 {
     uint16_t thr_idx = stellar_get_current_thread_index();
-    struct packet_io *packet_io = stellar_get_packet_io(st);
-    struct session_manager *sess_mgr = stellar_get_session_manager(st);
+    struct packet_io *packet_io = st->runtime.packet_io;
+    struct session_manager *sess_mgr = st->runtime.threads[thr_idx].sess_mgr;
     session_manager_record_duplicated_packet(sess_mgr, pkt);
 
     if (packet_get_origin_ctx(pkt))
@@ -651,6 +603,20 @@ void stellar_send_build_packet(struct stellar *st, struct packet *pkt)
 int stellar_get_worker_thread_num(struct stellar *st)
 {
     return st->config.pkt_io_cfg->nr_worker_thread;
+}
+
+uint16_t stellar_get_current_thread_index()
+{
+    if (__current_thread_idx == UINT16_MAX)
+    {
+        printf("get current thread index before set\n");
+        abort();
+        return UINT16_MAX;
+    }
+    else
+    {
+        return __current_thread_idx;
+    }
 }
 
 struct logger *stellar_get_logger(struct stellar *st)
