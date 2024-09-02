@@ -8,12 +8,6 @@
 #include "default_config.h"
 #include "test_packets.h"
 
-static uint64_t session_id_generator(uint64_t now_ms __attribute__((unused)))
-{
-    static uint64_t count = 0;
-    return (++count);
-}
-
 /******************************************************************************
  * case: TCP opening -> active (by C2S DATA)
  ******************************************************************************/
@@ -29,7 +23,6 @@ TEST(TCP_OPENING_TO_ACTIVE, BY_SYN_C2S_DATA)
 
     mgr = session_manager_new(&cfg, 1);
     EXPECT_TRUE(mgr != NULL);
-    session_manager_set_session_id_generator(mgr, session_id_generator);
 
     // C2S SYN Packet
     printf("\n=> Packet Parse: TCP C2S SYN packet\n");
@@ -119,7 +112,6 @@ TEST(TCP_OPENING_TO_ACTIVE, BY_SYNACK_S2C_DATA)
 
     mgr = session_manager_new(&cfg, 1);
     EXPECT_TRUE(mgr != NULL);
-    session_manager_set_session_id_generator(mgr, session_id_generator);
 
     // S2C SYNACK Packet
     printf("\n=> Packet Parse: TCP S2C SYNACK packet\n");

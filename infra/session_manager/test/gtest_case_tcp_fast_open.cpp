@@ -6,12 +6,6 @@
 #include "session_private.h"
 #include "default_config.h"
 
-static uint64_t session_id_generator(uint64_t now_ms __attribute__((unused)))
-{
-    static uint64_t count = 0;
-    return (++count);
-}
-
 /******************************************************************************
  * case: TCP init -> opening (by TCP Fast Open)
  ******************************************************************************/
@@ -274,7 +268,6 @@ TEST(CASE, TCP_FAST_OPEN)
 
     mgr = session_manager_new(&cfg, 1);
     EXPECT_TRUE(mgr != NULL);
-    session_manager_set_session_id_generator(mgr, session_id_generator);
 
     // C2S SYN Packet
     printf("\n=> Packet Parse: TCP C2S fast open packet\n");

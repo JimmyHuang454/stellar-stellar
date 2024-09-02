@@ -11,15 +11,8 @@ struct schedule_options
     uint64_t output_stat_interval; // range: [1, 60000] (ms)
 };
 
-struct snowflake_options
-{
-    uint8_t snowflake_base;
-    uint8_t snowflake_offset;
-};
-
 struct stellar_config
 {
-    struct snowflake_options snowflake_opts;
     struct schedule_options sched_opts;
 };
 

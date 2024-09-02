@@ -8,12 +8,6 @@
 #include "default_config.h"
 #include "test_packets.h"
 
-static uint64_t session_id_generator(uint64_t now_ms __attribute__((unused)))
-{
-    static uint64_t count = 0;
-    return (++count);
-}
-
 /******************************************************************************
  * case: TCP opening -> closing (by FIN-FIN)
  ******************************************************************************/
@@ -29,7 +23,6 @@ TEST(TCP_OPENING_TO_CLOSING, BY_FIN_FIN)
 
     mgr = session_manager_new(&cfg, 1);
     EXPECT_TRUE(mgr != NULL);
-    session_manager_set_session_id_generator(mgr, session_id_generator);
 
     // C2S SYN Packet
     printf("\n=> Packet Parse: TCP C2S SYN packet\n");
@@ -130,7 +123,6 @@ TEST(TCP_OPENING_TO_CLOSING, BY_C2S_RST)
 
     mgr = session_manager_new(&cfg, 1);
     EXPECT_TRUE(mgr != NULL);
-    session_manager_set_session_id_generator(mgr, session_id_generator);
 
     // C2S SYN Packet
     printf("\n=> Packet Parse: TCP C2S SYN packet\n");
@@ -225,7 +217,6 @@ TEST(TCP_OPENING_TO_CLOSING, BY_S2C_RST)
 
     mgr = session_manager_new(&cfg, 1);
     EXPECT_TRUE(mgr != NULL);
-    session_manager_set_session_id_generator(mgr, session_id_generator);
 
     // C2S SYN Packet
     printf("\n=> Packet Parse: TCP C2S SYN packet\n");
@@ -319,7 +310,6 @@ TEST(TCP_OPENING_TO_CLOSING, BY_INIT_TIMEOUT)
 
     mgr = session_manager_new(&cfg, 1);
     EXPECT_TRUE(mgr != NULL);
-    session_manager_set_session_id_generator(mgr, session_id_generator);
 
     // C2S SYN Packet
     printf("\n=> Packet Parse: TCP C2S SYN packet\n");
@@ -378,7 +368,6 @@ TEST(TCP_OPENING_TO_CLOSING, BY_HANDSHAKE_TIMEOUT)
 
     mgr = session_manager_new(&cfg, 1);
     EXPECT_TRUE(mgr != NULL);
-    session_manager_set_session_id_generator(mgr, session_id_generator);
 
     // C2S SYN Packet
     printf("\n=> Packet Parse: TCP C2S SYN packet\n");
@@ -468,7 +457,6 @@ TEST(TCP_OPENING_TO_CLOSING, BY_DATA_TIMEOUT)
 
     mgr = session_manager_new(&cfg, 1);
     EXPECT_TRUE(mgr != NULL);
-    session_manager_set_session_id_generator(mgr, session_id_generator);
 
     // C2S SYN Packet
     printf("\n=> Packet Parse: TCP C2S SYN packet\n");
@@ -570,7 +558,6 @@ TEST(TCP_OPENING_TO_CLOSING, BY_C2S_HALF_FIN)
 
     mgr = session_manager_new(&cfg, 1);
     EXPECT_TRUE(mgr != NULL);
-    session_manager_set_session_id_generator(mgr, session_id_generator);
 
     // C2S SYN Packet
     printf("\n=> Packet Parse: TCP C2S SYN packet\n");
@@ -659,7 +646,6 @@ TEST(TCP_OPENING_TO_CLOSING, BY_S2C_HALF_FIN)
 
     mgr = session_manager_new(&cfg, 1);
     EXPECT_TRUE(mgr != NULL);
-    session_manager_set_session_id_generator(mgr, session_id_generator);
 
     // C2S SYN Packet
     printf("\n=> Packet Parse: TCP C2S SYN packet\n");

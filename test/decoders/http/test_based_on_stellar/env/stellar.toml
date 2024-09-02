@@ -1,6 +1,5 @@
-[snowflake]
-    snowflake_base = 1   # [0, 31]
-    snowflake_offset = 2 # [0, 127]
+[instance]
+    id = 1 # range: [0, 4095] (20 bit)
 
 [packet_io]
     mode = "pcapfile"                      # pcapfile, pcaplist, marsio

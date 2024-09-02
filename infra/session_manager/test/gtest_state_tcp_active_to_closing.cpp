@@ -8,12 +8,6 @@
 #include "default_config.h"
 #include "test_packets.h"
 
-static uint64_t session_id_generator(uint64_t now_ms __attribute__((unused)))
-{
-    static uint64_t count = 0;
-    return (++count);
-}
-
 static void build_active_tcp_session(struct session_manager *mgr, struct session *sess)
 {
     struct packet pkt;
@@ -58,7 +52,6 @@ TEST(TCP_ACTIVE_TO_CLOSING, BY_FIN_FIN)
 
     mgr = session_manager_new(&cfg, 1);
     EXPECT_TRUE(mgr != NULL);
-    session_manager_set_session_id_generator(mgr, session_id_generator);
 
     // C2S SYN Packet & C2S DATA Packet
     build_active_tcp_session(mgr, sess);
@@ -150,7 +143,6 @@ TEST(TCP_ACTIVE_TO_CLOSING, BY_C2S_RST)
 
     mgr = session_manager_new(&cfg, 1);
     EXPECT_TRUE(mgr != NULL);
-    session_manager_set_session_id_generator(mgr, session_id_generator);
 
     // C2S SYN Packet & C2S DATA Packet
     build_active_tcp_session(mgr, sess);
@@ -236,7 +228,6 @@ TEST(TCP_ACTIVE_TO_CLOSING, BY_S2C_RST)
 
     mgr = session_manager_new(&cfg, 1);
     EXPECT_TRUE(mgr != NULL);
-    session_manager_set_session_id_generator(mgr, session_id_generator);
 
     // C2S SYN Packet & C2S DATA Packet
     build_active_tcp_session(mgr, sess);
@@ -320,7 +311,6 @@ TEST(TCP_ACTIVE_TO_CLOSING, BY_DATA_TIMEOUT)
 
     mgr = session_manager_new(&cfg, 1);
     EXPECT_TRUE(mgr != NULL);
-    session_manager_set_session_id_generator(mgr, session_id_generator);
 
     // C2S SYN Packet & C2S DATA Packet
     build_active_tcp_session(mgr, sess);
@@ -370,7 +360,6 @@ TEST(TCP_ACTIVE_TO_CLOSING, BY_C2S_HALF_CLOSED_TIMEOUT)
 
     mgr = session_manager_new(&cfg, 1);
     EXPECT_TRUE(mgr != NULL);
-    session_manager_set_session_id_generator(mgr, session_id_generator);
 
     // C2S SYN Packet & C2S DATA Packet
     build_active_tcp_session(mgr, sess);
@@ -450,7 +439,6 @@ TEST(TCP_ACTIVE_TO_CLOSING, BY_S2C_HALF_CLOSED_TIMEOUT)
 
     mgr = session_manager_new(&cfg, 1);
     EXPECT_TRUE(mgr != NULL);
-    session_manager_set_session_id_generator(mgr, session_id_generator);
 
     // C2S SYN Packet & C2S DATA Packet
     build_active_tcp_session(mgr, sess);

@@ -7,12 +7,6 @@
 #include "default_config.h"
 #include "test_packets.h"
 
-static uint64_t session_id_generator(uint64_t now_ms __attribute__((unused)))
-{
-    static uint64_t count = 0;
-    return (++count);
-}
-
 static void packet_set_ip_src_addr(struct packet *pkt, uint32_t addr)
 {
     const struct layer_private *ipv4_layer = packet_get_innermost_layer(pkt, LAYER_PROTO_IPV4);
@@ -34,7 +28,6 @@ TEST(TCP_OVERLOAD, EVICT_OLD_SESS)
 
     mgr = session_manager_new(&_cfg, 1);
     EXPECT_TRUE(mgr != NULL);
-    session_manager_set_session_id_generator(mgr, session_id_generator);
 
     // C2S SYN Packet
     printf("\n=> Packet Parse: TCP C2S SYN packet\n");
@@ -78,7 +71,6 @@ TEST(TCP_OVERLOAD, EVICT_NEW_SESS)
 
     mgr = session_manager_new(&_cfg, 1);
     EXPECT_TRUE(mgr != NULL);
-    session_manager_set_session_id_generator(mgr, session_id_generator);
 
     // C2S SYN Packet
     printf("\n=> Packet Parse: TCP C2S SYN packet\n");

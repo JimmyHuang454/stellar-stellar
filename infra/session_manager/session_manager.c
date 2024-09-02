@@ -18,6 +18,12 @@
 #define SESSION_LOG_DEBUG(format, ...) STELLAR_LOG_DEBUG(__thread_local_logger, "session", format, ##__VA_ARGS__)
 #define SESSION_LOG_INFO(format, ...) STELLAR_LOG_INFO(__thread_local_logger, "session", format, ##__VA_ARGS__)
 
+struct snowflake
+{
+     uint64_t seed;
+     uint64_t sequence;
+};
+
 struct session_manager
 {
      struct list_head evicte_queue;
@@ -38,7 +44,7 @@ struct session_manager
       */
      uint64_t now_ms;
      uint64_t last_clean_expired_sess_ts;
-     session_id_generate_fn id_generator;
+     struct snowflake *sf;
 };
 
 #define EVICTE_SESSION_BURST (RX_BURST_MAX)
@@ -103,6 +109,55 @@ struct session_manager
                SESS_MGR_STAT_INC(stat, next, proto);  \
           }                                           \
      }
+
+/******************************************************************************
+ * snowflake id generator
+ ******************************************************************************/
+
+static struct snowflake *snowflake_new(uint64_t seed)
+{
+     struct snowflake *sf = (struct snowflake *)calloc(1, sizeof(struct snowflake));
+     if (sf == NULL)
+     {
+          return NULL;
+     }
+
+     sf->seed = seed & 0xFFFFF;
+     sf->sequence = 0;
+
+     return sf;
+}
+
+static void snowflake_free(struct snowflake *sf)
+{
+     if (sf != NULL)
+     {
+          free(sf);
+          sf = NULL;
+     }
+}
+
+/*
+ * high -> low
+ *
+ * +------+------------------+----------------+------------------------+---------------------------+
+ * | 1bit |  12bit device_id | 8bit thread_id | 28bit timestamp in sec | 15bit sequence per thread |
+ * +------+------------------+----------------+------------------------+---------------------------+
+ */
+
+#define MAX_ID_PER_THREAD (32768)
+#define MAX_ID_BASE_TIME (268435456L)
+
+static uint64_t snowflake_generate(struct snowflake *sf, uint64_t now_sec)
+{
+     uint64_t id = 0;
+     uint64_t id_per_thread = (sf->sequence++) % MAX_ID_PER_THREAD;
+     uint64_t id_base_time = now_sec % MAX_ID_BASE_TIME;
+
+     id = (sf->seed << 43) | (id_base_time << 15) | (id_per_thread);
+
+     return id;
+}
 
 /******************************************************************************
  * TCP utils
@@ -408,15 +463,8 @@ static void session_update(struct session_manager *mgr, struct session *sess, en
 {
      if (session_get_current_state(sess) == SESSION_STATE_INIT)
      {
-          if (mgr->id_generator)
-          {
-               uint64_t sess_id = mgr->id_generator(mgr->now_ms / 1000);
-               session_set_id(sess, sess_id);
-          }
-          else
-          {
-               session_set_id(sess, 0);
-          }
+          uint64_t sess_id = snowflake_generate(mgr->sf, mgr->now_ms / 1000);
+          session_set_id(sess, sess_id);
           enum packet_direction pkt_dir = packet_get_direction(pkt);
           if (dir == FLOW_DIRECTION_C2S)
           {
@@ -923,6 +971,11 @@ struct session_manager *session_manager_new(const struct session_manager_config 
                goto error;
           }
      }
+     mgr->sf = snowflake_new(mgr->cfg.session_id_seed);
+     if (mgr->sf == NULL)
+     {
+          goto error;
+     }
 
      INIT_LIST_HEAD(&mgr->evicte_queue);
      session_transition_init();
@@ -966,6 +1019,7 @@ void session_manager_free(struct session_manager *mgr)
           {
                packet_filter_free(mgr->dup_pkt_filter);
           }
+          snowflake_free(mgr->sf);
           session_timer_free(mgr->sess_timer);
           session_table_free(mgr->udp_sess_table);
           session_table_free(mgr->tcp_sess_table);
@@ -973,11 +1027,6 @@ void session_manager_free(struct session_manager *mgr)
           free(mgr);
           mgr = NULL;
      }
-}
-
-void session_manager_set_session_id_generator(struct session_manager *mgr, session_id_generate_fn generator)
-{
-     mgr->id_generator = generator;
 }
 
 void session_manager_record_duplicated_packet(struct session_manager *mgr, const struct packet *pkt)

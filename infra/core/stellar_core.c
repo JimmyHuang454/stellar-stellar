@@ -9,7 +9,6 @@
 #include <sys/prctl.h>
 
 #include "utils.h"
-#include "snowflake.h"
 #include "packet_io.h"
 #include "log_private.h"
 #include "stellar_stat.h"
@@ -43,7 +42,6 @@ struct stellar_thread
     uint16_t idx;
     uint64_t is_runing;
     uint64_t last_merge_thread_stat_timestamp;
-    struct snowflake *snowflake;
     struct ip_reassembly *ip_reass;
     struct session_manager *sess_mgr;
     struct stellar *st;
@@ -58,6 +56,9 @@ struct stellar_runtime
     struct packet_io *packet_io;
     struct plugin_manager_schema *plug_mgr;
     struct stellar_thread threads[MAX_THREAD_NUM];
+
+    // config
+    uint64_t instance_id;
     struct session_manager_config *sess_mgr_cfg;
     struct ip_reassembly_config *ip_reass_cfg;
     struct packet_io_config *pkt_io_cfg;
@@ -65,16 +66,11 @@ struct stellar_runtime
 
 struct stellar
 {
-    char stellar_cfg_file[PATH_MAX];
-    char plugin_cfg_file[PATH_MAX];
-    char log_cfg_file[PATH_MAX];
-
     struct stellar_runtime runtime;
     struct stellar_config config;
 };
 
 static __thread uint16_t __current_thread_idx = UINT16_MAX;
-static __thread struct snowflake *__current_thread_snowflake = NULL;
 
 uint64_t stellar_generate_session_id(uint64_t now_sec);
 
@@ -150,7 +146,6 @@ static void *worker_thread(void *arg)
 
     __current_thread_idx = thr_idx;
     __thread_local_logger = runtime->logger;
-    __current_thread_snowflake = thread->snowflake;
 
     memset(packets, 0, sizeof(packets));
 
@@ -325,24 +320,9 @@ static void *worker_thread(void *arg)
  * Stellar Main Function
  ******************************************************************************/
 
-uint64_t stellar_generate_session_id(uint64_t now_sec)
-{
-    if (__current_thread_snowflake == NULL)
-    {
-        printf("get current thread snowflake before set\n");
-        abort();
-        return 0;
-    }
-    else
-    {
-        return snowflake_generate(__current_thread_snowflake, now_sec);
-    }
-}
-
 static int stellar_thread_init(struct stellar *st)
 {
     struct stellar_runtime *runtime = &st->runtime;
-    struct stellar_config *config = &st->config;
 
     uint64_t now_ms = clock_get_real_time_ms();
     for (uint16_t i = 0; i < runtime->pkt_io_cfg->nr_worker_thread; i++)
@@ -353,20 +333,13 @@ static int stellar_thread_init(struct stellar *st)
 
         thread->last_merge_thread_stat_timestamp = now_ms;
 
-        thread->snowflake = snowflake_new(i, config->snowflake_opts.snowflake_base, config->snowflake_opts.snowflake_offset);
-        if (thread->snowflake == NULL)
-        {
-            CORE_LOG_ERROR("unable to create snowflake id generator");
-            return -1;
-        }
-
+        runtime->sess_mgr_cfg->session_id_seed = runtime->instance_id << 8 | i;
         thread->sess_mgr = session_manager_new(runtime->sess_mgr_cfg, now_ms);
         if (thread->sess_mgr == NULL)
         {
             CORE_LOG_ERROR("unable to create session manager");
             return -1;
         }
-        session_manager_set_session_id_generator(thread->sess_mgr, stellar_generate_session_id);
 
         thread->ip_reass = ip_reassembly_new(runtime->ip_reass_cfg, now_ms);
         if (thread->ip_reass == NULL)
@@ -392,7 +365,6 @@ static void stellar_thread_clean(struct stellar *st)
         {
             ip_reassembly_free(thread->ip_reass);
             session_manager_free(thread->sess_mgr);
-            snowflake_free(thread->snowflake);
         }
     }
     CORE_LOG_FATAL("worker thread context cleaned");
@@ -455,14 +427,10 @@ struct stellar *stellar_new(const char *stellar_cfg_file, const char *plugin_cfg
         return NULL;
     }
 
-    memcpy(st->stellar_cfg_file, stellar_cfg_file, strlen(stellar_cfg_file));
-    memcpy(st->plugin_cfg_file, plugin_cfg_file, strlen(plugin_cfg_file));
-    memcpy(st->log_cfg_file, log_cfg_file, strlen(log_cfg_file));
-
     struct stellar_runtime *runtime = &st->runtime;
     struct stellar_config *config = &st->config;
 
-    runtime->logger = log_new(st->log_cfg_file);
+    runtime->logger = log_new(log_cfg_file);
     if (runtime->logger == NULL)
     {
         printf("unable to create logger");
@@ -470,23 +438,29 @@ struct stellar *stellar_new(const char *stellar_cfg_file, const char *plugin_cfg
     }
     __thread_local_logger = runtime->logger;
     CORE_LOG_FATAL("stellar start (version: %s)\n %s", version, logo_str);
-    CORE_LOG_FATAL("stellar config file : %s", st->stellar_cfg_file);
-    CORE_LOG_FATAL("plugin  config file : %s", st->plugin_cfg_file);
-    CORE_LOG_FATAL("log     config file : %s", st->log_cfg_file);
+    CORE_LOG_FATAL("stellar config file : %s", stellar_cfg_file);
+    CORE_LOG_FATAL("plugin  config file : %s", plugin_cfg_file);
+    CORE_LOG_FATAL("log     config file : %s", log_cfg_file);
 
-    runtime->sess_mgr_cfg = session_manager_config_new(st->stellar_cfg_file);
+    if (load_and_validate_toml_integer_config(stellar_cfg_file, "instance.id", (uint64_t *)&runtime->instance_id, 0, 4095) != 0)
+    {
+        CORE_LOG_ERROR("unable to load instance id");
+        goto error_out;
+    }
+
+    runtime->sess_mgr_cfg = session_manager_config_new(stellar_cfg_file);
     if (runtime->sess_mgr_cfg == NULL)
     {
         CORE_LOG_ERROR("unable to create session manager config");
         goto error_out;
     }
-    runtime->ip_reass_cfg = ip_reassembly_config_new(st->stellar_cfg_file);
+    runtime->ip_reass_cfg = ip_reassembly_config_new(stellar_cfg_file);
     if (runtime->ip_reass_cfg == NULL)
     {
         CORE_LOG_ERROR("unable to create ip reassembly config");
         goto error_out;
     }
-    runtime->pkt_io_cfg = packet_io_config_new(st->stellar_cfg_file);
+    runtime->pkt_io_cfg = packet_io_config_new(stellar_cfg_file);
     if (runtime->pkt_io_cfg == NULL)
     {
         CORE_LOG_ERROR("unable to create packet io config");
@@ -496,7 +470,7 @@ struct stellar *stellar_new(const char *stellar_cfg_file, const char *plugin_cfg
     packet_io_config_print(runtime->pkt_io_cfg);
     session_manager_config_print(runtime->sess_mgr_cfg);
     ip_reassembly_config_print(runtime->ip_reass_cfg);
-    if (stellar_config_load(config, st->stellar_cfg_file) != 0)
+    if (stellar_config_load(config, stellar_cfg_file) != 0)
     {
         CORE_LOG_ERROR("unable to load config file");
         goto error_out;
@@ -509,7 +483,7 @@ struct stellar *stellar_new(const char *stellar_cfg_file, const char *plugin_cfg
         CORE_LOG_ERROR("unable to create stellar stat");
         goto error_out;
     }
-    runtime->plug_mgr = plugin_manager_init(st, st->plugin_cfg_file);
+    runtime->plug_mgr = plugin_manager_init(st, plugin_cfg_file);
     if (runtime->plug_mgr == NULL)
     {
         CORE_LOG_ERROR("unable to create plugin manager");

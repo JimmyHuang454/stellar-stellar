@@ -109,6 +109,13 @@ add_executable(gtest_case_tcp_fast_open gtest_case_tcp_fast_open.cpp)
 target_link_libraries(gtest_case_tcp_fast_open session_manager gtest)
 
 ###############################################################################
+# session id decoder
+###############################################################################
+
+add_executable(session_id_decoder session_id_decoder.cpp)
+target_link_libraries(session_id_decoder)
+
+###############################################################################
 # gtest
 ###############################################################################
 

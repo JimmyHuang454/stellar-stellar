@@ -10,6 +10,7 @@ extern "C"
 
 struct session_manager_config
 {
+    uint64_t session_id_seed;
     uint64_t tcp_session_max;
     uint64_t udp_session_max;
 
@@ -149,8 +150,6 @@ struct session_manager;
 struct session_manager *session_manager_new(const struct session_manager_config *cfg, uint64_t now_ms);
 void session_manager_free(struct session_manager *mgr);
 
-typedef uint64_t (*session_id_generate_fn)(uint64_t now_ms);
-void session_manager_set_session_id_generator(struct session_manager *mgr, session_id_generate_fn generator);
 void session_manager_record_duplicated_packet(struct session_manager *mgr, const struct packet *pkt);
 
 struct session *session_manager_new_session(struct session_manager *mgr, const struct packet *pkt, uint64_t now_ms);
