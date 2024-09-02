@@ -59,6 +59,6 @@
         timeout_ms = 100          # range: [1, 60000] (ms)
         buffered_segments_max = 256 # range: [2, 4096] per flow
 
-[schedule]
-    merge_stat_interval = 50   # range: [1, 60000] (ms)
-    output_stat_interval = 200 # range: [1, 60000] (ms)
+[stat]
+    merge_interval_ms = 500    # range: [0, 60000] (ms)
+    output_interval_ms = 1000  # range: [0, 60000] (ms)
