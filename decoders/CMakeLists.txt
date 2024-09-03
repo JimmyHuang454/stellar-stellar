@@ -1,2 +1,5 @@
 add_subdirectory(http)
 add_subdirectory(lpi)
+add_subdirectory(socks)
+add_subdirectory(stratum)
+add_subdirectory(session_flags)

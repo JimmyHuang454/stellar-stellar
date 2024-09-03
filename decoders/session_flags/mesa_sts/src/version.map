@@ -1,0 +1,6 @@
+{
+  global: 	
+    statistical_test_suite;
+	  GIT_VERSION*;
+  local: *;
+};
