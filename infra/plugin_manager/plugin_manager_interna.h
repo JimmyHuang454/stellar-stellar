@@ -177,7 +177,7 @@ struct registered_session_plugin_schema
  * PLUGIN MANAGER INIT & EXIT *
  *******************************/
 
-#define MAX_MSG_PER_DISPATCH 128
+#define MAX_MSG_PER_DISPATCH 256
 
 #include <dlfcn.h>
 
