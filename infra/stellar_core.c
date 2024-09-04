@@ -103,16 +103,13 @@ static void update_stat(struct session *sess, struct packet *pkt)
 
 static inline void clean_session(struct session_manager *sess_mgr, uint64_t now_ms)
 {
-    struct plugin_manager_runtime *plugin_ctx = NULL;
     struct session *sess = NULL;
     struct session *cleaned_sess[RX_BURST_MAX * 16];
     uint64_t nr_sess_cleaned = session_manager_clean_session(sess_mgr, now_ms, cleaned_sess, sizeof(cleaned_sess) / sizeof(cleaned_sess[0]));
     for (uint64_t j = 0; j < nr_sess_cleaned; j++)
     {
         sess = cleaned_sess[j];
-        plugin_ctx = (struct plugin_manager_runtime *)session_get_user_data(sess);
-        plugin_manager_on_session_closing(sess);
-        plugin_manager_session_runtime_free(plugin_ctx);
+        plugin_manager_on_session_free(sess);
         session_manager_free_session(sess_mgr, sess);
     }
 }
@@ -122,7 +119,6 @@ static void *worker_thread(void *arg)
     int nr_pkt_received = 0;
     uint64_t now_ms = 0;
     char thd_name[16] = {0};
-    void *plugin_ctx = NULL;
     struct packet *pkt = NULL;
     struct packet *defraged_pkt = NULL;
     struct packet packets[RX_BURST_MAX];
@@ -210,8 +206,7 @@ static void *worker_thread(void *arg)
                 {
                     goto fast_path;
                 }
-                plugin_ctx = plugin_manager_session_runtime_new(plug_mgr, sess);
-                session_set_user_data(sess, plugin_ctx);
+                plugin_manager_on_session_new(plug_mgr, sess);
             }
             else
             {
