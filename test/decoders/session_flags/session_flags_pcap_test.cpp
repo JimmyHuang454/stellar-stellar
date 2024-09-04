@@ -537,6 +537,7 @@ TEST(session_flags, bidirectional)
 	free(ctx);
 }
 
+#if 0
 TEST(session_flags, tunneling_tls_fet)
 {
 	char error[100];
@@ -614,6 +615,7 @@ TEST(session_flags, tunneling_tls)
 	pcap_close(handle);
 	free(ctx);
 }
+#endif
 
 int main(int argc, char **argv)
 {

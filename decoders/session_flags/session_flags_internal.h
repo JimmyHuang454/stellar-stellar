@@ -1,9 +1,7 @@
 #pragma once
 #include <stdint.h>
 #include "onlinemean.h"
-#include "tunneling.h"
 
-#include "hs/hs_runtime.h"
 #include "stellar/session.h"
 #include "stellar/session_flags.h"
 #include "toml/toml.h"
@@ -80,7 +78,6 @@ struct session_flags_plugin_info{
 	int session_flags_topic_id;
 	int tcp_topic_id;
 	int udp_topic_id;
-	hs_database_t *tunneling_hs_db;
 };
 
 struct session_flags_iter_values
@@ -134,7 +131,6 @@ struct session_flags_stat
 	uint64_t last_iter_ts_ms;
 	int main_dir; 
 	struct random_looking_stat_info random_looking_stat;
-	struct tunneling_stat_info tunneling_stat;
 	struct session_flags_iter iter;
 	struct session_flags_result result;
 };
@@ -142,7 +138,6 @@ struct session_flags_stat
 struct session_flags_ctx
 {
 	struct session_flags_stat stat;
-	hs_stream_t	*tunneling_hs_stream;
 	uint64_t history_flags;
 };
 

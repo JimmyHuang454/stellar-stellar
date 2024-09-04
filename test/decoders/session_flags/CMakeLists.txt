@@ -17,18 +17,16 @@ add_executable(gtest_session_flags_pcap session_flags_pcap_test.cpp
                                         ${PROJECT_SOURCE_DIR}/decoders/session_flags/fet.cpp 
                                         ${PROJECT_SOURCE_DIR}/decoders/session_flags/onlinemean.c 
                                         ${PROJECT_SOURCE_DIR}/decoders/session_flags/session_flags_plugin.cpp
-                                        ${PROJECT_SOURCE_DIR}/decoders/session_flags/session_flags.cpp 
-                                        ${PROJECT_SOURCE_DIR}/decoders/session_flags/tunneling.cpp)
-target_link_libraries(gtest_session_flags_pcap gtest pcap hyperscan_static hyperscan_runtime_static logger cjson-static libmesa_sts)
+                                        ${PROJECT_SOURCE_DIR}/decoders/session_flags/session_flags.cpp)
+target_link_libraries(gtest_session_flags_pcap gtest pcap logger cjson-static libmesa_sts)
 
 add_executable(gtest_session_flags_static session_flags_static_test.cpp 
                                         dummy.c 
                                         ${PROJECT_SOURCE_DIR}/decoders/session_flags/fet.cpp 
                                         ${PROJECT_SOURCE_DIR}/decoders/session_flags/onlinemean.c 
                                         ${PROJECT_SOURCE_DIR}/decoders/session_flags/session_flags_plugin.cpp
-                                        ${PROJECT_SOURCE_DIR}/decoders/session_flags/session_flags.cpp 
-                                        ${PROJECT_SOURCE_DIR}/decoders/session_flags/tunneling.cpp)
-target_link_libraries(gtest_session_flags_static gtest pcap hyperscan_static hyperscan_runtime_static logger cjson-static libmesa_sts)
+                                        ${PROJECT_SOURCE_DIR}/decoders/session_flags/session_flags.cpp)
+target_link_libraries(gtest_session_flags_static gtest pcap logger cjson-static libmesa_sts)
 
 add_executable(session_flags_test_main plugin_test_main.cpp)
 set_target_properties(session_flags_test_main 
