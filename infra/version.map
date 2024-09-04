@@ -51,6 +51,7 @@ global:
 	session_set_discard;
 
 	stellar_session_plugin_register;
+	stellar_session_plugin_register_with_hook;
 	stellar_session_plugin_dettach_current_session;
 	stellar_packet_plugin_register;
 	stellar_polling_plugin_register;
