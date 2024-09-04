@@ -7,57 +7,28 @@ extern "C"
 
 #include <stdint.h>
 
-struct session;
 struct stellar;
 
 //return plugin_env
 typedef void *plugin_on_load_func(struct stellar *st);
 typedef void plugin_on_unload_func(void *plugin_env);
 
-//return per_session_ctx
-typedef void *session_ctx_new_func(struct session *sess, void *plugin_env);
-typedef void session_ctx_free_func(struct session *sess, void *session_ctx, void *plugin_env);
-
-typedef void on_session_new_func(struct session *sess, void *session_ctx, void *plugin_env);
-typedef void on_session_free_func(struct session *sess, void *session_ctx, void *plugin_env);
-
-// INTRINSIC TOPIC
-// TOPIC_TCP_STREAM on_msg need convert msg to (const struct tcp_segment *)
-// TOPIC_UDP_INPUT/TOPIC_TCP_INPUT/TOPIC_UDP_OUTPUT/TOPIC_TCP_OUTPUT/TOPIC_CONTROL_PACKET on_msg need convert msg to (const struct packet *)
-
-#define TOPIC_TCP_STREAM "TCP_STREAM"  //topic message: tcp_segment
-#define TOPIC_CONTROL_PACKET "CONTROL_PACKET" //topic message: packet
-							
-#define TOPIC_TCP_INPUT "TCP_INPUT" //topic message: packet
-#define TOPIC_TCP_OUTPUT "TCP_OUTPUT" //topic message: packet
-#define TOPIC_UDP_INPUT "UDP_INPUT" //topic message: packet
-#define TOPIC_UDP_OUTPUT "UDP_OUTPUT" //topic message: packet
-
-
-//return session plugin_id
-int stellar_session_plugin_register(struct stellar *st, 
-									session_ctx_new_func session_ctx_new, 
-									session_ctx_free_func session_ctx_free, 
-									void *plugin_env);
-
-int stellar_session_plugin_register_with_hooks(struct stellar *st, 
-									session_ctx_new_func session_ctx_new, 
-									session_ctx_free_func session_ctx_free, 
-									on_session_new_func on_session_new,
-									on_session_free_func on_session_free,
-									void *plugin_env);
-
-void stellar_session_plugin_dettach_current_session(struct session *sess);
-
 struct tcp_segment;
 const char *tcp_segment_get_data(const struct tcp_segment *seg);
 uint16_t tcp_segment_get_len(const struct tcp_segment *seg);
 
+#define TOPIC_TCP_STREAM "TCP_STREAM"  //topic message: tcp_segment
+#define TOPIC_CONTROL_PACKET "CONTROL_PACKET" //topic message: packet
+							
+#define TOPIC_TCP "TCP" //topic message: session
+#define TOPIC_UDP "UDP" //topic message: session
+
+
 struct packet;
 typedef void plugin_on_packet_func(struct packet *pkt, unsigned char ip_protocol, void *plugin_env);
 
-//return packet plugin_id
-int stellar_packet_plugin_register(struct stellar *st, unsigned char ip_protocol, plugin_on_packet_func on_packet_input, plugin_on_packet_func on_packet_output, void *plugin_env);
+//return plugin_id
+int stellar_plugin_register(struct stellar *st, unsigned char ip_protocol, plugin_on_packet_func on_packet_input, plugin_on_packet_func on_packet_output, void *plugin_env);
 
 
 //return polling work result, 0: no work, 1: work
