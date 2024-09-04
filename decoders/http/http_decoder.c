@@ -878,7 +878,7 @@ static void http_decoder_on_session_free(struct session *sess,void *per_session_
             goto failed;
         }
         httpd_env->st = st;
-        httpd_env->plugin_id = stellar_session_plugin_register_with_hook(st, httpd_session_ctx_new_cb,
+        httpd_env->plugin_id = stellar_session_plugin_register_with_hooks(st, httpd_session_ctx_new_cb,
                                                                httpd_session_ctx_free_cb, NULL,http_decoder_on_session_free,(void *)httpd_env);
         if (httpd_env->plugin_id < 0)
         {

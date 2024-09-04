@@ -172,8 +172,8 @@ struct registered_session_plugin_schema
 {
 	session_ctx_new_func *on_ctx_new;
 	session_ctx_free_func *on_ctx_free;
-	session_on_new_func *on_session_new;
-	session_on_free_func *on_session_free;
+	on_session_new_func *on_session_new;
+	on_session_free_func *on_session_free;
 	void *plugin_env;
 	UT_array *registed_session_mq_subscriber_info;
 }__attribute__((aligned(sizeof(void*))));
