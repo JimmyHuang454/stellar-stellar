@@ -109,7 +109,7 @@ static inline void clean_session(struct session_manager *sess_mgr, uint64_t now_
     for (uint64_t j = 0; j < nr_sess_cleaned; j++)
     {
         sess = cleaned_sess[j];
-        plugin_manager_on_session_free(sess);
+        session_exdata_runtime_free(session_get_user_data(sess));
         session_manager_free_session(sess_mgr, sess);
     }
 }
@@ -206,7 +206,8 @@ static void *worker_thread(void *arg)
                 {
                     goto fast_path;
                 }
-                plugin_manager_on_session_new(plug_mgr, sess);
+                struct stellar_exdata *per_sess_exdata_rt=session_exdata_runtime_new(plug_mgr);
+                session_set_user_data(sess, per_sess_exdata_rt);
             }
             else
             {
@@ -215,10 +216,8 @@ static void *worker_thread(void *arg)
                     goto fast_path;
                 }
             }
-            plugin_manager_on_session_input(sess, pkt);
 
         fast_path:
-            plugin_manager_on_session_output(sess, pkt);
             if (pkt == defraged_pkt)
             {
                 plugin_manager_on_packet_output(plug_mgr, defraged_pkt);

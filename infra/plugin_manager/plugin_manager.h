@@ -20,7 +20,7 @@ int plugin_manager_on_polling(struct plugin_manager_schema *plug_mgr);
 
 struct stellar_exdata;
 struct stellar_exdata *session_exdata_runtime_new(struct plugin_manager_schema *plug_mgr);
-void session_exdata_runtime_free(struct plugin_manager_schema *plug_mgr, struct stellar_exdata *exdata_rt);
+void session_exdata_runtime_free(struct stellar_exdata *exdata_rt);
 
 #ifdef __cplusplus
 }
