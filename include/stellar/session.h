@@ -9,6 +9,16 @@ extern "C"
 
 #include "stellar/packet.h"
 
+struct tcp_segment;
+const char *tcp_segment_get_data(const struct tcp_segment *seg);
+uint16_t tcp_segment_get_len(const struct tcp_segment *seg);
+
+#define TOPIC_TCP_STREAM "TCP_STREAM"  //topic message: tcp_segment
+#define TOPIC_CONTROL_PACKET "CONTROL_PACKET" //topic message: packet
+							
+#define TOPIC_TCP "TCP" //topic message: session
+#define TOPIC_UDP "UDP" //topic message: session
+
 enum session_state
 {
     SESSION_STATE_INIT = 0,
