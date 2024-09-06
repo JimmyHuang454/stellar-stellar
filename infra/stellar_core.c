@@ -206,8 +206,8 @@ static void *worker_thread(void *arg)
                 {
                     goto fast_path;
                 }
-                struct stellar_exdata *per_sess_exdata_rt=session_exdata_runtime_new(plug_mgr);
-                session_set_user_data(sess, per_sess_exdata_rt);
+                struct exdata_handle *per_sess_exdata=session_exdata_runtime_new(st);
+                session_set_user_data(sess, per_sess_exdata);
             }
             else
             {
@@ -448,7 +448,7 @@ struct stellar *stellar_new(const char *stellar_cfg_file, const char *plugin_cfg
         CORE_LOG_ERROR("unable to create stellar stat");
         goto error_out;
     }
-    runtime->plug_mgr = plugin_manager_init(st, plugin_cfg_file);
+    runtime->plug_mgr = plugin_manager_init(st, plugin_cfg_file, MAX_MSG_PER_STAGE);
     if (runtime->plug_mgr == NULL)
     {
         CORE_LOG_ERROR("unable to create plugin manager");
