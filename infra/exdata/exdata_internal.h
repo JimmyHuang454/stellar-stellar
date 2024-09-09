@@ -28,7 +28,7 @@ struct exdata
 	enum exdata_state state;
 };
 
-struct exdata_handle
+struct exdata_runtime
 {
 	struct exdata_schema *schema;
 	struct exdata *exdata_array;

@@ -11,12 +11,12 @@ int exdata_new_index(struct exdata_schema *schema, const char *name, exdata_free
 
 int exdata_schema_get_idx_by_name(struct exdata_schema *schema, const char *name);
 
-struct exdata_handle;
+struct exdata_runtime;
 
-struct exdata_handle *exdata_handle_new(struct exdata_schema *h);
-void exdata_handle_free(struct exdata_handle *h);
-void exdata_handle_reset(struct exdata_handle *h);
+struct exdata_runtime *exdata_handle_new(struct exdata_schema *h);
+void exdata_handle_free(struct exdata_runtime *h);
+void exdata_handle_reset(struct exdata_runtime *h);
 
-int exdata_set(struct exdata_handle *h, int idx, void *ex_ptr);
-void *exdata_get(struct exdata_handle *h, int idx);
+int exdata_set(struct exdata_runtime *h, int idx, void *ex_ptr);
+void *exdata_get(struct exdata_runtime *h, int idx);
 

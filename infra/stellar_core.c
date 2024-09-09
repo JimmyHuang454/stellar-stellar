@@ -206,7 +206,7 @@ static void *worker_thread(void *arg)
                 {
                     goto fast_path;
                 }
-                struct exdata_handle *per_sess_exdata=session_exdata_runtime_new(st);
+                struct exdata_runtime *per_sess_exdata=session_exdata_runtime_new(st);
                 session_set_user_data(sess, per_sess_exdata);
             }
             else

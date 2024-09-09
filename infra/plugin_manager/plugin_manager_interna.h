@@ -18,7 +18,7 @@ struct stellar_message;
 
 struct plugin_manager_per_thread_data
 {
-	struct exdata_handle *exdata_array;
+	struct exdata_runtime *exdata_array;
 	struct stellar_message *priority_mq[STELLAR_MQ_PRIORITY_MAX];// message list
 	struct stellar_message *dealth_letter_queue;// dlq list
 	unsigned long long pub_packet_msg_cnt;
@@ -56,6 +56,7 @@ typedef struct stellar_mq_subscriber
 	int topic_subscriber_idx;
 	int plugin_idx;
 	on_msg_cb_func *plugin_msg_cb;
+	void *plugin_msg_cb_arg;
     struct stellar_mq_subscriber *next, *prev;
 }stellar_mq_subscriber __attribute__((aligned(sizeof(void*))));
 

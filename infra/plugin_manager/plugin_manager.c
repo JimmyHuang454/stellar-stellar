@@ -196,7 +196,7 @@ int stellar_exdata_new_index(struct stellar *st, const char *name, stellar_exdat
 /*******************************
  * PACKET EXDATA *
  *******************************/
-static struct exdata_handle *per_thread_packet_exdata_arrary_get(struct plugin_manager_schema *plug_mgr)
+static struct exdata_runtime *per_thread_packet_exdata_arrary_get(struct plugin_manager_schema *plug_mgr)
 {
 	if(plug_mgr==NULL || plug_mgr->exdata_schema == NULL)return NULL;
 	int tid=stellar_get_current_thread_index();
@@ -210,7 +210,7 @@ static struct exdata_handle *per_thread_packet_exdata_arrary_get(struct plugin_m
 static void per_thread_packet_exdata_arrary_clean(struct plugin_manager_schema *plug_mgr)
 {
 	if(plug_mgr==NULL || plug_mgr->exdata_schema == NULL)return;
-	struct exdata_handle *per_thread_exdata_handle = per_thread_packet_exdata_arrary_get(plug_mgr);
+	struct exdata_runtime *per_thread_exdata_handle = per_thread_packet_exdata_arrary_get(plug_mgr);
 	return exdata_handle_reset(per_thread_exdata_handle);
 }
 
@@ -234,14 +234,14 @@ void *packet_exdata_get(struct packet *pkt, int idx)
 
 int session_exdata_set(struct session *sess, int idx, void *ex_ptr)
 {
-	struct exdata_handle *sess_exdata = (struct exdata_handle  *)session_get_user_data(sess);
+	struct exdata_runtime *sess_exdata = (struct exdata_runtime  *)session_get_user_data(sess);
 	if(sess_exdata == NULL)return -1;
 	return exdata_set(sess_exdata,idx, ex_ptr);
 }
 
 void *session_exdata_get(struct session *sess, int idx)
 {
-	struct exdata_handle *sess_exdata = (struct exdata_handle  *)session_get_user_data(sess);
+	struct exdata_runtime *sess_exdata = (struct exdata_runtime  *)session_get_user_data(sess);
 	if(sess_exdata == NULL)return NULL;
 	return exdata_get(sess_exdata, idx);
 }
@@ -424,15 +424,11 @@ static void stellar_mq_free(struct stellar_message **head, UT_array *mq_schema_a
 UT_icd stellar_mq_subscriber_info_icd = {sizeof(struct stellar_mq_subscriber_info), NULL, NULL, NULL};
 
 //return 0 if success, otherwise return -1.
-int stellar_mq_subscribe(struct stellar *st, int topic_id, on_msg_cb_func *plugin_on_msg_cb, int plugin_id)
+int stellar_mq_subscribe(struct stellar *st, int topic_id, on_msg_cb_func *on_msg_cb, void *on_msg_cb_arg)
 {
-	int plugin_idx=plugin_id;
 
 	struct plugin_manager_schema *plug_mgr = stellar_get_plugin_manager(st);
 	if(plug_mgr == NULL || plug_mgr->registered_packet_plugin_array == NULL)return -1;
-
-	struct registered_plugin_schema *plugin_schema = (struct registered_plugin_schema *)utarray_eltptr(plug_mgr->registered_packet_plugin_array, (unsigned)plugin_idx);
-	if(plugin_schema==NULL)return -1;
 
     unsigned int len = utarray_len(plug_mgr->stellar_mq_schema_array);
     if (len <= (unsigned int)topic_id)return -1;
@@ -440,43 +436,16 @@ int stellar_mq_subscribe(struct stellar *st, int topic_id, on_msg_cb_func *plugi
     struct stellar_mq_topic_schema *topic = (struct stellar_mq_topic_schema *)utarray_eltptr(plug_mgr->stellar_mq_schema_array, (unsigned int)topic_id);
 	if(topic==NULL)return -1;
 
-	if(plugin_schema->registed_mq_subscriber_info==NULL)
-	{
-		utarray_new(plugin_schema->registed_mq_subscriber_info, &stellar_mq_subscriber_info_icd);
-	}
-
-	// if plugin already subscribe current topic, return 0
-	struct stellar_mq_subscriber_info *p=NULL;
-  	while( (p=(struct stellar_mq_subscriber_info *)utarray_next(plugin_schema->registed_mq_subscriber_info,p))) 
-	{
-		if(p->topic_id==topic_id)
-		{
-			struct stellar_mq_subscriber *tmp_subscriber=topic->subscribers;
-			int cnt=0;
-			while(tmp_subscriber)
-			{
-				if(cnt==p->subscriber_idx)
-				{
-					tmp_subscriber->plugin_msg_cb=plugin_on_msg_cb;
-					return 0;
-				}
-				cnt++;
-				tmp_subscriber=tmp_subscriber->next;
-			}
-		}
-	};
-
 	struct stellar_mq_subscriber *new_subscriber = CALLOC(struct stellar_mq_subscriber,1);
 	new_subscriber->topic_subscriber_idx = topic->subscriber_cnt;
-	new_subscriber->plugin_idx = plugin_idx;
-    new_subscriber->plugin_msg_cb = plugin_on_msg_cb;
+    new_subscriber->plugin_msg_cb = on_msg_cb;
+    new_subscriber->plugin_msg_cb_arg = on_msg_cb_arg;
 	DL_APPEND(topic->subscribers, new_subscriber);
 
 	struct stellar_mq_subscriber_info sub_info;
 	memset(&sub_info, 0, sizeof(struct stellar_mq_subscriber_info));
 	sub_info.topic_id=topic_id;
 	sub_info.subscriber_idx=topic->subscriber_cnt;	
-	utarray_push_back(plugin_schema->registed_mq_subscriber_info, &sub_info);
 	topic->subscriber_cnt+=1;
 	plug_mgr->mq_topic_subscriber_num+=1;
 	return 0;	
@@ -511,13 +480,13 @@ int stellar_mq_publish_message(struct stellar *st, int topic_id, void *data)
 /*******************************
  * PLUGIN MANAGER SESSION RUNTIME *
  *******************************/
-struct exdata_handle *session_exdata_runtime_new(struct stellar *st)
+struct exdata_runtime *session_exdata_runtime_new(struct stellar *st)
 {
 	struct plugin_manager_schema *plug_mgr=stellar_get_plugin_manager(st);
 	return exdata_handle_new(plug_mgr->exdata_schema);
 }
 
-void session_exdata_runtime_free(struct exdata_handle *exdata_h)
+void session_exdata_runtime_free(struct exdata_runtime *exdata_h)
 {
 	return exdata_handle_free(exdata_h);
 }

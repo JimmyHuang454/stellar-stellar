@@ -10,7 +10,7 @@ extern "C"
 struct stellar;
 
 /**********************************************
- * PLUGIN SPEC API *
+ * PLUGIN API *
  **********************************************/
 
 //return plugin_env
@@ -21,15 +21,14 @@ typedef void plugin_on_unload_func(void *plugin_env);
  * PLUGIN EVENT API *
  **********************************************/
 struct packet;
-typedef void plugin_on_packet_func(struct packet *pkt, void *plugin_env);
+typedef void plugin_on_packet_func(struct packet *pkt, void *on_packet_cb_arg);
 
-//return plugin_id
-int stellar_plugin_register(struct stellar *st, plugin_on_packet_func on_packet_input, plugin_on_packet_func on_packet_output, void *plugin_env);
+int stellar_on_raw_packet_register(struct stellar *st, plugin_on_packet_func *on_packet_cb, void *on_packet_cb_arg);
 
 //return polling work result, 0: no work, 1: work
-typedef int plugin_on_polling_func(void *plugin_env);
+typedef int plugin_on_polling_func(void *polling_arg);
 //return polling plugin_id
-int stellar_polling_plugin_register(struct stellar *st,  plugin_on_polling_func on_polling, void *plugin_env);
+int stellar_on_polling_register(struct stellar *st,  plugin_on_polling_func on_polling, void *polling_arg);
 
 /**********************************************
  * STELLAR DEV API *

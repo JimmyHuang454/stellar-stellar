@@ -171,7 +171,17 @@ enum packet_action
 {
     PACKET_ACTION_FORWARD = 0,
     PACKET_ACTION_DROP = 1,
+    PACKET_ACTION_FAST_FORWARD = 2,
+
 };
+
+#include <stdbool.h>
+
+void packet_mark_as_drop(struct packet *pkt, bool drop);
+
+void packet_free(struct packet *pkt);
+
+
 void packet_set_action(struct packet *pkt, enum packet_action action);
 enum packet_action packet_get_action(const struct packet *pkt);
 
@@ -183,6 +193,7 @@ uint16_t packet_get_raw_len(const struct packet *pkt);
 
 const char *packet_get_payload(const struct packet *pkt);
 uint16_t packet_get_payload_len(const struct packet *pkt);
+
 
 #ifdef __cplusplus
 }
