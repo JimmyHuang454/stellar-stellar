@@ -5,109 +5,20 @@ extern "C"
 {
 #endif
 
-#include "plugin_manager.h"
-
 #include "stellar/stellar.h"
-#include "stellar/stellar_mq.h"
 
 #include "uthash/utarray.h"
-#include "exdata/exdata.h"
-
-struct stellar_message;
-
-
-struct plugin_manager_per_thread_data
-{
-	struct exdata_runtime *exdata_array;
-	struct stellar_message *priority_mq[STELLAR_MQ_PRIORITY_MAX];// message list
-	struct stellar_message *dealth_letter_queue;// dlq list
-	unsigned long long pub_packet_msg_cnt;
-};
-
-struct plugin_manager_schema
-{
-	struct stellar *st;
-	UT_array *plugin_load_specs_array;
-	struct exdata_schema *exdata_schema;
-	UT_array *stellar_mq_schema_array;
-	UT_array *registered_packet_plugin_array;
-	UT_array *registered_polling_plugin_array;
-	int stellar_mq_topic_num;
-	int mq_topic_subscriber_num;
-	unsigned int max_message_dispatch;
-	struct plugin_manager_per_thread_data *per_thread_data;
-}__attribute__((aligned(sizeof(void*))));
-
-
-struct stellar_message
-{
-	struct stellar *st;
-    struct
-    {
-        int topic_id;
-		enum stellar_mq_priority priority;
-    } header;
-    void *body;
-    struct stellar_message *next, *prev;
-} __attribute__((aligned(sizeof(void *))));
-
-typedef struct stellar_mq_subscriber 
-{
-	int topic_subscriber_idx;
-	int plugin_idx;
-	on_msg_cb_func *plugin_msg_cb;
-	void *plugin_msg_cb_arg;
-    struct stellar_mq_subscriber *next, *prev;
-}stellar_mq_subscriber __attribute__((aligned(sizeof(void*))));
-
-
-struct stellar_mq_topic_schema
-{
-	char *topic_name;
-	int topic_id;
-	int subscriber_cnt;
-	int is_destroyed;
-	on_msg_dispatch_cb_func *dispatch_cb;
-	void *dispatch_cb_arg;
-	stellar_msg_free_cb_func *free_cb;
-	void *free_cb_arg;
-	struct stellar_mq_subscriber *subscribers; 
-}__attribute__((aligned(sizeof(void*))));
-
-
-enum packet_stage
-{
-	PACKET_STAGE_INPUT=0,
-	PACKET_STAGE_OUTPUT,
-	PACKET_STAGE_MAX
-};
-
-struct registered_plugin_schema
-{
-	char ip_protocol;
-	plugin_on_packet_func *on_packet[PACKET_STAGE_MAX];
-	void *plugin_env;
-	UT_array *registed_mq_subscriber_info;
-}__attribute__((aligned(sizeof(void*))));
-
-struct registered_polling_plugin_schema
-{
-	plugin_on_polling_func *on_polling;
-	void *plugin_env;
-}__attribute__((aligned(sizeof(void*))));
-
-struct stellar_mq_subscriber_info
-{
-	int topic_id;
-	int subscriber_idx;
-}__attribute__((aligned(sizeof(void*))));
 
 
 /*******************************
  * PLUGIN MANAGER INIT & EXIT *
  *******************************/
 
-#include <dlfcn.h>
+struct plugin_manager_schema
+{
+	struct stellar *st;
+	UT_array *plugin_load_specs_array;	
+}__attribute__((aligned(sizeof(void*))));
 
 struct plugin_specific
 {
