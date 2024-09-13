@@ -18,7 +18,7 @@ struct tcp_segment *tcp_segment_new(uint32_t seq, const void *data, uint32_t len
 void tcp_segment_free(struct tcp_segment *seg);
 
 struct tcp_reassembly *tcp_reassembly_new(uint64_t max_timeout, uint64_t max_seg_num);
-void tcp_reassembly_free(struct tcp_reassembly *assembler);
+void tcp_reassembly_free(struct tcp_reassembly *tcp_reass);
 
 /*
  * return:  1: push tcp segment success (segment overlap)
@@ -26,13 +26,13 @@ void tcp_reassembly_free(struct tcp_reassembly *assembler);
  * return: -1: push tcp segment failed (no space)
  * return: -2: push tcp segment failed (segment repeat)
  */
-int tcp_reassembly_push(struct tcp_reassembly *assembler, struct tcp_segment *seg, uint64_t now);
-struct tcp_segment *tcp_reassembly_pop(struct tcp_reassembly *assembler);
-struct tcp_segment *tcp_reassembly_expire(struct tcp_reassembly *assembler, uint64_t now);
+int tcp_reassembly_push(struct tcp_reassembly *tcp_reass, struct tcp_segment *seg, uint64_t now);
+struct tcp_segment *tcp_reassembly_pop(struct tcp_reassembly *tcp_reass);
+struct tcp_segment *tcp_reassembly_expire(struct tcp_reassembly *tcp_reass, uint64_t now);
 
-void tcp_reassembly_inc_recv_next(struct tcp_reassembly *assembler, uint32_t offset);
-void tcp_reassembly_set_recv_next(struct tcp_reassembly *assembler, uint32_t seq);
-uint32_t tcp_reassembly_get_recv_next(struct tcp_reassembly *assembler);
+void tcp_reassembly_inc_recv_next(struct tcp_reassembly *tcp_reass, uint32_t offset);
+void tcp_reassembly_set_recv_next(struct tcp_reassembly *tcp_reass, uint32_t seq);
+uint32_t tcp_reassembly_get_recv_next(struct tcp_reassembly *tcp_reass);
 
 /*
  * The next routines deal with comparing 32 bit unsigned ints
