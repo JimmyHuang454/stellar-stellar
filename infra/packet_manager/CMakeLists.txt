@@ -1,9 +1,10 @@
 add_library(packet_manager
-    packet_utils.c
+    packet_manager.c
     packet_parser.c
     packet_builder.c
     packet_filter.c
     packet_dump.c
+    packet_utils.c
     checksum.c)
 target_include_directories(packet_manager PUBLIC ${CMAKE_CURRENT_LIST_DIR})
 target_include_directories(packet_manager PUBLIC ${CMAKE_SOURCE_DIR}/deps/uthash)

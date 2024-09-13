@@ -206,7 +206,41 @@ int stellar_mq_publish_message_with_priority(struct mq_runtime *rt, int topic_id
 	return 0;	
 }
 
-int stellar_mq_publish_message(struct mq_runtime *rt,  int topic_id, void *data)
+int stellar_mq_publish_message(struct mq_runtime *rt, int topic_id, void *data)
 {
 	return stellar_mq_publish_message_with_priority(rt, topic_id, data, STELLAR_MQ_PRIORITY_MEDIUM);
+}
+
+#pragma GCC diagnostic ignored "-Wunused-parameter"
+
+struct mq_schema *mq_schema_new()
+{
+	return NULL;
+}
+
+void mq_schema_free(struct mq_schema *s)
+{
+}
+
+struct mq_runtime *mq_runtime_new(struct mq_schema *s)
+{
+	return NULL;
+}
+
+void mq_runtime_free(struct mq_runtime *s)
+{
+}
+
+int mq_schema_subscribe(struct mq_schema *s, int topic_id, on_msg_cb_func *on_msg_cb, void *on_msg_cb_arg)
+{
+	return -1;
+}
+
+int mq_runtime_publish_message(struct mq_runtime *rt, int topic_id, void *msg)
+{
+	return -1;
+}
+
+void mq_runtime_dispatch(struct mq_runtime *rt)
+{
 }

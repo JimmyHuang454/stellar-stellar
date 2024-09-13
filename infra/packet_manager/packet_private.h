@@ -5,6 +5,9 @@ extern "C"
 {
 #endif
 
+#include <stdbool.h>
+#include <sys/queue.h>
+
 #include "tuple.h"
 #include "stellar/packet.h"
 
@@ -25,7 +28,8 @@ struct metadata
     uint64_t session_id;
     uint64_t domain;
     uint16_t link_id;
-    int is_ctrl;
+    bool is_ctrl;
+    bool is_stolen;
 
     enum packet_direction direction;
     enum packet_action action;
@@ -58,6 +62,8 @@ struct packet
     const char *data_ptr;
     uint16_t data_len;
     uint16_t trim_len; // trim eth padding
+
+    TAILQ_ENTRY(packet) stage_tqe;
 
     struct metadata meta;
 };
@@ -93,8 +99,11 @@ uint64_t packet_get_domain(const struct packet *pkt);
 void packet_set_link_id(struct packet *pkt, uint16_t id);
 uint16_t packet_get_link_id(const struct packet *pkt);
 
-void packet_set_ctrl(struct packet *pkt, uint8_t ctrl);
-uint8_t packet_is_ctrl(const struct packet *pkt);
+void packet_set_ctrl(struct packet *pkt, bool ctrl);
+bool packet_is_ctrl(const struct packet *pkt);
+
+void packet_set_stolen(struct packet *pkt, bool stolen);
+bool packet_is_stolen(const struct packet *pkt);
 
 void packet_set_direction(struct packet *pkt, enum packet_direction dir);
 
