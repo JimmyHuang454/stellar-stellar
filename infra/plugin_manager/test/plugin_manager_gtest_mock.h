@@ -9,7 +9,6 @@ extern "C"
 
 #include "stellar/session.h"
 #include "tuple.h"
-#include "exdata/exdata.h"
 
 //mock stellar
 struct stellar
