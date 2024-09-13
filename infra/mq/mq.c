@@ -1,4 +1,4 @@
-#include "mq_interna.h"
+#include "mq_internal.h"
 #include "stellar/utils.h"
 #include "uthash/utlist.h"
 
@@ -226,6 +226,10 @@ void mq_schema_free(struct mq_schema *s)
 	if(s==NULL)return;
 	if(s->topic_array)
 	{
+        for (unsigned int i = 0; i < utarray_len(s->topic_array); i++)
+        {
+            mq_schema_destroy_topic(s, i);
+        }
 		utarray_free(s->topic_array);
 	}
 	FREE(s);
@@ -234,7 +238,7 @@ void mq_schema_free(struct mq_schema *s)
 
 struct mq_runtime *mq_runtime_new(struct mq_schema *s)
 {
-	if(s==NULL || s->topic_array==NULL)return NULL;
+	if(s==NULL)return NULL;
 	struct mq_runtime *rt = CALLOC(struct mq_runtime,1);
 	rt->schema=s;
 	return rt;
