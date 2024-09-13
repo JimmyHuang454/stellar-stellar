@@ -6,17 +6,9 @@ extern "C"
 #endif
 
 #include "stellar/mq.h"
-
 #include "uthash/utarray.h"
 
-struct mq_schema
-{
-	UT_array *topic_array;
-	int stellar_mq_topic_num;
-	int mq_topic_subscriber_num;
-};
-
-enum stellar_mq_priority
+enum mq_priority
 {
 	STELLAR_MQ_PRIORITY_LOW = 0,
 	STELLAR_MQ_PRIORITY_MEDIUM,
@@ -24,29 +16,29 @@ enum stellar_mq_priority
 	STELLAR_MQ_PRIORITY_MAX
 };
 
-struct stellar_message
+struct mq_message
 {
 	struct mq_runtime *rt;
     struct
     {
         int topic_id;
-		enum stellar_mq_priority priority;
+		enum mq_priority priority;
     } header;
     void *body;
-    struct stellar_message *next, *prev;
+    struct mq_message *next, *prev;
 } __attribute__((aligned(sizeof(void *))));
 
-typedef struct stellar_mq_subscriber 
+typedef struct mq_subscriber 
 {
 	int topic_subscriber_idx;
 	int plugin_idx;
-	on_msg_cb_func *plugin_msg_cb;
-	void *plugin_msg_cb_arg;
-    struct stellar_mq_subscriber *next, *prev;
+	on_msg_cb_func *msg_cb;
+	void *msg_cb_arg;
+    struct mq_subscriber *next, *prev;
 }stellar_mq_subscriber __attribute__((aligned(sizeof(void*))));
 
 
-struct stellar_mq_topic_schema
+struct mq_topic
 {
 	char *topic_name;
 	int topic_id;
@@ -56,16 +48,22 @@ struct stellar_mq_topic_schema
 	void *dispatch_cb_arg;
 	mq_msg_free_cb_func *free_cb;
 	void *free_cb_arg;
-	struct stellar_mq_subscriber *subscribers; 
+	struct mq_subscriber *subscribers; 
 }__attribute__((aligned(sizeof(void*))));
 
+struct mq_schema
+{
+	UT_array *topic_array;
+	int mq_topic_num;
+	int mq_topic_subscriber_num;
+};
 
 
 struct mq_runtime
 {
 	struct mq_schema *schema;
-	struct stellar_message *priority_mq[STELLAR_MQ_PRIORITY_MAX];// message list
-	struct stellar_message *dealth_letter_queue;// dlq list
+	struct mq_message *priority_mq[STELLAR_MQ_PRIORITY_MAX];// message list
+	struct mq_message *dealth_letter_queue;// dlq list
 };
 
 
