@@ -41,7 +41,7 @@ set_target_properties(session_flags_test_main
     )
 set(LINK_FLAGS "-rdynamic")
 
-target_link_libraries(session_flags_test_main PUBLIC gtest cjson-static stellar_lib -Wl,--whole-archive packet_parser -Wl,--no-whole-archive)
+target_link_libraries(session_flags_test_main PUBLIC gtest cjson-static stellar_lib -Wl,--whole-archive packet_manager -Wl,--no-whole-archive)
 
 add_subdirectory(test_based_on_stellar)
 
