@@ -7,7 +7,7 @@ struct session_pool
 {
     uint64_t capacity;
     uint64_t available;
-    struct list_head free_queue;
+    struct session_list free_list;
 };
 
 struct session_pool *session_pool_new(uint64_t capacity)
@@ -19,13 +19,13 @@ struct session_pool *session_pool_new(uint64_t capacity)
     }
     pool->available = 0;
     pool->capacity = capacity;
-    INIT_LIST_HEAD(&pool->free_queue);
+    TAILQ_INIT(&pool->free_list);
 
     struct session *array = (struct session *)(pool + 1);
     for (uint64_t i = 0; i < capacity; i++)
     {
         struct session *sess = &array[i];
-        list_add_tail(&sess->free, &pool->free_queue);
+        TAILQ_INSERT_TAIL(&pool->free_list, sess, free_tqe);
         pool->available++;
     }
 
@@ -36,10 +36,10 @@ void session_pool_free(struct session_pool *pool)
 {
     if (pool)
     {
-        while (!list_empty(&pool->free_queue))
+        struct session *sess;
+        while ((sess = TAILQ_FIRST(&pool->free_list)))
         {
-            struct session *sess = list_first_entry(&pool->free_queue, struct session, free);
-            list_del(&sess->free);
+            TAILQ_REMOVE(&pool->free_list, sess, free_tqe);
             pool->available--;
         }
 
@@ -55,14 +55,12 @@ struct session *session_pool_pop(struct session_pool *pool)
         return NULL;
     }
 
-    if (list_empty(&pool->free_queue))
+    struct session *sess = TAILQ_FIRST(&pool->free_list);
+    if (sess)
     {
-        return NULL;
+        TAILQ_REMOVE(&pool->free_list, sess, free_tqe);
+        pool->available--;
     }
-
-    struct session *sess = list_first_entry(&pool->free_queue, struct session, free);
-    list_del(&sess->free);
-    pool->available--;
 
     return sess;
 }
@@ -74,7 +72,7 @@ void session_pool_push(struct session_pool *pool, struct session *sess)
         return;
     }
 
-    list_add_tail(&sess->free, &pool->free_queue);
+    TAILQ_INSERT_TAIL(&pool->free_list, sess, free_tqe);
     pool->available++;
 }
 

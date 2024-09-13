@@ -7,7 +7,6 @@ extern "C"
 
 #include <stdbool.h>
 
-#include "list.h"
 #include "tuple.h"
 #include "uthash.h"
 #include "timeout.h"
@@ -51,9 +50,9 @@ struct session
     uint64_t timestamps[MAX_TIMESTAMP]; // realtime msec
     struct tcp_half tcp_halfs[MAX_FLOW_TYPE];
     struct timeout timeout;
-    struct list_head lru;
-    struct list_head free;
-    struct list_head evicte;
+    TAILQ_ENTRY(session) lru_tqe;
+    TAILQ_ENTRY(session) free_tqe;
+    TAILQ_ENTRY(session) evicte_tqe;
     UT_hash_handle hh1;
     UT_hash_handle hh2;
     UT_hash_handle hh3;
@@ -75,6 +74,8 @@ struct session
     struct session_manager *mgr;
     struct session_manager_stat *mgr_stat;
 };
+
+TAILQ_HEAD(session_list, session);
 
 void session_init(struct session *sess);
 
