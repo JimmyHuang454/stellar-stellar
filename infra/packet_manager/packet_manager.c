@@ -1,9 +1,12 @@
+#include <assert.h>
+
 #include "utils.h"
 #include "stellar/mq.h"
 #include "packet_private.h"
 #include "packet_manager_private.h"
 
 #define PACKET_MANAGER_LOG_ERROR(format, ...) STELLAR_LOG_ERROR(__thread_local_logger, "packet manager", format, ##__VA_ARGS__)
+#define PACKET_MANAGER_LOG_DEBUG(format, ...) STELLAR_LOG_DEBUG(__thread_local_logger, "packet manager", format, ##__VA_ARGS__)
 #define PACKET_MANAGER_LOG_INFO(format, ...) STELLAR_LOG_WARN(__thread_local_logger, "packet manager", format, ##__VA_ARGS__)
 
 TAILQ_HEAD(packet_queue, packet);
@@ -32,6 +35,7 @@ struct packet_manager_schema
 
 struct packet_manager_runtime
 {
+    uint16_t idx;
     struct mq_runtime *mq;
     struct packet_queue queue[PACKET_STAGE_MAX];
     struct packet_manager_stat stat;
@@ -43,6 +47,30 @@ struct packet_manager
     struct packet_manager_schema *schema;
     struct packet_manager_runtime *runtime[MAX_THREAD_NUM];
 };
+
+/******************************************************************************
+ * packet stage
+ ******************************************************************************/
+
+const char *packet_stage_to_str(enum packet_stage stage)
+{
+    switch (stage)
+    {
+    case PACKET_STAGE_PREROUTING:
+        return "prerouting";
+    case PACKET_STAGE_INPUT:
+        return "input";
+    case PACKET_STAGE_FORWARD:
+        return "forward";
+    case PACKET_STAGE_OUTPUT:
+        return "output";
+    case PACKET_STAGE_POSTROUTING:
+        return "postrouting";
+    default:
+        assert(0);
+        return "unknown";
+    }
+}
 
 /******************************************************************************
  * packet manager config
@@ -66,12 +94,14 @@ static struct packet_manager_config *packet_manager_config_new(const char *toml_
         return NULL;
     }
 
-    if (load_and_validate_toml_integer_config(toml_file, "packet_io.nr_worker_thread", (uint64_t *)&cfg->nr_worker_thread, 1, MAX_THREAD_NUM) != 0)
+    uint64_t val = 0;
+    if (load_and_validate_toml_integer_config(toml_file, "packet_io.nr_worker_thread", &val, 1, MAX_THREAD_NUM) != 0)
     {
         PACKET_MANAGER_LOG_ERROR("failed to load packet_io.nr_worker_thread from %s", toml_file);
         free(cfg);
         return NULL;
     }
+    cfg->nr_worker_thread = val;
 
     return cfg;
 }
@@ -80,8 +110,11 @@ static struct packet_manager_config *packet_manager_config_new(const char *toml_
  * packet manager schema
  ******************************************************************************/
 
-static void on_packet_stage_dispatch(int topic_id, void *msg, on_msg_cb_func *cb, void *cb_arg, void *dispatch_arg)
+static void on_packet_stage_dispatch(int topic_id, const void *msg, on_msg_cb_func *cb, void *cb_arg, void *dispatch_arg)
 {
+    assert(msg);
+    assert(dispatch_arg);
+
     struct packet_manager_schema *schema = (struct packet_manager_schema *)dispatch_arg;
     struct packet *pkt = (struct packet *)msg;
 
@@ -98,67 +131,57 @@ static void on_packet_stage_dispatch(int topic_id, void *msg, on_msg_cb_func *cb
     ((on_packet_stage_callback *)cb)(stage, pkt, cb_arg);
 }
 
-static void packet_manager_schema_free(struct packet_manager_schema *schema)
+static void packet_manager_schema_free(struct packet_manager_schema *pkt_mgr_schema)
 {
-    if (schema)
+    if (pkt_mgr_schema)
     {
-        if (schema->mq)
+        if (pkt_mgr_schema->mq)
         {
             for (int i = 0; i < PACKET_STAGE_MAX; i++)
             {
-                if (schema->topic_id[i] != -1)
+                if (pkt_mgr_schema->topic_id[i] >= 0)
                 {
-                    mq_schema_destroy_topic(schema->mq, schema->topic_id[i]);
+                    mq_schema_destroy_topic(pkt_mgr_schema->mq, pkt_mgr_schema->topic_id[i]);
                 }
             }
-
-            mq_schema_free(schema->mq);
         }
 
-        free(schema);
-        schema = NULL;
+        free(pkt_mgr_schema);
+        pkt_mgr_schema = NULL;
     }
 }
 
-static struct packet_manager_schema *packet_manager_schema_new()
+static struct packet_manager_schema *packet_manager_schema_new(struct mq_schema *mq)
 {
-    struct packet_manager_schema *schema = calloc(1, sizeof(struct packet_manager_schema));
-    if (schema == NULL)
+    struct packet_manager_schema *pkt_mgr_schema = calloc(1, sizeof(struct packet_manager_schema));
+    if (pkt_mgr_schema == NULL)
     {
         PACKET_MANAGER_LOG_ERROR("failed to allocate memory for packet_manager_schema");
         return NULL;
     }
 
-    schema->mq = mq_schema_new();
-    if (schema->mq == NULL)
-    {
-        PACKET_MANAGER_LOG_ERROR("failed to create mq_schema");
-        goto error_out;
-    }
+    pkt_mgr_schema->mq = mq;
 
     for (int i = 0; i < PACKET_STAGE_MAX; i++)
     {
-        schema->topic_id[i] = -1;
-    }
-    schema->topic_id[PACKET_STAGE_PREROUTING] = mq_schema_create_topic(schema->mq, "packet_stage_prerouting", on_packet_stage_dispatch, schema, NULL, NULL);
-    schema->topic_id[PACKET_STAGE_INPUT] = mq_schema_create_topic(schema->mq, "packet_stage_input", on_packet_stage_dispatch, schema, NULL, NULL);
-    schema->topic_id[PACKET_STAGE_FORWARD] = mq_schema_create_topic(schema->mq, "packet_stage_forward", on_packet_stage_dispatch, schema, NULL, NULL);
-    schema->topic_id[PACKET_STAGE_OUTPUT] = mq_schema_create_topic(schema->mq, "packet_stage_output", on_packet_stage_dispatch, schema, NULL, NULL);
-    schema->topic_id[PACKET_STAGE_POSTROUTING] = mq_schema_create_topic(schema->mq, "packet_stage_postrouting", on_packet_stage_dispatch, schema, NULL, NULL);
-    for (int i = 0; i < PACKET_STAGE_MAX; i++)
-    {
-        if (schema->topic_id[i] < 0)
+        pkt_mgr_schema->topic_id[i] = mq_schema_create_topic(pkt_mgr_schema->mq, packet_stage_to_str(i), (on_msg_dispatch_cb_func *)on_packet_stage_dispatch, pkt_mgr_schema, NULL, NULL);
+        if (pkt_mgr_schema->topic_id[i] < 0)
         {
-            PACKET_MANAGER_LOG_ERROR("failed to create topic");
+            PACKET_MANAGER_LOG_ERROR("failed to create topic %s", packet_stage_to_str(i));
             goto error_out;
         }
     }
 
-    return schema;
+    return pkt_mgr_schema;
 
 error_out:
-    packet_manager_schema_free(schema);
+    packet_manager_schema_free(pkt_mgr_schema);
     return NULL;
+}
+
+int packet_manager_schema_add_subscriber(struct packet_manager_schema *pkt_mgr_schema, enum packet_stage stage, on_packet_stage_callback cb, void *args)
+{
+    return mq_schema_subscribe(pkt_mgr_schema->mq, pkt_mgr_schema->topic_id[stage], (on_msg_cb_func *)cb, args);
 }
 
 /******************************************************************************
@@ -169,10 +192,6 @@ static void packet_manager_runtime_free(struct packet_manager_runtime *runtime)
 {
     if (runtime)
     {
-        if (runtime->mq)
-        {
-            mq_runtime_free(runtime->mq);
-        }
         for (int i = 0; i < PACKET_STAGE_MAX; i++)
         {
             struct packet *pkt = NULL;
@@ -189,7 +208,7 @@ static void packet_manager_runtime_free(struct packet_manager_runtime *runtime)
     runtime = NULL;
 }
 
-static struct packet_manager_runtime *packet_manager_runtime_new(struct packet_manager_schema *schema)
+static struct packet_manager_runtime *packet_manager_runtime_new(uint16_t idx)
 {
     struct packet_manager_runtime *runtime = calloc(1, sizeof(struct packet_manager_runtime));
     if (runtime == NULL)
@@ -198,13 +217,7 @@ static struct packet_manager_runtime *packet_manager_runtime_new(struct packet_m
         return NULL;
     }
 
-    runtime->mq = mq_runtime_new(schema->mq);
-    if (runtime->mq == NULL)
-    {
-        PACKET_MANAGER_LOG_ERROR("failed to create mq_runtime");
-        free(runtime);
-        return NULL;
-    }
+    runtime->idx = idx;
 
     for (int i = 0; i < PACKET_STAGE_MAX; i++)
     {
@@ -216,78 +229,20 @@ static struct packet_manager_runtime *packet_manager_runtime_new(struct packet_m
 
 static void packet_manager_runtime_stat(struct packet_manager_runtime *runtime)
 {
-    PACKET_MANAGER_LOG_INFO("input_pkts: %lu, output_pkts: %lu, take_pkts: %lu, schedule_pkts: %lu",
-                            runtime->stat.input_pkts, runtime->stat.output_pkts, runtime->stat.take_pkts, runtime->stat.schedule_pkts);
-    for (int i = 0; i < PACKET_STAGE_MAX; i++)
-    {
-        PACKET_MANAGER_LOG_INFO("curr_queue_len[%d]: %lu", i, runtime->stat.curr_queue_len[i]);
-    }
+    PACKET_MANAGER_LOG_DEBUG("runtime[%d] => input_pkts: %lu, output_pkts: %lu, take_pkts: %lu, schedule_pkts: %lu, queue_len: {pre_routing: %lu, input: %lu, forward: %lu, output: %lu, post_routing: %lu}",
+                             runtime->idx,
+                             runtime->stat.input_pkts, runtime->stat.output_pkts,
+                             runtime->stat.take_pkts, runtime->stat.schedule_pkts,
+                             runtime->stat.curr_queue_len[PACKET_STAGE_PREROUTING],
+                             runtime->stat.curr_queue_len[PACKET_STAGE_INPUT],
+                             runtime->stat.curr_queue_len[PACKET_STAGE_FORWARD],
+                             runtime->stat.curr_queue_len[PACKET_STAGE_OUTPUT],
+                             runtime->stat.curr_queue_len[PACKET_STAGE_POSTROUTING]);
 }
 
-/******************************************************************************
- * Public API
- ******************************************************************************/
-
-struct packet_manager *packet_manager_new(const char *toml_file)
+void packet_manager_runtime_init(struct packet_manager_runtime *pkt_mgr_rt, struct mq_runtime *mq_rt)
 {
-    struct packet_manager *pkt_mgr = calloc(1, sizeof(struct packet_manager));
-    if (pkt_mgr == NULL)
-    {
-        PACKET_MANAGER_LOG_ERROR("failed to allocate memory for packet_manager");
-        return NULL;
-    }
-
-    pkt_mgr->cfg = packet_manager_config_new(toml_file);
-    if (pkt_mgr->cfg == NULL)
-    {
-        PACKET_MANAGER_LOG_ERROR("failed to create packet_manager_config");
-        goto error_out;
-    }
-
-    pkt_mgr->schema = packet_manager_schema_new();
-    if (pkt_mgr->schema == NULL)
-    {
-        PACKET_MANAGER_LOG_ERROR("failed to create packet_manager_schema");
-        goto error_out;
-    }
-
-    for (uint16_t i = 0; i < pkt_mgr->cfg->nr_worker_thread; i++)
-    {
-        pkt_mgr->runtime[i] = packet_manager_runtime_new(pkt_mgr->schema);
-        if (pkt_mgr->runtime[i] == NULL)
-        {
-            PACKET_MANAGER_LOG_ERROR("failed to create packet_manager_runtime");
-            goto error_out;
-        }
-    }
-
-    return pkt_mgr;
-
-error_out:
-    packet_manager_free(pkt_mgr);
-    return NULL;
-}
-
-void packet_manager_free(struct packet_manager *pkt_mgr)
-{
-    if (pkt_mgr)
-    {
-        packet_manager_config_free(pkt_mgr->cfg);
-        packet_manager_schema_free(pkt_mgr->schema);
-
-        for (uint16_t i = 0; i < pkt_mgr->cfg->nr_worker_thread; i++)
-        {
-            if (pkt_mgr->runtime[i])
-            {
-                PACKET_MANAGER_LOG_INFO("worker thread %d packet manager runtime stat", i);
-                packet_manager_runtime_stat(pkt_mgr->runtime[i]);
-                packet_manager_runtime_free(pkt_mgr->runtime[i]);
-            }
-        }
-
-        free(pkt_mgr);
-        pkt_mgr = NULL;
-    }
+    pkt_mgr_rt->mq = mq_rt;
 }
 
 void packet_manager_runtime_input(struct packet_manager_runtime *pkt_mgr_rt, struct packet *pkt)
@@ -313,11 +268,14 @@ void packet_manager_runtime_dispatch(struct packet_manager_runtime *pkt_mgr_rt)
 {
     for (int i = 0; i < PACKET_STAGE_MAX; i++)
     {
+        // packet_manager_runtime_stat(pkt_mgr_rt);
+
         struct packet *pkt = NULL;
         while ((pkt = TAILQ_FIRST(&pkt_mgr_rt->queue[i])))
         {
-            pkt_mgr_rt->stat.curr_queue_len[i]--;
             TAILQ_REMOVE(&pkt_mgr_rt->queue[i], pkt, stage_tqe);
+            pkt_mgr_rt->stat.curr_queue_len[i]--;
+
             mq_runtime_publish_message(pkt_mgr_rt->mq, i, pkt);
             mq_runtime_dispatch(pkt_mgr_rt->mq);
 
@@ -328,14 +286,94 @@ void packet_manager_runtime_dispatch(struct packet_manager_runtime *pkt_mgr_rt)
 
             if (i + 1 == PACKET_STAGE_MAX)
             {
+                TAILQ_INSERT_TAIL(&pkt_mgr_rt->queue[i], pkt, stage_tqe);
+                pkt_mgr_rt->stat.curr_queue_len[i]++;
                 break;
             }
             else
             {
-                pkt_mgr_rt->stat.curr_queue_len[i + 1]++;
                 TAILQ_INSERT_TAIL(&pkt_mgr_rt->queue[i + 1], pkt, stage_tqe);
+                pkt_mgr_rt->stat.curr_queue_len[i + 1]++;
             }
         }
+    }
+}
+
+void packet_manager_runtime_take_packet(struct packet_manager_runtime *pkt_mgr_rt, struct packet *pkt)
+{
+    pkt_mgr_rt->stat.take_pkts++;
+    packet_set_stolen(pkt, true);
+}
+
+void packet_manager_runtime_schedule_packet(struct packet_manager_runtime *pkt_mgr_rt, struct packet *pkt, enum packet_stage stage)
+{
+    pkt_mgr_rt->stat.schedule_pkts++;
+    packet_set_stolen(pkt, false);
+    TAILQ_INSERT_TAIL(&pkt_mgr_rt->queue[stage], pkt, stage_tqe);
+}
+
+/******************************************************************************
+ *  packet manager
+ ******************************************************************************/
+
+struct packet_manager *packet_manager_new(struct mq_schema *mq, const char *toml_file)
+{
+    struct packet_manager *pkt_mgr = calloc(1, sizeof(struct packet_manager));
+    if (pkt_mgr == NULL)
+    {
+        PACKET_MANAGER_LOG_ERROR("failed to allocate memory for packet_manager");
+        return NULL;
+    }
+
+    pkt_mgr->cfg = packet_manager_config_new(toml_file);
+    if (pkt_mgr->cfg == NULL)
+    {
+        PACKET_MANAGER_LOG_ERROR("failed to create packet_manager_config");
+        goto error_out;
+    }
+
+    pkt_mgr->schema = packet_manager_schema_new(mq);
+    if (pkt_mgr->schema == NULL)
+    {
+        PACKET_MANAGER_LOG_ERROR("failed to create packet_manager_schema");
+        goto error_out;
+    }
+
+    for (uint16_t i = 0; i < pkt_mgr->cfg->nr_worker_thread; i++)
+    {
+        pkt_mgr->runtime[i] = packet_manager_runtime_new(i);
+        if (pkt_mgr->runtime[i] == NULL)
+        {
+            PACKET_MANAGER_LOG_ERROR("failed to create packet_manager_runtime");
+            goto error_out;
+        }
+    }
+
+    return pkt_mgr;
+
+error_out:
+    packet_manager_free(pkt_mgr);
+    return NULL;
+}
+
+void packet_manager_free(struct packet_manager *pkt_mgr)
+{
+    if (pkt_mgr)
+    {
+        for (uint16_t i = 0; i < pkt_mgr->cfg->nr_worker_thread; i++)
+        {
+            if (pkt_mgr->runtime[i])
+            {
+                packet_manager_runtime_stat(pkt_mgr->runtime[i]);
+                packet_manager_runtime_free(pkt_mgr->runtime[i]);
+            }
+        }
+
+        packet_manager_schema_free(pkt_mgr->schema);
+        packet_manager_config_free(pkt_mgr->cfg);
+
+        free(pkt_mgr);
+        pkt_mgr = NULL;
     }
 }
 
@@ -361,22 +399,4 @@ struct packet_manager_runtime *packet_manager_get_runtime(struct packet_manager 
     {
         return NULL;
     }
-}
-
-int packet_manager_schema_add_subscriber(struct packet_manager_schema *schema, enum packet_stage stage, on_packet_stage_callback cb, void *args)
-{
-    return mq_schema_subscribe(schema->mq, schema->topic_id[stage], (on_msg_cb_func *)cb, args);
-}
-
-void packet_manager_runtime_take_packet(struct packet_manager_runtime *pkt_mgr_rt, struct packet *pkt)
-{
-    pkt_mgr_rt->stat.take_pkts++;
-    packet_set_stolen(pkt, true);
-}
-
-void packet_manager_runtime_schedule_packet(struct packet_manager_runtime *pkt_mgr_rt, struct packet *pkt, enum packet_stage stage)
-{
-    pkt_mgr_rt->stat.schedule_pkts++;
-    packet_set_stolen(pkt, false);
-    TAILQ_INSERT_TAIL(&pkt_mgr_rt->queue[stage], pkt, stage_tqe);
 }
