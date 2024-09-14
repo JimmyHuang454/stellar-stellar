@@ -1,5 +1,5 @@
 add_executable(gtest_module_manager
-  module_manager_gtest_main.cpp
+  gtest_module_manager_main.cpp
 )
 
 
