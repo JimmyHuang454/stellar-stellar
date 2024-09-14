@@ -3,8 +3,7 @@ add_executable(gtest_module_manager
 )
 
 
-include_directories(${CMAKE_SOURCE_DIR}/infra/plugin_manager/)
-include_directories(${CMAKE_SOURCE_DIR}/infra/tuple/)
+include_directories(${CMAKE_SOURCE_DIR}/infra/module_manager/)
 
 target_link_libraries(
   gtest_module_manager
