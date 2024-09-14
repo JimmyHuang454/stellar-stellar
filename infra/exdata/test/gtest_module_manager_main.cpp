@@ -2,46 +2,8 @@
 
 #include <gtest/gtest.h>
 
-#include "plugin_manager.h"
-#include "plugin_manager_gtest_mock.h"
 
-#define STELLAR_INTRINSIC_TOPIC_NUM 0
-#define TOPIC_NAME_MAX 512
-
-#if 0
-void whitebox_test_plugin_manager_intrisic_metadata(struct stellar *st, struct plugin_manager_schema *plug_mgr)
-{
-	SCOPED_TRACE("whitebox test intrisic metadata"); 
-
-	EXPECT_TRUE(plug_mgr!=NULL);
-
-	EXPECT_EQ(plug_mgr->st, st);
-
-	//load spec null
-	EXPECT_TRUE(plug_mgr->plugin_load_specs_array==NULL);
-
-	//session exdata schema null
-	EXPECT_TRUE(plug_mgr->exdata_schema!=NULL);
-
-	//stellar mq schema null
-	EXPECT_TRUE(plug_mgr->stellar_mq_schema_array==NULL);
-
-	//registered plugin array null
-	EXPECT_TRUE(plug_mgr->registered_polling_plugin_array==NULL);
-	EXPECT_TRUE(plug_mgr->registered_packet_plugin_array==NULL);
-
-	EXPECT_TRUE(plug_mgr->per_thread_data!=NULL);
-	int thread_num=stellar_get_worker_thread_num(st);
-	for(int i=0; i<thread_num; i++)
-	{
-		EXPECT_TRUE(plug_mgr->per_thread_data[i].exdata_array==NULL);
-		EXPECT_TRUE(plug_mgr->per_thread_data[i].dealth_letter_queue==NULL);
-		for(int j=0; j<STELLAR_MQ_PRIORITY_MAX; j++)
-			EXPECT_TRUE(plug_mgr->per_thread_data[i].priority_mq[j]==NULL);
-	}
-}
-
-#endif
+#include "module_manager/module_manager_interna.h"
 
 /***********************************
  * TEST PLUGIN MANAGER INIT & EXIT *
