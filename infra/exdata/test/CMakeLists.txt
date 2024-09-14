@@ -1,19 +1,15 @@
-add_executable(gtest_module_manager
-  module_manager_gtest_main.cpp
+add_executable(gtest_exdata
+  gtest_exdata_main.cpp
 )
 
-
-include_directories(${CMAKE_SOURCE_DIR}/infra/plugin_manager/)
-include_directories(${CMAKE_SOURCE_DIR}/infra/tuple/)
+include_directories(${CMAKE_SOURCE_DIR}/infra/exdata/)
 
 target_link_libraries(
-  gtest_module_manager
-  module_manager
-  dl
-  "-rdynamic"
+  gtest_exdata
+  exdata
   gtest
   gmock
 )
 
 include(GoogleTest)
-gtest_discover_tests(gtest_module_manager)
+gtest_discover_tests(gtest_exdata)
