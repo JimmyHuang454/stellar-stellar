@@ -284,7 +284,8 @@ int log_check_level(struct logger *logger, enum log_level level)
     }
     else
     {
-        return 0;
+        // if logger is NULL, print to stderr
+        return 1;
     }
 }
 
@@ -327,6 +328,12 @@ void log_print(struct logger *logger, enum log_level level, const char *module, 
     va_end(args);
     // add end of line
     p += snprintf(p, end - p, "\n");
+
+    if (logger == NULL)
+    {
+        fprintf(stderr, "%s", buf);
+        return;
+    }
 
     if (logger->config.output == LOG_OUTPUT_STDERR || logger->config.output == LOG_OUTPUT_BOTH)
     {

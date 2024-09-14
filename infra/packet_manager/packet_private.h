@@ -29,7 +29,7 @@ struct metadata
     uint64_t domain;
     uint16_t link_id;
     bool is_ctrl;
-    bool is_stolen;
+    bool is_claim;
 
     enum packet_direction direction;
     enum packet_action action;
@@ -102,8 +102,8 @@ uint16_t packet_get_link_id(const struct packet *pkt);
 void packet_set_ctrl(struct packet *pkt, bool ctrl);
 bool packet_is_ctrl(const struct packet *pkt);
 
-void packet_set_stolen(struct packet *pkt, bool stolen);
-bool packet_is_stolen(const struct packet *pkt);
+void packet_set_claim(struct packet *pkt, bool claim);
+bool packet_is_claim(const struct packet *pkt);
 
 void packet_set_direction(struct packet *pkt, enum packet_direction dir);
 

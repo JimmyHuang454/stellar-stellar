@@ -16,17 +16,6 @@ struct packet_manager_config
     uint16_t nr_worker_thread;
 };
 
-struct packet_manager_stat
-{
-    uint64_t input_pkts;
-    uint64_t output_pkts;
-
-    uint64_t take_pkts;
-    uint64_t schedule_pkts;
-
-    uint64_t curr_queue_len[PACKET_STAGE_MAX];
-};
-
 struct packet_manager_schema
 {
     struct mq_schema *mq;
@@ -36,9 +25,11 @@ struct packet_manager_schema
 struct packet_manager_runtime
 {
     uint16_t idx;
+    void *cb_args;
+    on_packet_claimed_callback *claimed_cb;
     struct mq_runtime *mq;
-    struct packet_queue queue[PACKET_STAGE_MAX];
-    struct packet_manager_stat stat;
+    struct packet_queue queue[QUEUE_NUM_MAX];
+    struct packet_manager_runtime_stat stat;
 };
 
 struct packet_manager
@@ -192,7 +183,7 @@ static void packet_manager_runtime_free(struct packet_manager_runtime *runtime)
 {
     if (runtime)
     {
-        for (int i = 0; i < PACKET_STAGE_MAX; i++)
+        for (int i = 0; i < QUEUE_NUM_MAX; i++)
         {
             struct packet *pkt = NULL;
             while ((pkt = TAILQ_FIRST(&runtime->queue[i])))
@@ -219,7 +210,7 @@ static struct packet_manager_runtime *packet_manager_runtime_new(uint16_t idx)
 
     runtime->idx = idx;
 
-    for (int i = 0; i < PACKET_STAGE_MAX; i++)
+    for (int i = 0; i < QUEUE_NUM_MAX; i++)
     {
         TAILQ_INIT(&runtime->queue[i]);
     }
@@ -227,17 +218,22 @@ static struct packet_manager_runtime *packet_manager_runtime_new(uint16_t idx)
     return runtime;
 }
 
-static void packet_manager_runtime_stat(struct packet_manager_runtime *runtime)
+void packet_manager_runtime_print_stat(struct packet_manager_runtime *runtime)
 {
-    PACKET_MANAGER_LOG_DEBUG("runtime[%d] => input_pkts: %lu, output_pkts: %lu, take_pkts: %lu, schedule_pkts: %lu, queue_len: {pre_routing: %lu, input: %lu, forward: %lu, output: %lu, post_routing: %lu}",
+    PACKET_MANAGER_LOG_DEBUG("runtime[%d] => input_pkts: %lu, output_pkts: %lu, claim_pkts: %lu, schedule_pkts: %lu, queue_len: {pre_routing: %lu, input: %lu, forward: %lu, output: %lu, post_routing: %lu}",
                              runtime->idx,
                              runtime->stat.input_pkts, runtime->stat.output_pkts,
-                             runtime->stat.take_pkts, runtime->stat.schedule_pkts,
-                             runtime->stat.curr_queue_len[PACKET_STAGE_PREROUTING],
-                             runtime->stat.curr_queue_len[PACKET_STAGE_INPUT],
-                             runtime->stat.curr_queue_len[PACKET_STAGE_FORWARD],
-                             runtime->stat.curr_queue_len[PACKET_STAGE_OUTPUT],
-                             runtime->stat.curr_queue_len[PACKET_STAGE_POSTROUTING]);
+                             runtime->stat.claim_pkts, runtime->stat.schedule_pkts,
+                             runtime->stat.queue_len[PACKET_STAGE_PREROUTING],
+                             runtime->stat.queue_len[PACKET_STAGE_INPUT],
+                             runtime->stat.queue_len[PACKET_STAGE_FORWARD],
+                             runtime->stat.queue_len[PACKET_STAGE_OUTPUT],
+                             runtime->stat.queue_len[PACKET_STAGE_POSTROUTING]);
+}
+
+struct packet_manager_runtime_stat *packet_manager_runtime_get_stat(struct packet_manager_runtime *runtime)
+{
+    return &runtime->stat;
 }
 
 void packet_manager_runtime_init(struct packet_manager_runtime *pkt_mgr_rt, struct mq_runtime *mq_rt)
@@ -248,18 +244,18 @@ void packet_manager_runtime_init(struct packet_manager_runtime *pkt_mgr_rt, stru
 void packet_manager_runtime_input(struct packet_manager_runtime *pkt_mgr_rt, struct packet *pkt)
 {
     pkt_mgr_rt->stat.input_pkts++;
-    pkt_mgr_rt->stat.curr_queue_len[PACKET_STAGE_PREROUTING]++;
+    pkt_mgr_rt->stat.queue_len[PACKET_STAGE_PREROUTING]++;
     TAILQ_INSERT_TAIL(&pkt_mgr_rt->queue[PACKET_STAGE_PREROUTING], pkt, stage_tqe);
 }
 
 struct packet *packet_manager_runtime_output(struct packet_manager_runtime *pkt_mgr_rt)
 {
-    struct packet *pkt = TAILQ_FIRST(&pkt_mgr_rt->queue[PACKET_STAGE_POSTROUTING]);
+    struct packet *pkt = TAILQ_FIRST(&pkt_mgr_rt->queue[QUEUE_NUM_MAX - 1]);
     if (pkt)
     {
         pkt_mgr_rt->stat.output_pkts++;
-        pkt_mgr_rt->stat.curr_queue_len[PACKET_STAGE_POSTROUTING]--;
-        TAILQ_REMOVE(&pkt_mgr_rt->queue[PACKET_STAGE_POSTROUTING], pkt, stage_tqe);
+        pkt_mgr_rt->stat.queue_len[QUEUE_NUM_MAX - 1]--;
+        TAILQ_REMOVE(&pkt_mgr_rt->queue[QUEUE_NUM_MAX - 1], pkt, stage_tqe);
     }
     return pkt;
 }
@@ -268,47 +264,64 @@ void packet_manager_runtime_dispatch(struct packet_manager_runtime *pkt_mgr_rt)
 {
     for (int i = 0; i < PACKET_STAGE_MAX; i++)
     {
-        // packet_manager_runtime_stat(pkt_mgr_rt);
+        packet_manager_runtime_print_stat(pkt_mgr_rt);
 
         struct packet *pkt = NULL;
         while ((pkt = TAILQ_FIRST(&pkt_mgr_rt->queue[i])))
         {
+            packet_set_claim(pkt, false);
+            pkt_mgr_rt->claimed_cb = NULL;
+            pkt_mgr_rt->cb_args = NULL;
+
             TAILQ_REMOVE(&pkt_mgr_rt->queue[i], pkt, stage_tqe);
-            pkt_mgr_rt->stat.curr_queue_len[i]--;
+            pkt_mgr_rt->stat.queue_len[i]--;
 
             mq_runtime_publish_message(pkt_mgr_rt->mq, i, pkt);
             mq_runtime_dispatch(pkt_mgr_rt->mq);
 
-            if (packet_is_stolen(pkt))
+            if (packet_is_claim(pkt))
             {
+                if (pkt_mgr_rt->claimed_cb)
+                {
+                    pkt_mgr_rt->claimed_cb(pkt, pkt_mgr_rt->cb_args);
+                }
                 continue;
             }
 
-            if (i + 1 == PACKET_STAGE_MAX)
-            {
-                TAILQ_INSERT_TAIL(&pkt_mgr_rt->queue[i], pkt, stage_tqe);
-                pkt_mgr_rt->stat.curr_queue_len[i]++;
-                break;
-            }
-            else
-            {
-                TAILQ_INSERT_TAIL(&pkt_mgr_rt->queue[i + 1], pkt, stage_tqe);
-                pkt_mgr_rt->stat.curr_queue_len[i + 1]++;
-            }
+            TAILQ_INSERT_TAIL(&pkt_mgr_rt->queue[i + 1], pkt, stage_tqe);
+            pkt_mgr_rt->stat.queue_len[i + 1]++;
         }
     }
 }
 
-void packet_manager_runtime_take_packet(struct packet_manager_runtime *pkt_mgr_rt, struct packet *pkt)
+int packet_manager_runtime_claim_packet(struct packet_manager_runtime *pkt_mgr_rt, struct packet *pkt, on_packet_claimed_callback cb, void *args)
 {
-    pkt_mgr_rt->stat.take_pkts++;
-    packet_set_stolen(pkt, true);
+    if (packet_is_claim(pkt))
+    {
+        PACKET_MANAGER_LOG_ERROR("packet is already claimed, cannot claim again");
+        return -1;
+    }
+    else
+    {
+        pkt_mgr_rt->claimed_cb = cb;
+        pkt_mgr_rt->cb_args = args;
+        packet_set_claim(pkt, true);
+        pkt_mgr_rt->stat.claim_pkts++;
+        return 0;
+    }
 }
 
 void packet_manager_runtime_schedule_packet(struct packet_manager_runtime *pkt_mgr_rt, struct packet *pkt, enum packet_stage stage)
 {
+    if (stage >= PACKET_STAGE_MAX)
+    {
+        PACKET_MANAGER_LOG_ERROR("invalid stage %d", stage);
+        assert(0);
+        return;
+    }
+
     pkt_mgr_rt->stat.schedule_pkts++;
-    packet_set_stolen(pkt, false);
+    pkt_mgr_rt->stat.queue_len[stage]++;
     TAILQ_INSERT_TAIL(&pkt_mgr_rt->queue[stage], pkt, stage_tqe);
 }
 
@@ -364,7 +377,7 @@ void packet_manager_free(struct packet_manager *pkt_mgr)
         {
             if (pkt_mgr->runtime[i])
             {
-                packet_manager_runtime_stat(pkt_mgr->runtime[i]);
+                packet_manager_runtime_print_stat(pkt_mgr->runtime[i]);
                 packet_manager_runtime_free(pkt_mgr->runtime[i]);
             }
         }

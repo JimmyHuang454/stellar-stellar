@@ -233,7 +233,7 @@ void tcp_reassembly_inc_recv_next(struct tcp_reassembly *tcp_reass, uint32_t off
     }
 
     tcp_reass->recv_next = uint32_add(tcp_reass->recv_next, offset);
-    TCP_REASSEMBLY_LOG_DEBUG("tcp_reass %p inc recv_next %u to %lu", tcp_reass, offset, tcp_reass->recv_next);
+    TCP_REASSEMBLY_LOG_DEBUG("tcp_reass %p inc recv_next %u to %u", tcp_reass, offset, tcp_reass->recv_next);
 }
 
 void tcp_reassembly_set_recv_next(struct tcp_reassembly *tcp_reass, uint32_t seq)
