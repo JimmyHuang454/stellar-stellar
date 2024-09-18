@@ -19,11 +19,11 @@ TEST(TCP_DUPKT_FILTER_ENABLE, SYN_DUP)
 {
     struct packet pkt;
     struct session *sess = NULL;
-    struct session_manager *mgr = NULL;
-    struct session_manager_stat *stat = NULL;
+    struct session_manager_runtime *sess_mgr_rt = NULL;
+    struct session_manager_stat *sess_mgr_stat = NULL;
 
-    mgr = session_manager_new(&cfg, 1);
-    EXPECT_TRUE(mgr != NULL);
+    sess_mgr_rt = session_manager_runtime_new(&sess_mgr_cfg, 1);
+    EXPECT_TRUE(sess_mgr_rt != NULL);
 
     // C2S SYN Packet
     printf("\n=> Packet Parse: TCP C2S SYN packet\n");
@@ -32,14 +32,14 @@ TEST(TCP_DUPKT_FILTER_ENABLE, SYN_DUP)
     printf("<= Packet Parse: done\n\n");
 
     // lookup session
-    EXPECT_TRUE(session_manager_lookup_session_by_packet(mgr, &pkt) == NULL);
+    EXPECT_TRUE(session_manager_runtime_lookup_session_by_packet(sess_mgr_rt, &pkt) == NULL);
     // new session
-    sess = session_manager_new_session(mgr, &pkt, 1);
+    sess = session_manager_runtime_new_session(sess_mgr_rt, &pkt, 1);
     EXPECT_TRUE(sess);
     EXPECT_TRUE(session_has_duplicate_traffic(sess) == 0);
-    stat = session_manager_stat(mgr);
-    EXPECT_TRUE(stat);
-    EXPECT_TRUE(stat->tcp_pkts_bypass_duplicated == 0);
+    sess_mgr_stat = session_manager_runtime_get_stat(sess_mgr_rt);
+    EXPECT_TRUE(sess_mgr_stat);
+    EXPECT_TRUE(sess_mgr_stat->tcp_pkts_bypass_duplicated == 0);
 
     // C2S SYN dup Packet
     printf("\n=> Packet Parse: TCP C2S SYN dup packet\n");
@@ -48,14 +48,14 @@ TEST(TCP_DUPKT_FILTER_ENABLE, SYN_DUP)
     printf("<= Packet Parse: done\n\n");
 
     // lookup session
-    sess = session_manager_lookup_session_by_packet(mgr, &pkt);
+    sess = session_manager_runtime_lookup_session_by_packet(sess_mgr_rt, &pkt);
     EXPECT_TRUE(sess);
     // update session
-    EXPECT_TRUE(session_manager_update_session(mgr, sess, &pkt, 2) == -1);
+    EXPECT_TRUE(session_manager_runtime_update_session(sess_mgr_rt, sess, &pkt, 2) == -1);
     EXPECT_TRUE(session_has_duplicate_traffic(sess) == 1);
-    stat = session_manager_stat(mgr);
-    EXPECT_TRUE(stat);
-    EXPECT_TRUE(stat->tcp_pkts_bypass_duplicated == 1);
+    sess_mgr_stat = session_manager_runtime_get_stat(sess_mgr_rt);
+    EXPECT_TRUE(sess_mgr_stat);
+    EXPECT_TRUE(sess_mgr_stat->tcp_pkts_bypass_duplicated == 1);
 
     // C2S SYN retransmission Packet
     printf("\n=> Packet Parse: TCP C2S SYN retransmission packet\n");
@@ -67,16 +67,16 @@ TEST(TCP_DUPKT_FILTER_ENABLE, SYN_DUP)
     printf("<= Packet Parse: done\n\n");
 
     // lookup session
-    sess = session_manager_lookup_session_by_packet(mgr, &pkt);
+    sess = session_manager_runtime_lookup_session_by_packet(sess_mgr_rt, &pkt);
     EXPECT_TRUE(sess);
     // update session
-    EXPECT_TRUE(session_manager_update_session(mgr, sess, &pkt, 3) == 0);
+    EXPECT_TRUE(session_manager_runtime_update_session(sess_mgr_rt, sess, &pkt, 3) == 0);
     EXPECT_TRUE(session_has_duplicate_traffic(sess) == 1);
-    stat = session_manager_stat(mgr);
-    EXPECT_TRUE(stat);
-    EXPECT_TRUE(stat->tcp_pkts_bypass_duplicated == 1);
+    sess_mgr_stat = session_manager_runtime_get_stat(sess_mgr_rt);
+    EXPECT_TRUE(sess_mgr_stat);
+    EXPECT_TRUE(sess_mgr_stat->tcp_pkts_bypass_duplicated == 1);
 
-    session_manager_free(mgr);
+    session_manager_runtime_free(sess_mgr_rt);
 }
 #endif
 
@@ -85,11 +85,11 @@ TEST(TCP_DUPKT_FILTER_ENABLE, SYNACK_DUP)
 {
     struct packet pkt;
     struct session *sess = NULL;
-    struct session_manager *mgr = NULL;
-    struct session_manager_stat *stat = NULL;
+    struct session_manager_runtime *sess_mgr_rt = NULL;
+    struct session_manager_stat *sess_mgr_stat = NULL;
 
-    mgr = session_manager_new(&cfg, 1);
-    EXPECT_TRUE(mgr != NULL);
+    sess_mgr_rt = session_manager_runtime_new(&sess_mgr_cfg, 1);
+    EXPECT_TRUE(sess_mgr_rt != NULL);
 
     // S2C SYNACK Packet
     printf("\n=> Packet Parse: TCP S2C SYNACK packet\n");
@@ -98,14 +98,14 @@ TEST(TCP_DUPKT_FILTER_ENABLE, SYNACK_DUP)
     printf("<= Packet Parse: done\n\n");
 
     // lookup session
-    EXPECT_TRUE(session_manager_lookup_session_by_packet(mgr, &pkt) == NULL);
+    EXPECT_TRUE(session_manager_runtime_lookup_session_by_packet(sess_mgr_rt, &pkt) == NULL);
     // new session
-    sess = session_manager_new_session(mgr, &pkt, 1);
+    sess = session_manager_runtime_new_session(sess_mgr_rt, &pkt, 1);
     EXPECT_TRUE(sess);
     EXPECT_TRUE(session_has_duplicate_traffic(sess) == 0);
-    stat = session_manager_stat(mgr);
-    EXPECT_TRUE(stat);
-    EXPECT_TRUE(stat->tcp_pkts_bypass_duplicated == 0);
+    sess_mgr_stat = session_manager_runtime_get_stat(sess_mgr_rt);
+    EXPECT_TRUE(sess_mgr_stat);
+    EXPECT_TRUE(sess_mgr_stat->tcp_pkts_bypass_duplicated == 0);
 
     // S2C SYNACK dup Packet
     printf("\n=> Packet Parse: TCP S2C SYNACK dup packet\n");
@@ -114,14 +114,14 @@ TEST(TCP_DUPKT_FILTER_ENABLE, SYNACK_DUP)
     printf("<= Packet Parse: done\n\n");
 
     // lookup session
-    sess = session_manager_lookup_session_by_packet(mgr, &pkt);
+    sess = session_manager_runtime_lookup_session_by_packet(sess_mgr_rt, &pkt);
     EXPECT_TRUE(sess);
     // update session
-    EXPECT_TRUE(session_manager_update_session(mgr, sess, &pkt, 2) == -1);
+    EXPECT_TRUE(session_manager_runtime_update_session(sess_mgr_rt, sess, &pkt, 2) == -1);
     EXPECT_TRUE(session_has_duplicate_traffic(sess) == 1);
-    stat = session_manager_stat(mgr);
-    EXPECT_TRUE(stat);
-    EXPECT_TRUE(stat->tcp_pkts_bypass_duplicated == 1);
+    sess_mgr_stat = session_manager_runtime_get_stat(sess_mgr_rt);
+    EXPECT_TRUE(sess_mgr_stat);
+    EXPECT_TRUE(sess_mgr_stat->tcp_pkts_bypass_duplicated == 1);
 
     // S2C SYNACK retransmission Packet
     printf("\n=> Packet Parse: TCP S2C SYNACK retransmission packet\n");
@@ -133,16 +133,16 @@ TEST(TCP_DUPKT_FILTER_ENABLE, SYNACK_DUP)
     printf("<= Packet Parse: done\n\n");
 
     // lookup session
-    sess = session_manager_lookup_session_by_packet(mgr, &pkt);
+    sess = session_manager_runtime_lookup_session_by_packet(sess_mgr_rt, &pkt);
     EXPECT_TRUE(sess);
     // update session
-    EXPECT_TRUE(session_manager_update_session(mgr, sess, &pkt, 3) == 0);
+    EXPECT_TRUE(session_manager_runtime_update_session(sess_mgr_rt, sess, &pkt, 3) == 0);
     EXPECT_TRUE(session_has_duplicate_traffic(sess) == 1);
-    stat = session_manager_stat(mgr);
-    EXPECT_TRUE(stat);
-    EXPECT_TRUE(stat->tcp_pkts_bypass_duplicated == 1);
+    sess_mgr_stat = session_manager_runtime_get_stat(sess_mgr_rt);
+    EXPECT_TRUE(sess_mgr_stat);
+    EXPECT_TRUE(sess_mgr_stat->tcp_pkts_bypass_duplicated == 1);
 
-    session_manager_free(mgr);
+    session_manager_runtime_free(sess_mgr_rt);
 }
 #endif
 
@@ -151,12 +151,12 @@ TEST(TCP_DUPKT_FILTER_ENABLE, SKIP)
 {
     struct packet pkt;
     struct session *sess = NULL;
-    struct session_manager *mgr = NULL;
-    struct session_manager_stat *stat = NULL;
+    struct session_manager_runtime *sess_mgr_rt = NULL;
+    struct session_manager_stat *sess_mgr_stat = NULL;
     char syn_retransmission[1500] = {0};
 
-    mgr = session_manager_new(&cfg, 1);
-    EXPECT_TRUE(mgr != NULL);
+    sess_mgr_rt = session_manager_runtime_new(&sess_mgr_cfg, 1);
+    EXPECT_TRUE(sess_mgr_rt != NULL);
 
     // C2S SYN Packet
     printf("\n=> Packet Parse: TCP C2S SYN packet\n");
@@ -165,14 +165,14 @@ TEST(TCP_DUPKT_FILTER_ENABLE, SKIP)
     printf("<= Packet Parse: done\n\n");
 
     // lookup session
-    EXPECT_TRUE(session_manager_lookup_session_by_packet(mgr, &pkt) == NULL);
+    EXPECT_TRUE(session_manager_runtime_lookup_session_by_packet(sess_mgr_rt, &pkt) == NULL);
     // new session
-    sess = session_manager_new_session(mgr, &pkt, 1);
+    sess = session_manager_runtime_new_session(sess_mgr_rt, &pkt, 1);
     EXPECT_TRUE(sess);
     EXPECT_TRUE(session_has_duplicate_traffic(sess) == 0);
-    stat = session_manager_stat(mgr);
-    EXPECT_TRUE(stat);
-    EXPECT_TRUE(stat->tcp_pkts_bypass_duplicated == 0);
+    sess_mgr_stat = session_manager_runtime_get_stat(sess_mgr_rt);
+    EXPECT_TRUE(sess_mgr_stat);
+    EXPECT_TRUE(sess_mgr_stat->tcp_pkts_bypass_duplicated == 0);
 
     // C2S SYN retransmission Packet
     printf("\n=> Packet Parse: TCP C2S SYN retransmission packet\n");
@@ -183,14 +183,14 @@ TEST(TCP_DUPKT_FILTER_ENABLE, SKIP)
     printf("<= Packet Parse: done\n\n");
 
     // lookup session
-    sess = session_manager_lookup_session_by_packet(mgr, &pkt);
+    sess = session_manager_runtime_lookup_session_by_packet(sess_mgr_rt, &pkt);
     EXPECT_TRUE(sess);
     // update session
-    EXPECT_TRUE(session_manager_update_session(mgr, sess, &pkt, 2) == 0);
+    EXPECT_TRUE(session_manager_runtime_update_session(sess_mgr_rt, sess, &pkt, 2) == 0);
     EXPECT_TRUE(session_has_duplicate_traffic(sess) == 0);
-    stat = session_manager_stat(mgr);
-    EXPECT_TRUE(stat);
-    EXPECT_TRUE(stat->tcp_pkts_bypass_duplicated == 0);
+    sess_mgr_stat = session_manager_runtime_get_stat(sess_mgr_rt);
+    EXPECT_TRUE(sess_mgr_stat);
+    EXPECT_TRUE(sess_mgr_stat->tcp_pkts_bypass_duplicated == 0);
 
     // C2S SYN retransmission Packet
     printf("\n=> Packet Parse: TCP C2S SYN retransmission packet\n");
@@ -201,14 +201,14 @@ TEST(TCP_DUPKT_FILTER_ENABLE, SKIP)
     printf("<= Packet Parse: done\n\n");
 
     // lookup session
-    sess = session_manager_lookup_session_by_packet(mgr, &pkt);
+    sess = session_manager_runtime_lookup_session_by_packet(sess_mgr_rt, &pkt);
     EXPECT_TRUE(sess);
     // update session
-    EXPECT_TRUE(session_manager_update_session(mgr, sess, &pkt, 3) == 0);
+    EXPECT_TRUE(session_manager_runtime_update_session(sess_mgr_rt, sess, &pkt, 3) == 0);
     EXPECT_TRUE(session_has_duplicate_traffic(sess) == 0);
-    stat = session_manager_stat(mgr);
-    EXPECT_TRUE(stat);
-    EXPECT_TRUE(stat->tcp_pkts_bypass_duplicated == 0);
+    sess_mgr_stat = session_manager_runtime_get_stat(sess_mgr_rt);
+    EXPECT_TRUE(sess_mgr_stat);
+    EXPECT_TRUE(sess_mgr_stat->tcp_pkts_bypass_duplicated == 0);
 
     // C2S SYN dup Packet
     printf("\n=> Packet Parse: TCP C2S SYN dup packet\n");
@@ -217,16 +217,16 @@ TEST(TCP_DUPKT_FILTER_ENABLE, SKIP)
     printf("<= Packet Parse: done\n\n");
 
     // lookup session
-    sess = session_manager_lookup_session_by_packet(mgr, &pkt);
+    sess = session_manager_runtime_lookup_session_by_packet(sess_mgr_rt, &pkt);
     EXPECT_TRUE(sess);
     // update session
-    EXPECT_TRUE(session_manager_update_session(mgr, sess, &pkt, 3) == 0);
+    EXPECT_TRUE(session_manager_runtime_update_session(sess_mgr_rt, sess, &pkt, 3) == 0);
     EXPECT_TRUE(session_has_duplicate_traffic(sess) == 0);
-    stat = session_manager_stat(mgr);
-    EXPECT_TRUE(stat);
-    EXPECT_TRUE(stat->tcp_pkts_bypass_duplicated == 0);
+    sess_mgr_stat = session_manager_runtime_get_stat(sess_mgr_rt);
+    EXPECT_TRUE(sess_mgr_stat);
+    EXPECT_TRUE(sess_mgr_stat->tcp_pkts_bypass_duplicated == 0);
 
-    session_manager_free(mgr);
+    session_manager_runtime_free(sess_mgr_rt);
 }
 #endif
 
@@ -235,14 +235,14 @@ TEST(TCP_DUPKT_FILTER_DISABLE, SYN_DUP)
 {
     struct packet pkt;
     struct session *sess = NULL;
-    struct session_manager *mgr = NULL;
-    struct session_manager_stat *stat = NULL;
+    struct session_manager_runtime *sess_mgr_rt = NULL;
+    struct session_manager_stat *sess_mgr_stat = NULL;
     struct session_manager_config _cfg;
-    memcpy(&_cfg, &cfg, sizeof(struct session_manager_config));
+    memcpy(&_cfg, &sess_mgr_cfg, sizeof(struct session_manager_config));
     _cfg.duplicated_packet_bloom_filter.enable = 0;
 
-    mgr = session_manager_new(&_cfg, 1);
-    EXPECT_TRUE(mgr != NULL);
+    sess_mgr_rt = session_manager_runtime_new(&_cfg, 1);
+    EXPECT_TRUE(sess_mgr_rt != NULL);
 
     // C2S SYN Packet
     printf("\n=> Packet Parse: TCP C2S SYN packet\n");
@@ -251,14 +251,14 @@ TEST(TCP_DUPKT_FILTER_DISABLE, SYN_DUP)
     printf("<= Packet Parse: done\n\n");
 
     // lookup session
-    EXPECT_TRUE(session_manager_lookup_session_by_packet(mgr, &pkt) == NULL);
+    EXPECT_TRUE(session_manager_runtime_lookup_session_by_packet(sess_mgr_rt, &pkt) == NULL);
     // new session
-    sess = session_manager_new_session(mgr, &pkt, 1);
+    sess = session_manager_runtime_new_session(sess_mgr_rt, &pkt, 1);
     EXPECT_TRUE(sess);
     EXPECT_TRUE(session_has_duplicate_traffic(sess) == 0);
-    stat = session_manager_stat(mgr);
-    EXPECT_TRUE(stat);
-    EXPECT_TRUE(stat->tcp_pkts_bypass_duplicated == 0);
+    sess_mgr_stat = session_manager_runtime_get_stat(sess_mgr_rt);
+    EXPECT_TRUE(sess_mgr_stat);
+    EXPECT_TRUE(sess_mgr_stat->tcp_pkts_bypass_duplicated == 0);
 
     // C2S SYN dup Packet
     printf("\n=> Packet Parse: TCP C2S SYN dup packet\n");
@@ -267,16 +267,16 @@ TEST(TCP_DUPKT_FILTER_DISABLE, SYN_DUP)
     printf("<= Packet Parse: done\n\n");
 
     // lookup session
-    sess = session_manager_lookup_session_by_packet(mgr, &pkt);
+    sess = session_manager_runtime_lookup_session_by_packet(sess_mgr_rt, &pkt);
     EXPECT_TRUE(sess);
     // update session
-    EXPECT_TRUE(session_manager_update_session(mgr, sess, &pkt, 2) == 0);
+    EXPECT_TRUE(session_manager_runtime_update_session(sess_mgr_rt, sess, &pkt, 2) == 0);
     EXPECT_TRUE(session_has_duplicate_traffic(sess) == 0);
-    stat = session_manager_stat(mgr);
-    EXPECT_TRUE(stat);
-    EXPECT_TRUE(stat->tcp_pkts_bypass_duplicated == 0);
+    sess_mgr_stat = session_manager_runtime_get_stat(sess_mgr_rt);
+    EXPECT_TRUE(sess_mgr_stat);
+    EXPECT_TRUE(sess_mgr_stat->tcp_pkts_bypass_duplicated == 0);
 
-    session_manager_free(mgr);
+    session_manager_runtime_free(sess_mgr_rt);
 }
 #endif
 
@@ -285,14 +285,14 @@ TEST(TCP_DUPKT_FILTER_DISABLE, SYNACK_DUP)
 {
     struct packet pkt;
     struct session *sess = NULL;
-    struct session_manager *mgr = NULL;
-    struct session_manager_stat *stat = NULL;
+    struct session_manager_runtime *sess_mgr_rt = NULL;
+    struct session_manager_stat *sess_mgr_stat = NULL;
     struct session_manager_config _cfg;
-    memcpy(&_cfg, &cfg, sizeof(struct session_manager_config));
+    memcpy(&_cfg, &sess_mgr_cfg, sizeof(struct session_manager_config));
     _cfg.duplicated_packet_bloom_filter.enable = 0;
 
-    mgr = session_manager_new(&_cfg, 1);
-    EXPECT_TRUE(mgr != NULL);
+    sess_mgr_rt = session_manager_runtime_new(&_cfg, 1);
+    EXPECT_TRUE(sess_mgr_rt != NULL);
 
     // S2C SYNACK Packet
     printf("\n=> Packet Parse: TCP S2C SYNACK packet\n");
@@ -301,14 +301,14 @@ TEST(TCP_DUPKT_FILTER_DISABLE, SYNACK_DUP)
     printf("<= Packet Parse: done\n\n");
 
     // lookup session
-    EXPECT_TRUE(session_manager_lookup_session_by_packet(mgr, &pkt) == NULL);
+    EXPECT_TRUE(session_manager_runtime_lookup_session_by_packet(sess_mgr_rt, &pkt) == NULL);
     // new session
-    sess = session_manager_new_session(mgr, &pkt, 1);
+    sess = session_manager_runtime_new_session(sess_mgr_rt, &pkt, 1);
     EXPECT_TRUE(sess);
     EXPECT_TRUE(session_has_duplicate_traffic(sess) == 0);
-    stat = session_manager_stat(mgr);
-    EXPECT_TRUE(stat);
-    EXPECT_TRUE(stat->tcp_pkts_bypass_duplicated == 0);
+    sess_mgr_stat = session_manager_runtime_get_stat(sess_mgr_rt);
+    EXPECT_TRUE(sess_mgr_stat);
+    EXPECT_TRUE(sess_mgr_stat->tcp_pkts_bypass_duplicated == 0);
 
     // S2C SYNACK dup Packet
     printf("\n=> Packet Parse: TCP S2C SYNACK dup packet\n");
@@ -317,16 +317,16 @@ TEST(TCP_DUPKT_FILTER_DISABLE, SYNACK_DUP)
     printf("<= Packet Parse: done\n\n");
 
     // lookup session
-    sess = session_manager_lookup_session_by_packet(mgr, &pkt);
+    sess = session_manager_runtime_lookup_session_by_packet(sess_mgr_rt, &pkt);
     EXPECT_TRUE(sess);
     // update session
-    EXPECT_TRUE(session_manager_update_session(mgr, sess, &pkt, 2) == 0);
+    EXPECT_TRUE(session_manager_runtime_update_session(sess_mgr_rt, sess, &pkt, 2) == 0);
     EXPECT_TRUE(session_has_duplicate_traffic(sess) == 0);
-    stat = session_manager_stat(mgr);
-    EXPECT_TRUE(stat);
-    EXPECT_TRUE(stat->tcp_pkts_bypass_duplicated == 0);
+    sess_mgr_stat = session_manager_runtime_get_stat(sess_mgr_rt);
+    EXPECT_TRUE(sess_mgr_stat);
+    EXPECT_TRUE(sess_mgr_stat->tcp_pkts_bypass_duplicated == 0);
 
-    session_manager_free(mgr);
+    session_manager_runtime_free(sess_mgr_rt);
 }
 #endif
 

@@ -42,7 +42,7 @@ struct stellar_thread
     uint16_t idx;
     uint64_t is_runing;
     struct ip_reassembly *ip_reass;
-    struct session_manager *sess_mgr;
+    struct session_manager_runtime *sess_mgr_rt;
     struct stellar *st;
 };
 
@@ -75,8 +75,6 @@ struct stellar
 
 static __thread uint16_t __current_thread_idx = UINT16_MAX;
 
-uint64_t stellar_generate_session_id(uint64_t now_sec);
-
 /******************************************************************************
  * Stellar Thread Main Loop
  ******************************************************************************/
@@ -103,16 +101,16 @@ static void update_stat(struct session *sess, struct packet *pkt)
     }
 }
 
-static inline void clean_session(struct session_manager *sess_mgr, uint64_t now_ms)
+static inline void clean_session(struct session_manager_runtime *sess_mgr_rt, uint64_t now_ms)
 {
     struct session *sess = NULL;
     struct session *cleaned_sess[RX_BURST_MAX * 16];
-    uint64_t nr_sess_cleaned = session_manager_clean_session(sess_mgr, now_ms, cleaned_sess, sizeof(cleaned_sess) / sizeof(cleaned_sess[0]));
+    uint64_t nr_sess_cleaned = session_manager_runtime_clean_session(sess_mgr_rt, now_ms, cleaned_sess, sizeof(cleaned_sess) / sizeof(cleaned_sess[0]));
     for (uint64_t j = 0; j < nr_sess_cleaned; j++)
     {
         sess = cleaned_sess[j];
         // session_exdata_runtime_free(session_get_user_data(sess));
-        session_manager_free_session(sess_mgr, sess);
+        session_manager_runtime_free_session(sess_mgr_rt, sess);
     }
 }
 
@@ -127,8 +125,8 @@ static void *worker_thread(void *arg)
     struct session *sess = NULL;
     struct stellar_thread *thread = (struct stellar_thread *)arg;
     struct ip_reassembly *ip_reass = thread->ip_reass;
-    struct session_manager *sess_mgr = thread->sess_mgr;
-    struct session_manager_stat *sess_stat = session_manager_stat(sess_mgr);
+    struct session_manager_runtime *sess_mgr_rt = thread->sess_mgr_rt;
+    struct session_manager_stat *sess_stat = session_manager_runtime_get_stat(sess_mgr_rt);
     struct stellar *st = thread->st;
     struct stellar_runtime *runtime = &st->runtime;
     struct packet_io *packet_io = runtime->packet_io;
@@ -140,7 +138,7 @@ static void *worker_thread(void *arg)
     struct thread_stat thr_stat = {
         .pkt_io = packet_io_stat(packet_io, thread->idx),
         .ip_reass = ip_reassembly_stat(ip_reass),
-        .sess_mgr = session_manager_stat(sess_mgr),
+        .sess_mgr = session_manager_runtime_get_stat(sess_mgr_rt),
     };
     uint16_t thr_idx = thread->idx;
 
@@ -189,6 +187,7 @@ static void *worker_thread(void *arg)
             defraged_pkt = NULL;
             pkt = &packets[i];
 
+            // plugin_manager_on_packet_input(plug_mgr, pkt);
             if (packet_is_fragment(pkt))
             {
                 defraged_pkt = ip_reassembly_packet(ip_reass, pkt, now_ms);
@@ -199,13 +198,14 @@ static void *worker_thread(void *arg)
                 else
                 {
                     pkt = defraged_pkt;
+                    // plugin_manager_on_packet_input(plug_mgr, defraged_pkt);
                 }
             }
 
-            sess = session_manager_lookup_session_by_packet(sess_mgr, pkt);
+            sess = session_manager_runtime_lookup_session_by_packet(sess_mgr_rt, pkt);
             if (sess == NULL)
             {
-                sess = session_manager_new_session(sess_mgr, pkt, now_ms);
+                sess = session_manager_runtime_new_session(sess_mgr_rt, pkt, now_ms);
                 if (sess == NULL)
                 {
                     goto fast_path;
@@ -215,7 +215,7 @@ static void *worker_thread(void *arg)
             }
             else
             {
-                if (session_manager_update_session(sess_mgr, sess, pkt, now_ms) == -1)
+                if (session_manager_runtime_update_session(sess_mgr_rt, sess, pkt, now_ms) == -1)
                 {
                     goto fast_path;
                 }
@@ -224,9 +224,12 @@ static void *worker_thread(void *arg)
         fast_path:
             if (pkt == defraged_pkt)
             {
+                // plugin_manager_on_packet_output(plug_mgr, defraged_pkt);
+                // plugin_manager_on_packet_output(plug_mgr, &packets[i]);
             }
             else
             {
+                // plugin_manager_on_packet_output(plug_mgr, pkt);
             }
 
             if (sess)
@@ -271,8 +274,9 @@ static void *worker_thread(void *arg)
         }
 
     idle_tasks:
-        clean_session(sess_mgr, now_ms);
+        clean_session(sess_mgr_rt, now_ms);
         ip_reassembly_expire(ip_reass, now_ms);
+        // plugin_manager_on_polling(plug_mgr);
         stellar_stat_merge(runtime->stat, &thr_stat, thr_idx, now_ms);
 
         if (nr_pkt_received == 0)
@@ -285,7 +289,7 @@ static void *worker_thread(void *arg)
     while (sess_stat->tcp_sess_used > 0 || sess_stat->udp_sess_used > 0)
     {
         now_ms = clock_get_real_time_ms();
-        clean_session(sess_mgr, now_ms);
+        clean_session(sess_mgr_rt, now_ms);
         usleep(1000); // 1ms
     }
 
@@ -318,8 +322,8 @@ static int stellar_thread_init(struct stellar *st)
         thread->st = st;
 
         config->sess_mgr_cfg->session_id_seed = config->instance_id << 8 | i;
-        thread->sess_mgr = session_manager_new(config->sess_mgr_cfg, now_ms);
-        if (thread->sess_mgr == NULL)
+        thread->sess_mgr_rt = session_manager_runtime_new(config->sess_mgr_cfg, now_ms);
+        if (thread->sess_mgr_rt == NULL)
         {
             CORE_LOG_ERROR("unable to create session manager");
             return -1;
@@ -366,7 +370,7 @@ static void stellar_thread_join(struct stellar *st)
         pthread_join(thread->tid, NULL);
 
         ip_reassembly_free(thread->ip_reass);
-        session_manager_free(thread->sess_mgr);
+        session_manager_runtime_free(thread->sess_mgr_rt);
     }
     CORE_LOG_FATAL("all worker thread exited");
 }
@@ -573,8 +577,8 @@ void stellar_send_build_packet(struct stellar *st, struct packet *pkt)
 {
     uint16_t thr_idx = stellar_module_manager_get_thread_id(st->runtime.mod_mgr);
     struct packet_io *packet_io = st->runtime.packet_io;
-    struct session_manager *sess_mgr = st->runtime.threads[thr_idx].sess_mgr;
-    session_manager_record_duplicated_packet(sess_mgr, pkt);
+    struct session_manager_runtime *sess_mgr_rt = st->runtime.threads[thr_idx].sess_mgr_rt;
+    session_manager_runtime_record_duplicated_packet(sess_mgr_rt, pkt);
 
     if (packet_get_origin_ctx(pkt))
     {

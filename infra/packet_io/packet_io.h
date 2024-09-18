@@ -10,7 +10,7 @@ extern "C"
 
 #include "utils.h"
 
-struct __attribute__((aligned(64))) packet_io_stat
+struct packet_io_stat
 {
     // device packet
     uint64_t pkts_rx;
@@ -44,7 +44,7 @@ struct __attribute__((aligned(64))) packet_io_stat
 
     uint64_t ctrl_pkts_tx;
     uint64_t ctrl_bytes_tx;
-};
+} __attribute__((aligned(64)));
 
 enum packet_io_mode
 {

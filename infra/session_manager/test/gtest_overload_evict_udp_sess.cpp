@@ -20,15 +20,15 @@ TEST(UDP_OVERLOAD, EVICT_OLD_SESS)
 {
     struct packet pkt;
     struct session *sess = NULL;
-    struct session_manager *mgr = NULL;
-    struct session_manager_stat *stat = NULL;
+    struct session_manager_runtime *sess_mgr_rt = NULL;
+    struct session_manager_stat *sess_mgr_stat = NULL;
     struct session_manager_config _cfg;
-    memcpy(&_cfg, &cfg, sizeof(struct session_manager_config));
+    memcpy(&_cfg, &sess_mgr_cfg, sizeof(struct session_manager_config));
     _cfg.tcp_session_max = RX_BURST_MAX * 2;
     _cfg.udp_session_max = RX_BURST_MAX * 2;
 
-    mgr = session_manager_new(&_cfg, 1);
-    EXPECT_TRUE(mgr != NULL);
+    sess_mgr_rt = session_manager_runtime_new(&_cfg, 1);
+    EXPECT_TRUE(sess_mgr_rt != NULL);
 
     // C2S REQ Packet
     printf("\n=> Packet Parse: UDP C2S REQ packet\n");
@@ -40,27 +40,27 @@ TEST(UDP_OVERLOAD, EVICT_OLD_SESS)
     for (uint32_t i = 0; i < _cfg.udp_session_max; i++)
     {
         packet_set_ip_src_addr(&pkt, i);
-        EXPECT_TRUE(session_manager_new_session(mgr, &pkt, 1));
+        EXPECT_TRUE(session_manager_runtime_new_session(sess_mgr_rt, &pkt, 1));
     }
     printf("=> Session Manager: after add %lu new sessions\n", _cfg.udp_session_max);
-    stat = session_manager_stat(mgr);
-    EXPECT_TRUE(stat);
-    EXPECT_TRUE(stat->udp_sess_used == _cfg.udp_session_max);
-    EXPECT_TRUE(stat->udp_sess_opening == RX_BURST_MAX);
-    EXPECT_TRUE(stat->udp_sess_active == 0);
-    EXPECT_TRUE(stat->udp_sess_closing == 0);
-    EXPECT_TRUE(stat->udp_sess_closed == RX_BURST_MAX); // have evicted, have't free
-    EXPECT_TRUE(stat->udp_sess_evicted == RX_BURST_MAX);
-    EXPECT_TRUE(stat->udp_pkts_bypass_table_full == 0);
-    EXPECT_TRUE(stat->udp_pkts_bypass_session_evicted == 0);
+    sess_mgr_stat = session_manager_runtime_get_stat(sess_mgr_rt);
+    EXPECT_TRUE(sess_mgr_stat);
+    EXPECT_TRUE(sess_mgr_stat->udp_sess_used == _cfg.udp_session_max);
+    EXPECT_TRUE(sess_mgr_stat->udp_sess_opening == RX_BURST_MAX);
+    EXPECT_TRUE(sess_mgr_stat->udp_sess_active == 0);
+    EXPECT_TRUE(sess_mgr_stat->udp_sess_closing == 0);
+    EXPECT_TRUE(sess_mgr_stat->udp_sess_closed == RX_BURST_MAX); // have evicted, have't free
+    EXPECT_TRUE(sess_mgr_stat->udp_sess_evicted == RX_BURST_MAX);
+    EXPECT_TRUE(sess_mgr_stat->udp_pkts_bypass_table_full == 0);
+    EXPECT_TRUE(sess_mgr_stat->udp_pkts_bypass_session_evicted == 0);
 
     // evicted session
     while (1)
     {
-        sess = session_manager_get_evicted_session(mgr);
+        sess = session_manager_runtime_get_evicted_session(sess_mgr_rt);
         if (sess)
         {
-            session_manager_free_session(mgr, sess);
+            session_manager_runtime_free_session(sess_mgr_rt, sess);
         }
         else
         {
@@ -71,38 +71,38 @@ TEST(UDP_OVERLOAD, EVICT_OLD_SESS)
     for (uint32_t i = 0; i < RX_BURST_MAX; i++)
     {
         packet_set_ip_src_addr(&pkt, i);
-        EXPECT_TRUE(session_manager_lookup_session_by_packet(mgr, &pkt) == NULL);
-        EXPECT_TRUE(session_manager_new_session(mgr, &pkt, 1) == NULL); // hit evicted session, can't renew session
+        EXPECT_TRUE(session_manager_runtime_lookup_session_by_packet(sess_mgr_rt, &pkt) == NULL);
+        EXPECT_TRUE(session_manager_runtime_new_session(sess_mgr_rt, &pkt, 1) == NULL); // hit evicted session, can't renew session
     }
     printf("=> Session Manager: after readd %d evicted sessions\n", RX_BURST_MAX);
-    stat = session_manager_stat(mgr);
-    EXPECT_TRUE(stat);
-    EXPECT_TRUE(stat->udp_sess_used == RX_BURST_MAX);
-    EXPECT_TRUE(stat->udp_sess_opening == RX_BURST_MAX);
-    EXPECT_TRUE(stat->udp_sess_active == 0);
-    EXPECT_TRUE(stat->udp_sess_closing == 0);
-    EXPECT_TRUE(stat->udp_sess_closed == 0);
-    EXPECT_TRUE(stat->udp_sess_evicted == RX_BURST_MAX);
-    EXPECT_TRUE(stat->udp_pkts_bypass_table_full == 0);
-    EXPECT_TRUE(stat->udp_pkts_bypass_session_evicted == RX_BURST_MAX);
+    sess_mgr_stat = session_manager_runtime_get_stat(sess_mgr_rt);
+    EXPECT_TRUE(sess_mgr_stat);
+    EXPECT_TRUE(sess_mgr_stat->udp_sess_used == RX_BURST_MAX);
+    EXPECT_TRUE(sess_mgr_stat->udp_sess_opening == RX_BURST_MAX);
+    EXPECT_TRUE(sess_mgr_stat->udp_sess_active == 0);
+    EXPECT_TRUE(sess_mgr_stat->udp_sess_closing == 0);
+    EXPECT_TRUE(sess_mgr_stat->udp_sess_closed == 0);
+    EXPECT_TRUE(sess_mgr_stat->udp_sess_evicted == RX_BURST_MAX);
+    EXPECT_TRUE(sess_mgr_stat->udp_pkts_bypass_table_full == 0);
+    EXPECT_TRUE(sess_mgr_stat->udp_pkts_bypass_session_evicted == RX_BURST_MAX);
 
     // evicted session timeout
     packet_set_ip_src_addr(&pkt, 0);
-    EXPECT_TRUE(session_manager_lookup_session_by_packet(mgr, &pkt) == NULL);
-    EXPECT_TRUE(session_manager_new_session(mgr, &pkt, 1 + _cfg.evicted_session_bloom_filter.time_window_ms));
+    EXPECT_TRUE(session_manager_runtime_lookup_session_by_packet(sess_mgr_rt, &pkt) == NULL);
+    EXPECT_TRUE(session_manager_runtime_new_session(sess_mgr_rt, &pkt, 1 + _cfg.evicted_session_bloom_filter.time_window_ms));
     printf("=> Session Manager: after evicted session timeout\n");
-    stat = session_manager_stat(mgr);
-    EXPECT_TRUE(stat);
-    EXPECT_TRUE(stat->udp_sess_used == RX_BURST_MAX + 1);
-    EXPECT_TRUE(stat->udp_sess_opening == RX_BURST_MAX);
-    EXPECT_TRUE(stat->udp_sess_active == 0);
-    EXPECT_TRUE(stat->udp_sess_closing == 0);
-    EXPECT_TRUE(stat->udp_sess_closed == 1); // have evicted, have't free
-    EXPECT_TRUE(stat->udp_sess_evicted == RX_BURST_MAX + 1);
-    EXPECT_TRUE(stat->udp_pkts_bypass_table_full == 0);
-    EXPECT_TRUE(stat->udp_pkts_bypass_session_evicted == RX_BURST_MAX);
+    sess_mgr_stat = session_manager_runtime_get_stat(sess_mgr_rt);
+    EXPECT_TRUE(sess_mgr_stat);
+    EXPECT_TRUE(sess_mgr_stat->udp_sess_used == RX_BURST_MAX + 1);
+    EXPECT_TRUE(sess_mgr_stat->udp_sess_opening == RX_BURST_MAX);
+    EXPECT_TRUE(sess_mgr_stat->udp_sess_active == 0);
+    EXPECT_TRUE(sess_mgr_stat->udp_sess_closing == 0);
+    EXPECT_TRUE(sess_mgr_stat->udp_sess_closed == 1); // have evicted, have't free
+    EXPECT_TRUE(sess_mgr_stat->udp_sess_evicted == RX_BURST_MAX + 1);
+    EXPECT_TRUE(sess_mgr_stat->udp_pkts_bypass_table_full == 0);
+    EXPECT_TRUE(sess_mgr_stat->udp_pkts_bypass_session_evicted == RX_BURST_MAX);
 
-    session_manager_free(mgr);
+    session_manager_runtime_free(sess_mgr_rt);
 }
 #endif
 
@@ -110,16 +110,16 @@ TEST(UDP_OVERLOAD, EVICT_OLD_SESS)
 TEST(UDP_OVERLOAD, EVICT_NEW_SESS)
 {
     struct packet pkt;
-    struct session_manager *mgr = NULL;
-    struct session_manager_stat *stat = NULL;
+    struct session_manager_runtime *sess_mgr_rt = NULL;
+    struct session_manager_stat *sess_mgr_stat = NULL;
     struct session_manager_config _cfg;
-    memcpy(&_cfg, &cfg, sizeof(struct session_manager_config));
+    memcpy(&_cfg, &sess_mgr_cfg, sizeof(struct session_manager_config));
     _cfg.tcp_session_max = RX_BURST_MAX * 2;
     _cfg.udp_session_max = RX_BURST_MAX * 2;
     _cfg.evict_old_on_udp_table_limit = 0;
 
-    mgr = session_manager_new(&_cfg, 1);
-    EXPECT_TRUE(mgr != NULL);
+    sess_mgr_rt = session_manager_runtime_new(&_cfg, 1);
+    EXPECT_TRUE(sess_mgr_rt != NULL);
 
     // C2S REQ Packet
     printf("\n=> Packet Parse: UDP C2S REQ packet\n");
@@ -131,43 +131,43 @@ TEST(UDP_OVERLOAD, EVICT_NEW_SESS)
     for (uint32_t i = 0; i < _cfg.udp_session_max; i++)
     {
         packet_set_ip_src_addr(&pkt, i);
-        EXPECT_TRUE(session_manager_new_session(mgr, &pkt, 1));
+        EXPECT_TRUE(session_manager_runtime_new_session(sess_mgr_rt, &pkt, 1));
     }
     printf("=> Session Manager: after add %lu new sessions\n", _cfg.udp_session_max);
-    stat = session_manager_stat(mgr);
-    EXPECT_TRUE(stat);
-    EXPECT_TRUE(stat->udp_sess_used == _cfg.udp_session_max);
-    EXPECT_TRUE(stat->udp_sess_opening == _cfg.udp_session_max);
-    EXPECT_TRUE(stat->udp_sess_active == 0);
-    EXPECT_TRUE(stat->udp_sess_closing == 0);
-    EXPECT_TRUE(stat->udp_sess_closed == 0);
-    EXPECT_TRUE(stat->udp_sess_evicted == 0);
-    EXPECT_TRUE(stat->udp_pkts_bypass_table_full == 0);
-    EXPECT_TRUE(stat->udp_pkts_bypass_session_evicted == 0);
+    sess_mgr_stat = session_manager_runtime_get_stat(sess_mgr_rt);
+    EXPECT_TRUE(sess_mgr_stat);
+    EXPECT_TRUE(sess_mgr_stat->udp_sess_used == _cfg.udp_session_max);
+    EXPECT_TRUE(sess_mgr_stat->udp_sess_opening == _cfg.udp_session_max);
+    EXPECT_TRUE(sess_mgr_stat->udp_sess_active == 0);
+    EXPECT_TRUE(sess_mgr_stat->udp_sess_closing == 0);
+    EXPECT_TRUE(sess_mgr_stat->udp_sess_closed == 0);
+    EXPECT_TRUE(sess_mgr_stat->udp_sess_evicted == 0);
+    EXPECT_TRUE(sess_mgr_stat->udp_pkts_bypass_table_full == 0);
+    EXPECT_TRUE(sess_mgr_stat->udp_pkts_bypass_session_evicted == 0);
 
     // evicted session
-    EXPECT_TRUE(session_manager_get_evicted_session(mgr) == NULL);
+    EXPECT_TRUE(session_manager_runtime_get_evicted_session(sess_mgr_rt) == NULL);
 
     // table full, evict new session
     for (uint32_t i = 0; i < RX_BURST_MAX; i++)
     {
         packet_set_ip_src_addr(&pkt, _cfg.udp_session_max + i);
-        EXPECT_TRUE(session_manager_lookup_session_by_packet(mgr, &pkt) == NULL);
-        EXPECT_TRUE(session_manager_new_session(mgr, &pkt, 1) == NULL);
+        EXPECT_TRUE(session_manager_runtime_lookup_session_by_packet(sess_mgr_rt, &pkt) == NULL);
+        EXPECT_TRUE(session_manager_runtime_new_session(sess_mgr_rt, &pkt, 1) == NULL);
     }
     printf("=> Session Manager: after readd %d evicted session\n", RX_BURST_MAX);
-    stat = session_manager_stat(mgr);
-    EXPECT_TRUE(stat);
-    EXPECT_TRUE(stat->udp_sess_used == _cfg.udp_session_max);
-    EXPECT_TRUE(stat->udp_sess_opening == _cfg.udp_session_max);
-    EXPECT_TRUE(stat->udp_sess_active == 0);
-    EXPECT_TRUE(stat->udp_sess_closing == 0);
-    EXPECT_TRUE(stat->udp_sess_closed == 0);
-    EXPECT_TRUE(stat->udp_sess_evicted == 0);
-    EXPECT_TRUE(stat->udp_pkts_bypass_table_full == RX_BURST_MAX);
-    EXPECT_TRUE(stat->udp_pkts_bypass_session_evicted == 0);
+    sess_mgr_stat = session_manager_runtime_get_stat(sess_mgr_rt);
+    EXPECT_TRUE(sess_mgr_stat);
+    EXPECT_TRUE(sess_mgr_stat->udp_sess_used == _cfg.udp_session_max);
+    EXPECT_TRUE(sess_mgr_stat->udp_sess_opening == _cfg.udp_session_max);
+    EXPECT_TRUE(sess_mgr_stat->udp_sess_active == 0);
+    EXPECT_TRUE(sess_mgr_stat->udp_sess_closing == 0);
+    EXPECT_TRUE(sess_mgr_stat->udp_sess_closed == 0);
+    EXPECT_TRUE(sess_mgr_stat->udp_sess_evicted == 0);
+    EXPECT_TRUE(sess_mgr_stat->udp_pkts_bypass_table_full == RX_BURST_MAX);
+    EXPECT_TRUE(sess_mgr_stat->udp_pkts_bypass_session_evicted == 0);
 
-    session_manager_free(mgr);
+    session_manager_runtime_free(sess_mgr_rt);
 }
 #endif
 

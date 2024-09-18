@@ -206,7 +206,7 @@ struct tcp_segment *session_get_tcp_segment(struct session *sess)
 
     if (half->in_order.data != NULL && half->in_order.len > 0 && half->in_order_ref == 0)
     {
-        sess->mgr_stat->tcp_segs_consumed++;
+        sess->sess_mgr_stat->tcp_segs_consumed++;
         half->in_order_ref++;
         return &half->in_order;
     }
@@ -219,8 +219,8 @@ struct tcp_segment *session_get_tcp_segment(struct session *sess)
             session_inc_stat(sess, type, STAT_TCP_PAYLOADS_REORDERED, seg->len);
 
             // TODO
-            sess->mgr_stat->tcp_segs_consumed++;
-            sess->mgr_stat->tcp_segs_reordered++;
+            sess->sess_mgr_stat->tcp_segs_consumed++;
+            sess->sess_mgr_stat->tcp_segs_reordered++;
         }
         return seg;
     }
@@ -246,7 +246,7 @@ void session_free_tcp_segment(struct session *sess, struct tcp_segment *seg)
     {
         session_inc_stat(sess, type, STAT_TCP_SEGMENTS_RELEASED, 1);
         session_inc_stat(sess, type, STAT_TCP_PAYLOADS_RELEASED, seg->len);
-        sess->mgr_stat->tcp_segs_freed++;
+        sess->sess_mgr_stat->tcp_segs_freed++;
 
         tcp_segment_free(seg);
     }

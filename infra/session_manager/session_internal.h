@@ -71,8 +71,8 @@ struct session
     enum session_type sess_type;
     enum session_state state;
     enum closing_reason reason;
-    struct session_manager *mgr;
-    struct session_manager_stat *mgr_stat;
+    struct session_manager_runtime *sess_mgr_rt;
+    struct session_manager_stat *sess_mgr_stat;
 };
 
 TAILQ_HEAD(session_list, session);

@@ -16,7 +16,7 @@ struct ip_reassembly_config
     uint64_t ip_frag_expire_polling_limit;       // range: [1, 1024]
 };
 
-struct __attribute__((aligned(64))) ip_reassembly_stat
+struct ip_reassembly_stat
 {
     // IPv4 frag stat
     uint64_t ip4_defrags_expected;
@@ -47,7 +47,7 @@ struct __attribute__((aligned(64))) ip_reassembly_stat
     uint64_t ip6_frags_bypass_no_buffer;
     uint64_t ip6_frags_bypass_dup_fist_frag;
     uint64_t ip6_frags_bypass_dup_last_frag;
-};
+} __attribute__((aligned(64)));
 
 struct ip_reassembly_config *ip_reassembly_config_new(const char *toml_file);
 void ip_reassembly_config_free(struct ip_reassembly_config *cfg);

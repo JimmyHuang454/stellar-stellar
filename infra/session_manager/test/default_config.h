@@ -9,7 +9,7 @@ extern "C"
 
 #include "session_manager.h"
 
-static struct session_manager_config cfg = {
+static struct session_manager_config sess_mgr_cfg = {
     .session_id_seed = 0xFFFFF,
     .tcp_session_max = 256,
     .udp_session_max = 256,
