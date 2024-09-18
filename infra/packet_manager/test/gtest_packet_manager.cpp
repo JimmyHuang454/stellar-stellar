@@ -71,8 +71,8 @@ static struct packet_manager_runtime_stat init_stat = {};
 
 static void check_stat(struct packet_manager_runtime_stat *curr_stat, struct packet_manager_runtime_stat *expect_stat)
 {
-	EXPECT_TRUE(curr_stat->total.pkts_input == expect_stat->total.pkts_input);
-	EXPECT_TRUE(curr_stat->total.pkts_output == expect_stat->total.pkts_output);
+	EXPECT_TRUE(curr_stat->total.pkts_ingress == expect_stat->total.pkts_ingress);
+	EXPECT_TRUE(curr_stat->total.pkts_egress == expect_stat->total.pkts_egress);
 
 	for (int i = 0; i < PACKET_QUEUE_MAX; i++)
 	{
@@ -146,12 +146,12 @@ TEST(PACKET_MANAGER, SUBSCRIBER_PACKET_STAGE)
 
 	struct packet_manager_runtime_stat *curr_stat = packet_manager_runtime_get_stat(runtime);
 	check_stat(curr_stat, &init_stat);
-	packet_manager_runtime_input(runtime, &pkt);
+	packet_manager_runtime_ingress(runtime, &pkt);
 	packet_manager_runtime_dispatch(runtime);
-	EXPECT_TRUE(packet_manager_runtime_output(runtime) == &pkt);
-	EXPECT_TRUE(packet_manager_runtime_output(runtime) == NULL);
+	EXPECT_TRUE(packet_manager_runtime_egress(runtime) == &pkt);
+	EXPECT_TRUE(packet_manager_runtime_egress(runtime) == NULL);
 	struct packet_manager_runtime_stat expect_stat = {
-		.total = {.pkts_input = 1, .pkts_output = 1},
+		.total = {.pkts_ingress = 1, .pkts_egress = 1},
 		.queue = {
 			[PACKET_STAGE_PREROUTING] = {.pkts_in = 1, .pkts_out = 1, .pkts_claim = 0, .pkts_schedule = 0},
 			[PACKET_STAGE_INPUT] = {.pkts_in = 1, .pkts_out = 1, .pkts_claim = 0, .pkts_schedule = 0},
@@ -257,11 +257,11 @@ TEST(PACKET_MANAGER, CLAIM_PACKET)
 
 	struct packet_manager_runtime_stat *curr_stat = packet_manager_runtime_get_stat(runtime);
 	check_stat(curr_stat, &init_stat);
-	packet_manager_runtime_input(runtime, &pkt);
+	packet_manager_runtime_ingress(runtime, &pkt);
 	packet_manager_runtime_dispatch(runtime);
-	EXPECT_TRUE(packet_manager_runtime_output(runtime) == NULL);
+	EXPECT_TRUE(packet_manager_runtime_egress(runtime) == NULL);
 	struct packet_manager_runtime_stat expect_stat = {
-		.total = {.pkts_input = 1, .pkts_output = 0},
+		.total = {.pkts_ingress = 1, .pkts_egress = 0},
 		.queue = {
 			[PACKET_STAGE_PREROUTING] = {.pkts_in = 1, .pkts_out = 1, .pkts_claim = 1, .pkts_schedule = 0},
 			[PACKET_STAGE_INPUT] = {.pkts_in = 0, .pkts_out = 0, .pkts_claim = 0, .pkts_schedule = 0},
@@ -336,20 +336,20 @@ TEST(PACKET_MANAGER, SCHEDULE_PACKET)
 
 	struct packet_manager_runtime_stat *curr_stat = packet_manager_runtime_get_stat(runtime);
 	check_stat(curr_stat, &init_stat);
-	packet_manager_runtime_input(runtime, &pkt);
+	packet_manager_runtime_ingress(runtime, &pkt);
 	packet_manager_runtime_dispatch(runtime);
 
 	struct packet *tmp = NULL;
 	for (int i = 0; i < 4; i++)
 	{
-		tmp = packet_manager_runtime_output(runtime);
+		tmp = packet_manager_runtime_egress(runtime);
 		EXPECT_TRUE(tmp);
 		packet_free(tmp);
 	}
-	EXPECT_TRUE(packet_manager_runtime_output(runtime) == &pkt);
-	EXPECT_TRUE(packet_manager_runtime_output(runtime) == NULL);
+	EXPECT_TRUE(packet_manager_runtime_egress(runtime) == &pkt);
+	EXPECT_TRUE(packet_manager_runtime_egress(runtime) == NULL);
 	struct packet_manager_runtime_stat expect_stat = {
-		.total = {.pkts_input = 1, .pkts_output = 5},
+		.total = {.pkts_ingress = 1, .pkts_egress = 5},
 		.queue = {
 			[PACKET_STAGE_PREROUTING] = {.pkts_in = 1, .pkts_out = 1, .pkts_claim = 0, .pkts_schedule = 0},
 			[PACKET_STAGE_INPUT] = {.pkts_in = 2, .pkts_out = 2, .pkts_claim = 0, .pkts_schedule = 1},
@@ -443,11 +443,11 @@ TEST(PACKET_MANAGER, SCHEDULE_CLAIMED_PACKET)
 
 	struct packet_manager_runtime_stat *curr_stat = packet_manager_runtime_get_stat(runtime);
 	check_stat(curr_stat, &init_stat);
-	packet_manager_runtime_input(runtime, &pkt);
+	packet_manager_runtime_ingress(runtime, &pkt);
 	packet_manager_runtime_dispatch(runtime);
-	EXPECT_TRUE(packet_manager_runtime_output(runtime) == &pkt);
+	EXPECT_TRUE(packet_manager_runtime_egress(runtime) == &pkt);
 	struct packet_manager_runtime_stat expect_stat = {
-		.total = {.pkts_input = 1, .pkts_output = 1},
+		.total = {.pkts_ingress = 1, .pkts_egress = 1},
 		.queue = {
 			[PACKET_STAGE_PREROUTING] = {.pkts_in = 1, .pkts_out = 1, .pkts_claim = 1, .pkts_schedule = 0},
 			[PACKET_STAGE_INPUT] = {.pkts_in = 0, .pkts_out = 0, .pkts_claim = 0, .pkts_schedule = 0},

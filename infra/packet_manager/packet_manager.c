@@ -24,7 +24,6 @@ struct packet_manager_schema
 
 struct packet_manager_runtime
 {
-    uint16_t idx;
     void *cb_args;
     on_packet_claimed_callback *claimed_cb;
     enum packet_stage stage;
@@ -199,7 +198,7 @@ static void packet_manager_runtime_free(struct packet_manager_runtime *runtime)
     runtime = NULL;
 }
 
-static struct packet_manager_runtime *packet_manager_runtime_new(uint16_t idx)
+static struct packet_manager_runtime *packet_manager_runtime_new()
 {
     struct packet_manager_runtime *runtime = calloc(1, sizeof(struct packet_manager_runtime));
     if (runtime == NULL)
@@ -207,8 +206,6 @@ static struct packet_manager_runtime *packet_manager_runtime_new(uint16_t idx)
         PACKET_MANAGER_LOG_ERROR("failed to allocate memory for packet_manager_runtime");
         return NULL;
     }
-
-    runtime->idx = idx;
 
     for (int i = 0; i < PACKET_QUEUE_MAX; i++)
     {
@@ -220,13 +217,13 @@ static struct packet_manager_runtime *packet_manager_runtime_new(uint16_t idx)
 
 void packet_manager_runtime_print_stat(struct packet_manager_runtime *runtime)
 {
-    PACKET_MANAGER_LOG_DEBUG("runtime[%d] current stage: %s, pkts_input: %lu, pkts_output: %lu",
-                             runtime->idx, packet_stage_to_str(runtime->stage),
-                             runtime->stat.total.pkts_input, runtime->stat.total.pkts_output);
+    PACKET_MANAGER_LOG_DEBUG("runtime[%p] current stage: %s, pkts_ingress: %lu, pkts_egress: %lu",
+                             runtime, packet_stage_to_str(runtime->stage),
+                             runtime->stat.total.pkts_ingress, runtime->stat.total.pkts_egress);
     for (int i = 0; i < PACKET_QUEUE_MAX; i++)
     {
-        PACKET_MANAGER_LOG_DEBUG("runtime[%d] (%11s) queue stat => pkts_in: %lu, pkts_out: %lu, pkts_claim: %lu, pkts_schedule: %lu",
-                                 runtime->idx,
+        PACKET_MANAGER_LOG_DEBUG("runtime[%p] (%11s) queue stat => pkts_in: %lu, pkts_out: %lu, pkts_claim: %lu, pkts_schedule: %lu",
+                                 runtime,
                                  packet_stage_to_str(i),
                                  runtime->stat.queue[i].pkts_in,
                                  runtime->stat.queue[i].pkts_out,
@@ -245,19 +242,19 @@ void packet_manager_runtime_init(struct packet_manager_runtime *pkt_mgr_rt, stru
     pkt_mgr_rt->mq = mq_rt;
 }
 
-void packet_manager_runtime_input(struct packet_manager_runtime *pkt_mgr_rt, struct packet *pkt)
+void packet_manager_runtime_ingress(struct packet_manager_runtime *pkt_mgr_rt, struct packet *pkt)
 {
-    pkt_mgr_rt->stat.total.pkts_input++;
+    pkt_mgr_rt->stat.total.pkts_ingress++;
     pkt_mgr_rt->stat.queue[PACKET_STAGE_PREROUTING].pkts_in++;
     TAILQ_INSERT_TAIL(&pkt_mgr_rt->queue[PACKET_STAGE_PREROUTING], pkt, stage_tqe);
 }
 
-struct packet *packet_manager_runtime_output(struct packet_manager_runtime *pkt_mgr_rt)
+struct packet *packet_manager_runtime_egress(struct packet_manager_runtime *pkt_mgr_rt)
 {
     struct packet *pkt = TAILQ_FIRST(&pkt_mgr_rt->queue[PACKET_STAGE_MAX]);
     if (pkt)
     {
-        pkt_mgr_rt->stat.total.pkts_output++;
+        pkt_mgr_rt->stat.total.pkts_egress++;
         pkt_mgr_rt->stat.queue[PACKET_STAGE_MAX].pkts_out++;
         TAILQ_REMOVE(&pkt_mgr_rt->queue[PACKET_STAGE_MAX], pkt, stage_tqe);
     }
@@ -361,7 +358,7 @@ struct packet_manager *packet_manager_new(struct mq_schema *mq, const char *toml
 
     for (uint16_t i = 0; i < pkt_mgr->cfg->nr_worker_thread; i++)
     {
-        pkt_mgr->runtime[i] = packet_manager_runtime_new(i);
+        pkt_mgr->runtime[i] = packet_manager_runtime_new();
         if (pkt_mgr->runtime[i] == NULL)
         {
             PACKET_MANAGER_LOG_ERROR("failed to create packet_manager_runtime");
@@ -384,7 +381,6 @@ void packet_manager_free(struct packet_manager *pkt_mgr)
         {
             if (pkt_mgr->runtime[i])
             {
-                // packet_manager_runtime_print_stat(pkt_mgr->runtime[i]);
                 packet_manager_runtime_free(pkt_mgr->runtime[i]);
             }
         }

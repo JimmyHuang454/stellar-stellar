@@ -13,8 +13,8 @@ struct packet_manager *packet_manager_new(struct mq_schema *mq_schema, const cha
 void packet_manager_free(struct packet_manager *pkt_mgr);
 
 void packet_manager_runtime_init(struct packet_manager_runtime *pkt_mgr_rt, struct mq_runtime *mq_rt);
-void packet_manager_runtime_input(struct packet_manager_runtime *pkt_mgr_rt, struct packet *pkt);
-struct packet *packet_manager_runtime_output(struct packet_manager_runtime *pkt_mgr_rt);
+void packet_manager_runtime_ingress(struct packet_manager_runtime *pkt_mgr_rt, struct packet *pkt);
+struct packet *packet_manager_runtime_egress(struct packet_manager_runtime *pkt_mgr_rt);
 void packet_manager_runtime_dispatch(struct packet_manager_runtime *pkt_mgr_rt);
 
 /******************************************************************************
@@ -25,8 +25,8 @@ struct packet_manager_runtime_stat
 {
     struct
     {
-        uint64_t pkts_input;
-        uint64_t pkts_output;
+        uint64_t pkts_ingress;
+        uint64_t pkts_egress;
     } total;
     struct
     {
