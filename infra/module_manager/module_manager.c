@@ -187,10 +187,11 @@ struct stellar_module *stellar_module_manager_get_module(struct stellar_module_m
  *******************************************/
 
 
-struct stellar_module *stellar_module_new(const char *name)
+struct stellar_module *stellar_module_new(const char *name, void *ctx)
 {
 	struct stellar_module *mod = CALLOC(struct stellar_module, 1);
 	memcpy(mod->name, name, MIN(NAME_MAX, strlen(name)));
+	mod->module_ctx=ctx;
 	return mod;
 }
 

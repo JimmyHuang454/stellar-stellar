@@ -8,7 +8,7 @@ extern "C"
 #include "stellar/mq.h"
 
 struct stellar_module;
-struct stellar_module *stellar_module_new(const char *name);
+struct stellar_module *stellar_module_new(const char *name, void *ctx);
 void stellar_module_free(struct stellar_module *mod);
 
 void * stellar_module_get_ctx(struct stellar_module *mod);
