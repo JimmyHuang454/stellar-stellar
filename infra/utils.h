@@ -13,7 +13,7 @@ extern "C"
 #include <string.h>
 
 #include "toml.h"
-#include "log_private.h"
+#include "log_internal.h"
 
 #define RX_BURST_MAX 32
 #define MAX_THREAD_NUM 256 // limit by snowflake

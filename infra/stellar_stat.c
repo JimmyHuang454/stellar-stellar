@@ -5,7 +5,7 @@
 #include <string.h>
 #include <assert.h>
 
-#include "log_private.h"
+#include "log_internal.h"
 #include "stellar_stat.h"
 #include "fieldstat/fieldstat_easy.h"
 #include "fieldstat/fieldstat_exporter.h"

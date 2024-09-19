@@ -11,7 +11,7 @@
 
 #include "tuple.h"
 #include "utils.h"
-#include "log_private.h"
+#include "log_internal.h"
 #include "pcap_io.h"
 #include "packet_dump.h"
 #include "packet_parser.h"

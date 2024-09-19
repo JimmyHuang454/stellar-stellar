@@ -2,7 +2,7 @@
 #include <stdbool.h>
 #include <sys/queue.h>
 
-#include "log_private.h"
+#include "log_internal.h"
 #include "interval_tree.h"
 #include "tcp_reassembly.h"
 #include "stellar/stellar.h"

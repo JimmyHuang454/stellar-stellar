@@ -1,7 +1,7 @@
 #include <stdio.h>
 #include <assert.h>
 
-#include "log_private.h"
+#include "log_internal.h"
 #include "session_internal.h"
 #include "session_transition.h"
 

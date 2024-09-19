@@ -5,7 +5,7 @@
 #include <sys/time.h>
 
 #include "utils.h"
-#include "log_private.h"
+#include "log_internal.h"
 #include "packet_dump.h"
 #include "packet_parser.h"
 #include "packet_helper.h"

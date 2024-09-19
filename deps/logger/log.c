@@ -10,7 +10,7 @@
 #include <pthread.h>
 
 #include "toml.h"
-#include "log_private.h"
+#include "log_internal.h"
 
 enum log_output
 {

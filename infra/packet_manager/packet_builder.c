@@ -1,7 +1,7 @@
 #include <time.h>
 
 #include "checksum.h"
-#include "log_private.h"
+#include "log_internal.h"
 #include "packet_helper.h"
 #include "packet_parser.h"
 #include "packet_internal.h"

@@ -13,7 +13,7 @@
 
 #include "utils.h"
 #include "packet_io.h"
-#include "log_private.h"
+#include "log_internal.h"
 #include "stellar_stat.h"
 #include "packet_internal.h"
 #include "session_internal.h"

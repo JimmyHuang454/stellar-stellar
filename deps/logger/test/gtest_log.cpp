@@ -1,6 +1,6 @@
 #include <gtest/gtest.h>
 
-#include "log_private.h"
+#include "log_internal.h"
 
 #if 1
 TEST(LOG, STDERR)

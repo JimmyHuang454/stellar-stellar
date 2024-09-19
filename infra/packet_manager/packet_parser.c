@@ -4,7 +4,7 @@
 #include <netinet/ip_icmp.h>
 #include <linux/ppp_defs.h>
 
-#include "log_private.h"
+#include "log_internal.h"
 #include "packet_helper.h"
 #include "packet_internal.h"
 #include "packet_parser.h"
