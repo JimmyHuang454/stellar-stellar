@@ -9,19 +9,7 @@ extern "C"
 
 #define PACKET_QUEUE_MAX (PACKET_STAGE_MAX + 1)
 
-struct packet_manager *packet_manager_new(struct mq_schema *mq_schema, const char *toml_file);
-void packet_manager_free(struct packet_manager *pkt_mgr);
-
-void packet_manager_runtime_init(struct packet_manager_runtime *pkt_mgr_rt, struct mq_runtime *mq_rt);
-void packet_manager_runtime_ingress(struct packet_manager_runtime *pkt_mgr_rt, struct packet *pkt);
-struct packet *packet_manager_runtime_egress(struct packet_manager_runtime *pkt_mgr_rt);
-void packet_manager_runtime_dispatch(struct packet_manager_runtime *pkt_mgr_rt);
-
-/******************************************************************************
- * for gtest
- ******************************************************************************/
-
-struct packet_manager_runtime_stat
+struct packet_manager_stat
 {
     struct
     {
@@ -37,9 +25,17 @@ struct packet_manager_runtime_stat
     } queue[PACKET_QUEUE_MAX]; // the last queue is for sending packets
 };
 
+struct packet_manager *packet_manager_new(struct mq_schema *mq_schema, const char *toml_file);
+void packet_manager_free(struct packet_manager *pkt_mgr);
+
+void packet_manager_init(struct packet_manager *pkt_mgr, uint16_t thread_id, struct mq_runtime *mq_rt);
+void packet_manager_ingress(struct packet_manager *pkt_mgr, uint16_t thread_id, struct packet *pkt);
+struct packet *packet_manager_egress(struct packet_manager *pkt_mgr, uint16_t thread_id);
+void packet_manager_dispatch(struct packet_manager *pkt_mgr, uint16_t thread_id);
+struct packet_manager_stat *packet_manager_get_stat(struct packet_manager *pkt_mgr, uint16_t thread_id);
+void packet_manager_print_stat(struct packet_manager *pkt_mgr, uint16_t thread_id);
+
 const char *packet_stage_to_str(enum packet_stage stage);
-void packet_manager_runtime_print_stat(struct packet_manager_runtime *runtime);
-struct packet_manager_runtime_stat *packet_manager_runtime_get_stat(struct packet_manager_runtime *runtime);
 
 #ifdef __cplusplus
 }

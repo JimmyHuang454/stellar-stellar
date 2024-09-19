@@ -67,9 +67,10 @@ unsigned char data[] = {
 	0x81, 0x80, 0x5c, 0x76, 0x00, 0x00, 0x00, 0x00, 0x80, 0x02, 0x20, 0x00, 0xf7, 0x57, 0x00, 0x00, 0x02, 0x04, 0x04, 0xc4, 0x01, 0x03, 0x03, 0x08, 0x01, 0x01,
 	0x04, 0x02};
 
-static struct packet_manager_runtime_stat init_stat = {};
+static uint16_t thread_id = 0;
+static struct packet_manager_stat init_stat = {};
 
-static void check_stat(struct packet_manager_runtime_stat *curr_stat, struct packet_manager_runtime_stat *expect_stat)
+static void check_stat(struct packet_manager_stat *curr_stat, struct packet_manager_stat *expect_stat)
 {
 	EXPECT_TRUE(curr_stat->total.pkts_ingress == expect_stat->total.pkts_ingress);
 	EXPECT_TRUE(curr_stat->total.pkts_egress == expect_stat->total.pkts_egress);
@@ -91,10 +92,6 @@ TEST(PACKET_MANAGER, NEW_FREE)
 
 	struct packet_manager *pkt_mgr = packet_manager_new(mq_schema, "./conf/stellar.toml");
 	EXPECT_TRUE(pkt_mgr);
-
-	EXPECT_TRUE(packet_manager_get_schema(pkt_mgr));
-	EXPECT_TRUE(packet_manager_get_runtime(pkt_mgr, 0));
-	EXPECT_TRUE(packet_manager_get_runtime(pkt_mgr, 1) == NULL);
 
 	packet_manager_free(pkt_mgr);
 
@@ -125,18 +122,14 @@ TEST(PACKET_MANAGER, SUBSCRIBER_PACKET_STAGE)
 	// module init
 	struct packet_manager *pkt_mgr = packet_manager_new(mq_schema, "./conf/stellar.toml");
 	EXPECT_TRUE(pkt_mgr);
-	struct packet_manager_schema *schema = packet_manager_get_schema(pkt_mgr);
-	EXPECT_TRUE(schema);
-	EXPECT_TRUE(packet_manager_schema_add_subscriber(schema, PACKET_STAGE_PREROUTING, on_packet_stage, NULL) == 0);
-	EXPECT_TRUE(packet_manager_schema_add_subscriber(schema, PACKET_STAGE_INPUT, on_packet_stage, NULL) == 0);
-	EXPECT_TRUE(packet_manager_schema_add_subscriber(schema, PACKET_STAGE_FORWARD, on_packet_stage, NULL) == 0);
-	EXPECT_TRUE(packet_manager_schema_add_subscriber(schema, PACKET_STAGE_OUTPUT, on_packet_stage, NULL) == 0);
-	EXPECT_TRUE(packet_manager_schema_add_subscriber(schema, PACKET_STAGE_POSTROUTING, on_packet_stage, NULL) == 0);
+	EXPECT_TRUE(packet_manager_subscribe(pkt_mgr, PACKET_STAGE_PREROUTING, on_packet_stage, NULL) == 0);
+	EXPECT_TRUE(packet_manager_subscribe(pkt_mgr, PACKET_STAGE_INPUT, on_packet_stage, NULL) == 0);
+	EXPECT_TRUE(packet_manager_subscribe(pkt_mgr, PACKET_STAGE_FORWARD, on_packet_stage, NULL) == 0);
+	EXPECT_TRUE(packet_manager_subscribe(pkt_mgr, PACKET_STAGE_OUTPUT, on_packet_stage, NULL) == 0);
+	EXPECT_TRUE(packet_manager_subscribe(pkt_mgr, PACKET_STAGE_POSTROUTING, on_packet_stage, NULL) == 0);
 
 	// per-thread init
-	struct packet_manager_runtime *runtime = packet_manager_get_runtime(pkt_mgr, 0);
-	EXPECT_TRUE(runtime);
-	packet_manager_runtime_init(runtime, mq_rt);
+	packet_manager_init(pkt_mgr, thread_id, mq_rt);
 
 	// per-thread run
 	struct packet pkt;
@@ -144,13 +137,13 @@ TEST(PACKET_MANAGER, SUBSCRIBER_PACKET_STAGE)
 	packet_parse(&pkt, (const char *)data, sizeof(data));
 	packet_set_ctrl(&pkt, true);
 
-	struct packet_manager_runtime_stat *curr_stat = packet_manager_runtime_get_stat(runtime);
+	struct packet_manager_stat *curr_stat = packet_manager_get_stat(pkt_mgr, thread_id);
 	check_stat(curr_stat, &init_stat);
-	packet_manager_runtime_ingress(runtime, &pkt);
-	packet_manager_runtime_dispatch(runtime);
-	EXPECT_TRUE(packet_manager_runtime_egress(runtime) == &pkt);
-	EXPECT_TRUE(packet_manager_runtime_egress(runtime) == NULL);
-	struct packet_manager_runtime_stat expect_stat = {
+	packet_manager_ingress(pkt_mgr, thread_id, &pkt);
+	packet_manager_dispatch(pkt_mgr, thread_id);
+	EXPECT_TRUE(packet_manager_egress(pkt_mgr, thread_id) == &pkt);
+	EXPECT_TRUE(packet_manager_egress(pkt_mgr, thread_id) == NULL);
+	struct packet_manager_stat expect_stat = {
 		.total = {.pkts_ingress = 1, .pkts_egress = 1},
 		.queue = {
 			[PACKET_STAGE_PREROUTING] = {.pkts_in = 1, .pkts_out = 1, .pkts_claim = 0, .pkts_schedule = 0},
@@ -188,8 +181,6 @@ static void packet_claimed(struct packet *pkt, void *args)
 static void on_packet_stage_claim_packet_success(enum packet_stage stage, struct packet *pkt, void *args)
 {
 	struct packet_manager *pkt_mgr = (struct packet_manager *)args;
-	struct packet_manager_runtime *pkt_mgr_rt = packet_manager_get_runtime(pkt_mgr, 0);
-	EXPECT_TRUE(pkt_mgr_rt);
 
 	printf("on_packet_stage_claim_packet_success: %s\n", packet_stage_to_str(stage));
 
@@ -198,15 +189,13 @@ static void on_packet_stage_claim_packet_success(enum packet_stage stage, struct
 	EXPECT_TRUE(stage == PACKET_STAGE_PREROUTING);
 	EXPECT_TRUE(packet_is_ctrl(pkt));
 	EXPECT_TRUE(!packet_is_claim(pkt));																		 // packet not claim
-	EXPECT_TRUE(packet_manager_runtime_claim_packet(pkt_mgr_rt, pkt, packet_claimed, strdup("hello")) == 0); // claim packet success
+	EXPECT_TRUE(packet_manager_claim_packet(pkt_mgr, thread_id, pkt, packet_claimed, strdup("hello")) == 0); // claim packet success
 	count++;
 }
 
 static void on_packet_stage_claim_packet_failed(enum packet_stage stage, struct packet *pkt, void *args)
 {
 	struct packet_manager *pkt_mgr = (struct packet_manager *)args;
-	struct packet_manager_runtime *pkt_mgr_rt = packet_manager_get_runtime(pkt_mgr, 0);
-	EXPECT_TRUE(pkt_mgr_rt);
 
 	printf("on_packet_stage_claim_packet_failed: %s\n", packet_stage_to_str(stage));
 
@@ -215,7 +204,7 @@ static void on_packet_stage_claim_packet_failed(enum packet_stage stage, struct 
 	EXPECT_TRUE(stage == PACKET_STAGE_PREROUTING);
 	EXPECT_TRUE(packet_is_ctrl(pkt));
 	EXPECT_TRUE(packet_is_claim(pkt));													 // packet already claim
-	EXPECT_TRUE(packet_manager_runtime_claim_packet(pkt_mgr_rt, pkt, NULL, NULL) == -1); // claim packet failed
+	EXPECT_TRUE(packet_manager_claim_packet(pkt_mgr, thread_id, pkt, NULL, NULL) == -1); // claim packet failed
 	count++;
 }
 
@@ -230,24 +219,20 @@ TEST(PACKET_MANAGER, CLAIM_PACKET)
 	// module init
 	struct packet_manager *pkt_mgr = packet_manager_new(mq_schema, "./conf/stellar.toml");
 	EXPECT_TRUE(pkt_mgr);
-	struct packet_manager_schema *schema = packet_manager_get_schema(pkt_mgr);
-	EXPECT_TRUE(schema);
-	EXPECT_TRUE(packet_manager_schema_add_subscriber(schema, PACKET_STAGE_PREROUTING, on_packet_stage_claim_packet_success, pkt_mgr) == 0);
-	EXPECT_TRUE(packet_manager_schema_add_subscriber(schema, PACKET_STAGE_INPUT, on_packet_stage_claim_packet_success, pkt_mgr) == 0);
-	EXPECT_TRUE(packet_manager_schema_add_subscriber(schema, PACKET_STAGE_FORWARD, on_packet_stage_claim_packet_success, pkt_mgr) == 0);
-	EXPECT_TRUE(packet_manager_schema_add_subscriber(schema, PACKET_STAGE_OUTPUT, on_packet_stage_claim_packet_success, pkt_mgr) == 0);
-	EXPECT_TRUE(packet_manager_schema_add_subscriber(schema, PACKET_STAGE_POSTROUTING, on_packet_stage_claim_packet_success, pkt_mgr) == 0);
+	EXPECT_TRUE(packet_manager_subscribe(pkt_mgr, PACKET_STAGE_PREROUTING, on_packet_stage_claim_packet_success, pkt_mgr) == 0);
+	EXPECT_TRUE(packet_manager_subscribe(pkt_mgr, PACKET_STAGE_INPUT, on_packet_stage_claim_packet_success, pkt_mgr) == 0);
+	EXPECT_TRUE(packet_manager_subscribe(pkt_mgr, PACKET_STAGE_FORWARD, on_packet_stage_claim_packet_success, pkt_mgr) == 0);
+	EXPECT_TRUE(packet_manager_subscribe(pkt_mgr, PACKET_STAGE_OUTPUT, on_packet_stage_claim_packet_success, pkt_mgr) == 0);
+	EXPECT_TRUE(packet_manager_subscribe(pkt_mgr, PACKET_STAGE_POSTROUTING, on_packet_stage_claim_packet_success, pkt_mgr) == 0);
 
-	EXPECT_TRUE(packet_manager_schema_add_subscriber(schema, PACKET_STAGE_PREROUTING, on_packet_stage_claim_packet_failed, pkt_mgr) == 0);
-	EXPECT_TRUE(packet_manager_schema_add_subscriber(schema, PACKET_STAGE_INPUT, on_packet_stage_claim_packet_failed, pkt_mgr) == 0);
-	EXPECT_TRUE(packet_manager_schema_add_subscriber(schema, PACKET_STAGE_FORWARD, on_packet_stage_claim_packet_failed, pkt_mgr) == 0);
-	EXPECT_TRUE(packet_manager_schema_add_subscriber(schema, PACKET_STAGE_OUTPUT, on_packet_stage_claim_packet_failed, pkt_mgr) == 0);
-	EXPECT_TRUE(packet_manager_schema_add_subscriber(schema, PACKET_STAGE_POSTROUTING, on_packet_stage_claim_packet_failed, pkt_mgr) == 0);
+	EXPECT_TRUE(packet_manager_subscribe(pkt_mgr, PACKET_STAGE_PREROUTING, on_packet_stage_claim_packet_failed, pkt_mgr) == 0);
+	EXPECT_TRUE(packet_manager_subscribe(pkt_mgr, PACKET_STAGE_INPUT, on_packet_stage_claim_packet_failed, pkt_mgr) == 0);
+	EXPECT_TRUE(packet_manager_subscribe(pkt_mgr, PACKET_STAGE_FORWARD, on_packet_stage_claim_packet_failed, pkt_mgr) == 0);
+	EXPECT_TRUE(packet_manager_subscribe(pkt_mgr, PACKET_STAGE_OUTPUT, on_packet_stage_claim_packet_failed, pkt_mgr) == 0);
+	EXPECT_TRUE(packet_manager_subscribe(pkt_mgr, PACKET_STAGE_POSTROUTING, on_packet_stage_claim_packet_failed, pkt_mgr) == 0);
 
 	// per-thread init
-	struct packet_manager_runtime *runtime = packet_manager_get_runtime(pkt_mgr, 0);
-	EXPECT_TRUE(runtime);
-	packet_manager_runtime_init(runtime, mq_rt);
+	packet_manager_init(pkt_mgr, thread_id, mq_rt);
 
 	// per-thread run
 	struct packet pkt;
@@ -255,12 +240,12 @@ TEST(PACKET_MANAGER, CLAIM_PACKET)
 	packet_parse(&pkt, (const char *)data, sizeof(data));
 	packet_set_ctrl(&pkt, true);
 
-	struct packet_manager_runtime_stat *curr_stat = packet_manager_runtime_get_stat(runtime);
+	struct packet_manager_stat *curr_stat = packet_manager_get_stat(pkt_mgr, thread_id);
 	check_stat(curr_stat, &init_stat);
-	packet_manager_runtime_ingress(runtime, &pkt);
-	packet_manager_runtime_dispatch(runtime);
-	EXPECT_TRUE(packet_manager_runtime_egress(runtime) == NULL);
-	struct packet_manager_runtime_stat expect_stat = {
+	packet_manager_ingress(pkt_mgr, thread_id, &pkt);
+	packet_manager_dispatch(pkt_mgr, thread_id);
+	EXPECT_TRUE(packet_manager_egress(pkt_mgr, thread_id) == NULL);
+	struct packet_manager_stat expect_stat = {
 		.total = {.pkts_ingress = 1, .pkts_egress = 0},
 		.queue = {
 			[PACKET_STAGE_PREROUTING] = {.pkts_in = 1, .pkts_out = 1, .pkts_claim = 1, .pkts_schedule = 0},
@@ -288,8 +273,6 @@ TEST(PACKET_MANAGER, CLAIM_PACKET)
 static void on_packet_stage_schedule_packet(enum packet_stage stage, struct packet *pkt, void *args)
 {
 	struct packet_manager *pkt_mgr = (struct packet_manager *)args;
-	struct packet_manager_runtime *pkt_mgr_rt = packet_manager_get_runtime(pkt_mgr, 0);
-	EXPECT_TRUE(pkt_mgr_rt);
 
 	printf("on_packet_stage_schedule_packet: \"%s\" schedule packet %p\n", packet_stage_to_str(stage), pkt);
 
@@ -297,10 +280,10 @@ static void on_packet_stage_schedule_packet(enum packet_stage stage, struct pack
 
 	if (stage == PACKET_STAGE_PREROUTING)
 	{
-		packet_manager_runtime_schedule_packet(pkt_mgr_rt, packet_new(10), PACKET_STAGE_INPUT);
-		packet_manager_runtime_schedule_packet(pkt_mgr_rt, packet_new(10), PACKET_STAGE_FORWARD);
-		packet_manager_runtime_schedule_packet(pkt_mgr_rt, packet_new(10), PACKET_STAGE_OUTPUT);
-		packet_manager_runtime_schedule_packet(pkt_mgr_rt, packet_new(10), PACKET_STAGE_POSTROUTING);
+		packet_manager_schedule_packet(pkt_mgr, thread_id, packet_new(10), PACKET_STAGE_INPUT);
+		packet_manager_schedule_packet(pkt_mgr, thread_id, packet_new(10), PACKET_STAGE_FORWARD);
+		packet_manager_schedule_packet(pkt_mgr, thread_id, packet_new(10), PACKET_STAGE_OUTPUT);
+		packet_manager_schedule_packet(pkt_mgr, thread_id, packet_new(10), PACKET_STAGE_POSTROUTING);
 	}
 }
 
@@ -315,18 +298,14 @@ TEST(PACKET_MANAGER, SCHEDULE_PACKET)
 	// module init
 	struct packet_manager *pkt_mgr = packet_manager_new(mq_schema, "./conf/stellar.toml");
 	EXPECT_TRUE(pkt_mgr);
-	struct packet_manager_schema *schema = packet_manager_get_schema(pkt_mgr);
-	EXPECT_TRUE(schema);
-	EXPECT_TRUE(packet_manager_schema_add_subscriber(schema, PACKET_STAGE_PREROUTING, on_packet_stage_schedule_packet, pkt_mgr) == 0);
-	EXPECT_TRUE(packet_manager_schema_add_subscriber(schema, PACKET_STAGE_INPUT, on_packet_stage_schedule_packet, pkt_mgr) == 0);
-	EXPECT_TRUE(packet_manager_schema_add_subscriber(schema, PACKET_STAGE_FORWARD, on_packet_stage_schedule_packet, pkt_mgr) == 0);
-	EXPECT_TRUE(packet_manager_schema_add_subscriber(schema, PACKET_STAGE_OUTPUT, on_packet_stage_schedule_packet, pkt_mgr) == 0);
-	EXPECT_TRUE(packet_manager_schema_add_subscriber(schema, PACKET_STAGE_POSTROUTING, on_packet_stage_schedule_packet, pkt_mgr) == 0);
+	EXPECT_TRUE(packet_manager_subscribe(pkt_mgr, PACKET_STAGE_PREROUTING, on_packet_stage_schedule_packet, pkt_mgr) == 0);
+	EXPECT_TRUE(packet_manager_subscribe(pkt_mgr, PACKET_STAGE_INPUT, on_packet_stage_schedule_packet, pkt_mgr) == 0);
+	EXPECT_TRUE(packet_manager_subscribe(pkt_mgr, PACKET_STAGE_FORWARD, on_packet_stage_schedule_packet, pkt_mgr) == 0);
+	EXPECT_TRUE(packet_manager_subscribe(pkt_mgr, PACKET_STAGE_OUTPUT, on_packet_stage_schedule_packet, pkt_mgr) == 0);
+	EXPECT_TRUE(packet_manager_subscribe(pkt_mgr, PACKET_STAGE_POSTROUTING, on_packet_stage_schedule_packet, pkt_mgr) == 0);
 
 	// per-thread init
-	struct packet_manager_runtime *runtime = packet_manager_get_runtime(pkt_mgr, 0);
-	EXPECT_TRUE(runtime);
-	packet_manager_runtime_init(runtime, mq_rt);
+	packet_manager_init(pkt_mgr, thread_id, mq_rt);
 
 	// per-thread run
 	struct packet pkt;
@@ -334,21 +313,21 @@ TEST(PACKET_MANAGER, SCHEDULE_PACKET)
 	packet_parse(&pkt, (const char *)data, sizeof(data));
 	packet_set_ctrl(&pkt, true);
 
-	struct packet_manager_runtime_stat *curr_stat = packet_manager_runtime_get_stat(runtime);
+	struct packet_manager_stat *curr_stat = packet_manager_get_stat(pkt_mgr, thread_id);
 	check_stat(curr_stat, &init_stat);
-	packet_manager_runtime_ingress(runtime, &pkt);
-	packet_manager_runtime_dispatch(runtime);
+	packet_manager_ingress(pkt_mgr, thread_id, &pkt);
+	packet_manager_dispatch(pkt_mgr, thread_id);
 
 	struct packet *tmp = NULL;
 	for (int i = 0; i < 4; i++)
 	{
-		tmp = packet_manager_runtime_egress(runtime);
+		tmp = packet_manager_egress(pkt_mgr, thread_id);
 		EXPECT_TRUE(tmp);
 		packet_free(tmp);
 	}
-	EXPECT_TRUE(packet_manager_runtime_egress(runtime) == &pkt);
-	EXPECT_TRUE(packet_manager_runtime_egress(runtime) == NULL);
-	struct packet_manager_runtime_stat expect_stat = {
+	EXPECT_TRUE(packet_manager_egress(pkt_mgr, thread_id) == &pkt);
+	EXPECT_TRUE(packet_manager_egress(pkt_mgr, thread_id) == NULL);
+	struct packet_manager_stat expect_stat = {
 		.total = {.pkts_ingress = 1, .pkts_egress = 5},
 		.queue = {
 			[PACKET_STAGE_PREROUTING] = {.pkts_in = 1, .pkts_out = 1, .pkts_claim = 0, .pkts_schedule = 0},
@@ -375,19 +354,18 @@ TEST(PACKET_MANAGER, SCHEDULE_PACKET)
 #if 1
 static void schedule_claimed_packet(struct packet *pkt, void *args)
 {
-	struct packet_manager_runtime *pkt_mgr_rt = (struct packet_manager_runtime *)args;
+	struct packet_manager *pkt_mgr = (struct packet_manager *)args;
+
 	printf("schedule_claimed_packet:  %p\n", pkt);
 	EXPECT_TRUE(packet_is_ctrl(pkt));
 	EXPECT_TRUE(packet_is_claim(pkt));
 
-	packet_manager_runtime_schedule_packet(pkt_mgr_rt, pkt, PACKET_STAGE_POSTROUTING);
+	packet_manager_schedule_packet(pkt_mgr, thread_id, pkt, PACKET_STAGE_POSTROUTING);
 }
 
 static void on_packet_stage_claim_packet_to_schedule(enum packet_stage stage, struct packet *pkt, void *args)
 {
 	struct packet_manager *pkt_mgr = (struct packet_manager *)args;
-	struct packet_manager_runtime *pkt_mgr_rt = packet_manager_get_runtime(pkt_mgr, 0);
-	EXPECT_TRUE(pkt_mgr_rt);
 
 	printf("on_packet_stage_claim_packet_to_schedule: %s\n", packet_stage_to_str(stage));
 
@@ -396,8 +374,8 @@ static void on_packet_stage_claim_packet_to_schedule(enum packet_stage stage, st
 	EXPECT_TRUE(!packet_is_claim(pkt));
 	if (stage == PACKET_STAGE_PREROUTING)
 	{
-		EXPECT_TRUE(count == 0);																					 // packet not claim
-		EXPECT_TRUE(packet_manager_runtime_claim_packet(pkt_mgr_rt, pkt, schedule_claimed_packet, pkt_mgr_rt) == 0); // claim packet success
+		EXPECT_TRUE(count == 0);																				  // packet not claim
+		EXPECT_TRUE(packet_manager_claim_packet(pkt_mgr, thread_id, pkt, schedule_claimed_packet, pkt_mgr) == 0); // claim packet success
 	}
 	else if (stage == PACKET_STAGE_POSTROUTING)
 	{
@@ -422,18 +400,14 @@ TEST(PACKET_MANAGER, SCHEDULE_CLAIMED_PACKET)
 	// module init
 	struct packet_manager *pkt_mgr = packet_manager_new(mq_schema, "./conf/stellar.toml");
 	EXPECT_TRUE(pkt_mgr);
-	struct packet_manager_schema *schema = packet_manager_get_schema(pkt_mgr);
-	EXPECT_TRUE(schema);
-	EXPECT_TRUE(packet_manager_schema_add_subscriber(schema, PACKET_STAGE_PREROUTING, on_packet_stage_claim_packet_to_schedule, pkt_mgr) == 0);
-	EXPECT_TRUE(packet_manager_schema_add_subscriber(schema, PACKET_STAGE_INPUT, on_packet_stage_claim_packet_to_schedule, pkt_mgr) == 0);
-	EXPECT_TRUE(packet_manager_schema_add_subscriber(schema, PACKET_STAGE_FORWARD, on_packet_stage_claim_packet_to_schedule, pkt_mgr) == 0);
-	EXPECT_TRUE(packet_manager_schema_add_subscriber(schema, PACKET_STAGE_OUTPUT, on_packet_stage_claim_packet_to_schedule, pkt_mgr) == 0);
-	EXPECT_TRUE(packet_manager_schema_add_subscriber(schema, PACKET_STAGE_POSTROUTING, on_packet_stage_claim_packet_to_schedule, pkt_mgr) == 0);
+	EXPECT_TRUE(packet_manager_subscribe(pkt_mgr, PACKET_STAGE_PREROUTING, on_packet_stage_claim_packet_to_schedule, pkt_mgr) == 0);
+	EXPECT_TRUE(packet_manager_subscribe(pkt_mgr, PACKET_STAGE_INPUT, on_packet_stage_claim_packet_to_schedule, pkt_mgr) == 0);
+	EXPECT_TRUE(packet_manager_subscribe(pkt_mgr, PACKET_STAGE_FORWARD, on_packet_stage_claim_packet_to_schedule, pkt_mgr) == 0);
+	EXPECT_TRUE(packet_manager_subscribe(pkt_mgr, PACKET_STAGE_OUTPUT, on_packet_stage_claim_packet_to_schedule, pkt_mgr) == 0);
+	EXPECT_TRUE(packet_manager_subscribe(pkt_mgr, PACKET_STAGE_POSTROUTING, on_packet_stage_claim_packet_to_schedule, pkt_mgr) == 0);
 
 	// per-thread init
-	struct packet_manager_runtime *runtime = packet_manager_get_runtime(pkt_mgr, 0);
-	EXPECT_TRUE(runtime);
-	packet_manager_runtime_init(runtime, mq_rt);
+	packet_manager_init(pkt_mgr, thread_id, mq_rt);
 
 	// per-thread run
 	struct packet pkt;
@@ -441,12 +415,12 @@ TEST(PACKET_MANAGER, SCHEDULE_CLAIMED_PACKET)
 	packet_parse(&pkt, (const char *)data, sizeof(data));
 	packet_set_ctrl(&pkt, true);
 
-	struct packet_manager_runtime_stat *curr_stat = packet_manager_runtime_get_stat(runtime);
+	struct packet_manager_stat *curr_stat = packet_manager_get_stat(pkt_mgr, thread_id);
 	check_stat(curr_stat, &init_stat);
-	packet_manager_runtime_ingress(runtime, &pkt);
-	packet_manager_runtime_dispatch(runtime);
-	EXPECT_TRUE(packet_manager_runtime_egress(runtime) == &pkt);
-	struct packet_manager_runtime_stat expect_stat = {
+	packet_manager_ingress(pkt_mgr, thread_id, &pkt);
+	packet_manager_dispatch(pkt_mgr, thread_id);
+	EXPECT_TRUE(packet_manager_egress(pkt_mgr, thread_id) == &pkt);
+	struct packet_manager_stat expect_stat = {
 		.total = {.pkts_ingress = 1, .pkts_egress = 1},
 		.queue = {
 			[PACKET_STAGE_PREROUTING] = {.pkts_in = 1, .pkts_out = 1, .pkts_claim = 1, .pkts_schedule = 0},
