@@ -3,7 +3,7 @@
 #include "utils.h"
 #include "stellar/mq.h"
 #include "packet_internal.h"
-#include "packet_manager_private.h"
+#include "packet_manager_internal.h"
 
 #define PACKET_MANAGER_LOG_ERROR(format, ...) STELLAR_LOG_ERROR(__thread_local_logger, "packet manager", format, ##__VA_ARGS__)
 #define PACKET_MANAGER_LOG_DEBUG(format, ...) STELLAR_LOG_DEBUG(__thread_local_logger, "packet manager", format, ##__VA_ARGS__)

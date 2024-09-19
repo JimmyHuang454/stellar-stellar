@@ -3,7 +3,7 @@
 #include "stellar/mq.h"
 #include "packet_parser.h"
 #include "packet_internal.h"
-#include "packet_manager_private.h"
+#include "packet_manager_internal.h"
 
 /******************************************************************************
  * [Protocols in frame: eth:ethertype:ip:ipv6:tcp]
