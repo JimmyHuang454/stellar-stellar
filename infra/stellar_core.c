@@ -8,16 +8,18 @@
 #include <pthread.h>
 #include <sys/prctl.h>
 
+#include "stellar/stellar.h"
 #include "stellar/module_manager.h"
 
 #include "utils.h"
 #include "packet_io.h"
 #include "log_private.h"
 #include "stellar_stat.h"
-#include "stellar_core.h"
 #include "packet_private.h"
 #include "session_private.h"
 #include "session_manager.h"
+
+
 
 #define CORE_LOG_FATAL(format, ...) STELLAR_LOG_FATAL(__thread_local_logger, "core", format, ##__VA_ARGS__)
 #define CORE_LOG_ERROR(format, ...) STELLAR_LOG_ERROR(__thread_local_logger, "core", format, ##__VA_ARGS__)
@@ -189,7 +191,6 @@ static void *worker_thread(void *arg)
             defraged_pkt = NULL;
             pkt = &packets[i];
 
-            //plugin_manager_on_packet_input(plug_mgr, pkt);
             if (packet_is_fragment(pkt))
             {
                 defraged_pkt = ip_reassembly_packet(ip_reass, pkt, now_ms);
@@ -200,7 +201,6 @@ static void *worker_thread(void *arg)
                 else
                 {
                     pkt = defraged_pkt;
-                    //plugin_manager_on_packet_input(plug_mgr, defraged_pkt);
                 }
             }
 
@@ -226,12 +226,9 @@ static void *worker_thread(void *arg)
         fast_path:
             if (pkt == defraged_pkt)
             {
-                //plugin_manager_on_packet_output(plug_mgr, defraged_pkt);
-                //plugin_manager_on_packet_output(plug_mgr, &packets[i]);
             }
             else
             {
-                //plugin_manager_on_packet_output(plug_mgr, pkt);
             }
 
             if (sess)
@@ -278,7 +275,6 @@ static void *worker_thread(void *arg)
     idle_tasks:
         clean_session(sess_mgr, now_ms);
         ip_reassembly_expire(ip_reass, now_ms);
-        //plugin_manager_on_polling(plug_mgr);
         stellar_stat_merge(runtime->stat, &thr_stat, thr_idx, now_ms);
 
         if (nr_pkt_received == 0)
