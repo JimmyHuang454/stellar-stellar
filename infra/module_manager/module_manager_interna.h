@@ -20,6 +20,7 @@ struct stellar_module
 
 struct stellar_module_manager
 {
+    char *module_spec_toml_path;
     struct
     {
         UT_array *module_specs_array;
