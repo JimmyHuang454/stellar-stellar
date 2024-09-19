@@ -10,7 +10,7 @@
 #include "ip_reassembly.h"
 #include "packet_parser.h"
 #include "packet_helper.h"
-#include "packet_private.h"
+#include "packet_internal.h"
 
 #define IP_REASSEMBLE_DEBUG(format, ...) STELLAR_LOG_DEBUG(__thread_local_logger, "ip_reassembly", format, ##__VA_ARGS__)
 #define IP_REASSEMBLE_ERROR(format, ...) STELLAR_LOG_ERROR(__thread_local_logger, "ip_reassembly", format, ##__VA_ARGS__)

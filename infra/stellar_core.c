@@ -15,11 +15,9 @@
 #include "packet_io.h"
 #include "log_private.h"
 #include "stellar_stat.h"
-#include "packet_private.h"
+#include "packet_internal.h"
 #include "session_private.h"
 #include "session_manager.h"
-
-
 
 #define CORE_LOG_FATAL(format, ...) STELLAR_LOG_FATAL(__thread_local_logger, "core", format, ##__VA_ARGS__)
 #define CORE_LOG_ERROR(format, ...) STELLAR_LOG_ERROR(__thread_local_logger, "core", format, ##__VA_ARGS__)
@@ -113,7 +111,7 @@ static inline void clean_session(struct session_manager *sess_mgr, uint64_t now_
     for (uint64_t j = 0; j < nr_sess_cleaned; j++)
     {
         sess = cleaned_sess[j];
-        //session_exdata_runtime_free(session_get_user_data(sess));
+        // session_exdata_runtime_free(session_get_user_data(sess));
         session_manager_free_session(sess_mgr, sess);
     }
 }
@@ -212,8 +210,8 @@ static void *worker_thread(void *arg)
                 {
                     goto fast_path;
                 }
-                //struct exdata_runtime *per_sess_exdata=session_exdata_runtime_new(st);
-                //session_set_user_data(sess, per_sess_exdata);
+                // struct exdata_runtime *per_sess_exdata=session_exdata_runtime_new(st);
+                // session_set_user_data(sess, per_sess_exdata);
             }
             else
             {
@@ -452,7 +450,7 @@ struct stellar *stellar_new(const char *stellar_cfg_file, const char *plugin_cfg
         CORE_LOG_ERROR("unable to create stellar stat");
         goto error_out;
     }
-    runtime->mq_schema=mq_schema_new();
+    runtime->mq_schema = mq_schema_new();
     runtime->mod_mgr = stellar_module_manager_new(plugin_cfg_file, config->pkt_io_cfg->nr_worker_thread, runtime->mq_schema);
     if (runtime->mod_mgr == NULL)
     {
@@ -569,7 +567,6 @@ void stellar_reload_log_level(struct stellar *st)
 /******************************************************************************
  * Stellar Utility Function
  ******************************************************************************/
-
 
 // only send user build packet, can't send packet which come from network
 void stellar_send_build_packet(struct stellar *st, struct packet *pkt)

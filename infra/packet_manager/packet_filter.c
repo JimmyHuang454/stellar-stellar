@@ -1,6 +1,6 @@
 #include "dablooms.h"
 #include "packet_filter.h"
-#include "packet_private.h"
+#include "packet_internal.h"
 
 struct packet_key
 {

@@ -8,7 +8,7 @@
 #include "marsio_io.h"
 #include "log_private.h"
 #include "packet_parser.h"
-#include "packet_private.h"
+#include "packet_internal.h"
 
 #define MARSIO_IO_LOG_ERROR(format, ...) STELLAR_LOG_ERROR(__thread_local_logger, "marsio", format, ##__VA_ARGS__)
 

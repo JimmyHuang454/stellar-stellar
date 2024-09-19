@@ -4,7 +4,7 @@
 #include "uthash.h"
 #include "log_private.h"
 #include "packet_helper.h"
-#include "packet_private.h"
+#include "packet_internal.h"
 
 #define PACKET_LOG_ERROR(format, ...) STELLAR_LOG_ERROR(__thread_local_logger, "packet", format, ##__VA_ARGS__)
 

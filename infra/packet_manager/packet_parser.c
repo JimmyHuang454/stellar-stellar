@@ -6,7 +6,7 @@
 
 #include "log_private.h"
 #include "packet_helper.h"
-#include "packet_private.h"
+#include "packet_internal.h"
 #include "packet_parser.h"
 
 #define PACKET_PARSE_LOG_DEBUG(format, ...) // STELLAR_LOG_DEBUG(__thread_local_logger, "packet parse", format, ##__VA_ARGS__)

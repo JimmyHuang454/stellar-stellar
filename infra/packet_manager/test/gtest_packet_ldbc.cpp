@@ -1,7 +1,7 @@
 #include <gtest/gtest.h>
 #include <arpa/inet.h>
 
-#include "packet_private.h"
+#include "packet_internal.h"
 #include "packet_parser.h"
 #include "packet_dump.h"
 

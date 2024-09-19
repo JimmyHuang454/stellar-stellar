@@ -15,7 +15,7 @@
 #include "pcap_io.h"
 #include "packet_dump.h"
 #include "packet_parser.h"
-#include "packet_private.h"
+#include "packet_internal.h"
 
 #define PCAP_IO_LOG_FATAL(format, ...) STELLAR_LOG_FATAL(__thread_local_logger, "pcap io", format, ##__VA_ARGS__)
 #define PCAP_IO_LOG_ERROR(format, ...) STELLAR_LOG_ERROR(__thread_local_logger, "pcap io", format, ##__VA_ARGS__)

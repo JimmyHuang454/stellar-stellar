@@ -9,7 +9,7 @@
 #include "packet_dump.h"
 #include "packet_parser.h"
 #include "packet_helper.h"
-#include "packet_private.h"
+#include "packet_internal.h"
 
 #define PACKET_DUMP_LOG_ERROR(format, ...) STELLAR_LOG_ERROR(__thread_local_logger, "packet dump", format, ##__VA_ARGS__)
 
