@@ -19,8 +19,8 @@ struct packet_io
     int (*isbreak_func)(void *handle);
 
     int (*init_func)(void *handle, uint16_t thr_idx);
-    uint16_t (*input_func)(void *handle, uint16_t thr_idx, struct packet *pkts, uint16_t nr_pkts);
-    void (*output_func)(void *handle, uint16_t thr_idx, struct packet *pkts, uint16_t nr_pkts);
+    uint16_t (*ingress_func)(void *handle, uint16_t thr_idx, struct packet *pkts, uint16_t nr_pkts);
+    void (*egress_func)(void *handle, uint16_t thr_idx, struct packet *pkts, uint16_t nr_pkts);
     void (*drop_func)(void *handle, uint16_t thr_idx, struct packet *pkts, uint16_t nr_pkts);
     uint16_t (*inject_func)(void *handle, uint16_t thr_idx, struct packet *pkts, uint16_t nr_pkts);
     void (*yield_func)(void *handle, uint16_t thr_idx);
@@ -256,8 +256,8 @@ struct packet_io *packet_io_new(const struct packet_io_config *cfg)
         pkt_io->free_func = marsio_io_free;
         pkt_io->isbreak_func = marsio_io_isbreak;
         pkt_io->init_func = marsio_io_init;
-        pkt_io->input_func = marsio_io_input;
-        pkt_io->output_func = marsio_io_output;
+        pkt_io->ingress_func = marsio_io_ingress;
+        pkt_io->egress_func = marsio_io_egress;
         pkt_io->drop_func = marsio_io_drop;
         pkt_io->inject_func = marsio_io_inject;
         pkt_io->yield_func = marsio_io_yield;
@@ -269,8 +269,8 @@ struct packet_io *packet_io_new(const struct packet_io_config *cfg)
         pkt_io->free_func = pcap_io_free;
         pkt_io->isbreak_func = pcap_io_isbreak;
         pkt_io->init_func = pcap_io_init;
-        pkt_io->input_func = pcap_io_input;
-        pkt_io->output_func = pcap_io_output;
+        pkt_io->ingress_func = pcap_io_ingress;
+        pkt_io->egress_func = pcap_io_egress;
         pkt_io->drop_func = pcap_io_drop;
         pkt_io->inject_func = pcap_io_inject;
         pkt_io->yield_func = pcap_io_yield;
@@ -310,14 +310,14 @@ int packet_io_init(struct packet_io *pkt_io, uint16_t thr_idx)
     return pkt_io->init_func(pkt_io->handle, thr_idx);
 }
 
-uint16_t packet_io_input(struct packet_io *pkt_io, uint16_t thr_idx, struct packet *pkts, uint16_t nr_pkts)
+uint16_t packet_io_ingress(struct packet_io *pkt_io, uint16_t thr_idx, struct packet *pkts, uint16_t nr_pkts)
 {
-    return pkt_io->input_func(pkt_io->handle, thr_idx, pkts, nr_pkts);
+    return pkt_io->ingress_func(pkt_io->handle, thr_idx, pkts, nr_pkts);
 }
 
-void packet_io_output(struct packet_io *pkt_io, uint16_t thr_idx, struct packet *pkts, uint16_t nr_pkts)
+void packet_io_egress(struct packet_io *pkt_io, uint16_t thr_idx, struct packet *pkts, uint16_t nr_pkts)
 {
-    pkt_io->output_func(pkt_io->handle, thr_idx, pkts, nr_pkts);
+    pkt_io->egress_func(pkt_io->handle, thr_idx, pkts, nr_pkts);
 }
 
 void packet_io_drop(struct packet_io *pkt_io, uint16_t thr_idx, struct packet *pkts, uint16_t nr_pkts)

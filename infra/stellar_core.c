@@ -177,7 +177,7 @@ static void *worker_thread(void *arg)
          * Suggestion: After modifying the system time, restart the service to ensure consistent timing.
          */
         now_ms = clock_get_real_time_ms();
-        nr_pkt_received = packet_io_input(packet_io, thr_idx, packets, RX_BURST_MAX);
+        nr_pkt_received = packet_io_ingress(packet_io, thr_idx, packets, RX_BURST_MAX);
         if (nr_pkt_received == 0)
         {
             goto idle_tasks;
@@ -260,12 +260,12 @@ static void *worker_thread(void *arg)
                 {
                     // TODO
                     // copy meta from defraged_pkt to packets[i]
-                    packet_io_output(packet_io, thr_idx, &packets[i], 1);
+                    packet_io_egress(packet_io, thr_idx, &packets[i], 1);
                     packet_free(defraged_pkt);
                 }
                 else
                 {
-                    packet_io_output(packet_io, thr_idx, pkt, 1);
+                    packet_io_egress(packet_io, thr_idx, pkt, 1);
                 }
             }
         }
@@ -580,7 +580,7 @@ void stellar_send_build_packet(struct stellar *st, struct packet *pkt)
     {
         // TODO
         abort();
-        packet_io_output(packet_io, thr_idx, pkt, 1);
+        packet_io_egress(packet_io, thr_idx, pkt, 1);
     }
     else
     {
