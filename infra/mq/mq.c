@@ -195,7 +195,7 @@ int mq_schema_subscribe(struct mq_schema *s, int topic_id, on_msg_cb_func *on_ms
 	return 0;	
 }
 
-static int mq_publish_message_with_priority(struct mq_runtime *rt, int topic_id, void *data, enum mq_priority priority)
+int mq_runtime_publish_message_with_priority(struct mq_runtime *rt, int topic_id, void *data, enum mq_priority priority)
 {
 	if(rt==NULL || rt->schema == NULL || rt->schema->topic_array == NULL)return -1;
 
@@ -212,7 +212,7 @@ static int mq_publish_message_with_priority(struct mq_runtime *rt, int topic_id,
 
 int mq_runtime_publish_message(struct mq_runtime *rt, int topic_id, void *data)
 {
-	return mq_publish_message_with_priority(rt, topic_id, data, STELLAR_MQ_PRIORITY_MEDIUM);
+	return mq_runtime_publish_message_with_priority(rt, topic_id, data, STELLAR_MQ_PRIORITY_MEDIUM);
 }
 
 struct mq_schema *mq_schema_new()

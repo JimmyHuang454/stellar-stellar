@@ -66,6 +66,7 @@ struct mq_runtime
 	struct mq_message *dealth_letter_queue;// dlq list
 };
 
+int mq_runtime_publish_message_with_priority(struct mq_runtime *rt, int topic_id, void *data, enum mq_priority priority);
 
 #ifdef __cplusplus
 }
