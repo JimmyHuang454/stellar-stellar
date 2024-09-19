@@ -129,6 +129,8 @@ static void mq_dispatch_one_message(struct mq_schema *s, struct mq_message *mq_e
 
 void mq_runtime_clean(struct mq_runtime *rt)
 {
+	if(rt==NULL)return;
+
 	struct mq_message *mq_elt, *tmp;
 	struct mq_topic *topic;
 	rt->publish_enabled=false;
@@ -142,7 +144,7 @@ void mq_runtime_clean(struct mq_runtime *rt)
             {
                 topic->free_cb(mq_elt->body, topic->free_cb_arg);
             }
-            DL_DELETE(rt->priority_mq[STELLAR_MQ_DEATH_LETTER], mq_elt);
+            DL_DELETE(rt->priority_mq[i], mq_elt);
             FREE(mq_elt);
         }
     }
@@ -200,8 +202,8 @@ int mq_schema_subscribe(struct mq_schema *s, int topic_id, on_msg_cb_func *on_ms
 int mq_runtime_publish_message_with_priority(struct mq_runtime *rt, int topic_id, void *data, enum mq_property priority)
 {
 	if(rt==NULL || rt->schema == NULL || rt->schema->topic_array == NULL)return -1;
-
 	if(rt->publish_enabled==false)return -1;
+	if(priority < STELLAR_MQ_PRIORITY_LOW || priority > STELLAR_MQ_PRIORITY_HIGH)return -1;
 
     unsigned int len = utarray_len(rt->schema->topic_array);
     if (len <= (unsigned int)topic_id)return -1;
