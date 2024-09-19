@@ -109,42 +109,45 @@ int mq_schema_destroy_topic(struct mq_schema *s, int topic_id)
 static void mq_dispatch_one_message(struct mq_schema *s, struct mq_message *mq_elt)
 {
     struct mq_subscriber *sub_elt, *sub_tmp;
-    struct mq_topic *topic = (struct mq_topic *)utarray_eltptr(s->topic_array, 
-																							(unsigned int)(mq_elt->header.topic_id));
+    struct mq_topic *topic = (struct mq_topic *)utarray_eltptr(s->topic_array,(unsigned int)(mq_elt->header.topic_id));
     if (topic)
     {
         DL_FOREACH_SAFE(topic->subscribers, sub_elt, sub_tmp)
         {
             if (sub_elt->msg_cb)
             {
-					if(topic->dispatch_cb)topic->dispatch_cb(mq_elt->header.topic_id,mq_elt->body, sub_elt->msg_cb, sub_elt->msg_cb_arg, topic->dispatch_cb_arg);
+					if(topic->dispatch_cb)topic->dispatch_cb(mq_elt->header.topic_id,
+																mq_elt->body, 
+																sub_elt->msg_cb, 
+																sub_elt->msg_cb_arg, 
+																topic->dispatch_cb_arg);
 					else sub_elt->msg_cb(mq_elt->header.topic_id, mq_elt->body, sub_elt->msg_cb_arg);
             }
         }
     }
 }
 
-static void mq_runtime_clean(struct mq_runtime *rt)
+void mq_runtime_clean(struct mq_runtime *rt)
 {
 	struct mq_message *mq_elt, *tmp;
 	struct mq_topic *topic;
+	rt->publish_enabled=false;
 
-	for(int i=0; i < STELLAR_MQ_PRIORITY_MAX; i++)
-	{
-		assert(rt->priority_mq[i]==NULL);
-	}
-
-    DL_FOREACH_SAFE(rt->dealth_letter_queue, mq_elt, tmp)
+    for (int i = 0; i < STELLAR_MQ_MAX; i++)
     {
-		topic = (struct mq_topic *)utarray_eltptr(rt->schema->topic_array,
-                                                                    (unsigned int)(mq_elt->header.topic_id));
-        if (topic && topic->free_cb)
+        DL_FOREACH_SAFE(rt->priority_mq[i], mq_elt, tmp)
         {
-			topic->free_cb(mq_elt->body, topic->free_cb_arg);
+            topic = (struct mq_topic *)utarray_eltptr(rt->schema->topic_array, (unsigned int)(mq_elt->header.topic_id));
+            if (topic && topic->free_cb)
+            {
+                topic->free_cb(mq_elt->body, topic->free_cb_arg);
+            }
+            DL_DELETE(rt->priority_mq[STELLAR_MQ_DEATH_LETTER], mq_elt);
+            FREE(mq_elt);
         }
-        DL_DELETE(rt->dealth_letter_queue, mq_elt);
-        FREE(mq_elt);
     }
+
+    rt->publish_enabled=true;
 }
 
 void mq_runtime_dispatch(struct mq_runtime *rt)
@@ -160,15 +163,14 @@ void mq_runtime_dispatch(struct mq_runtime *rt)
 		}
         DL_FOREACH_SAFE(rt->priority_mq[cur_priority], mq_elt, mq_tmp)
         {
-			mq_dispatch_one_message(rt->schema, mq_elt);
 			DL_DELETE(rt->priority_mq[mq_elt->header.priority], mq_elt);
-    		DL_APPEND(rt->dealth_letter_queue, mq_elt); // move to dlq list
-
+			mq_dispatch_one_message(rt->schema, mq_elt);
+    		DL_APPEND(rt->priority_mq[STELLAR_MQ_DEATH_LETTER], mq_elt); // move to dlq list
 			cur_priority=STELLAR_MQ_PRIORITY_HIGH;
 			break;
         }		
 	}
-	mq_runtime_clean(rt);
+	//mq_runtime_clean(rt);
 	return;
 }
 
@@ -195,9 +197,11 @@ int mq_schema_subscribe(struct mq_schema *s, int topic_id, on_msg_cb_func *on_ms
 	return 0;	
 }
 
-int mq_runtime_publish_message_with_priority(struct mq_runtime *rt, int topic_id, void *data, enum mq_priority priority)
+int mq_runtime_publish_message_with_priority(struct mq_runtime *rt, int topic_id, void *data, enum mq_property priority)
 {
 	if(rt==NULL || rt->schema == NULL || rt->schema->topic_array == NULL)return -1;
+
+	if(rt->publish_enabled==false)return -1;
 
     unsigned int len = utarray_len(rt->schema->topic_array);
     if (len <= (unsigned int)topic_id)return -1;
@@ -241,6 +245,7 @@ struct mq_runtime *mq_runtime_new(struct mq_schema *s)
 	if(s==NULL)return NULL;
 	struct mq_runtime *rt = CALLOC(struct mq_runtime,1);
 	rt->schema=s;
+	rt->publish_enabled=true;
 	return rt;
 }
 

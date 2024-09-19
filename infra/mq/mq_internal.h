@@ -8,12 +8,15 @@ extern "C"
 #include "stellar/mq.h"
 #include "uthash/utarray.h"
 
-enum mq_priority
+#include <stdbool.h>
+
+enum mq_property
 {
-	STELLAR_MQ_PRIORITY_LOW = 0,
+	STELLAR_MQ_DEATH_LETTER = 0,
+	STELLAR_MQ_PRIORITY_LOW = 1,
 	STELLAR_MQ_PRIORITY_MEDIUM,
 	STELLAR_MQ_PRIORITY_HIGH,
-	STELLAR_MQ_PRIORITY_MAX
+	STELLAR_MQ_MAX
 };
 
 struct mq_message
@@ -22,7 +25,7 @@ struct mq_message
     struct
     {
         int topic_id;
-		enum mq_priority priority;
+		enum mq_property priority;
     } header;
     void *body;
     struct mq_message *next, *prev;
@@ -62,11 +65,11 @@ struct mq_schema
 struct mq_runtime
 {
 	struct mq_schema *schema;
-	struct mq_message *priority_mq[STELLAR_MQ_PRIORITY_MAX];// message list
-	struct mq_message *dealth_letter_queue;// dlq list
+	struct mq_message *priority_mq[STELLAR_MQ_MAX];// message list
+	bool publish_enabled;
 };
 
-int mq_runtime_publish_message_with_priority(struct mq_runtime *rt, int topic_id, void *data, enum mq_priority priority);
+int mq_runtime_publish_message_with_priority(struct mq_runtime *rt, int topic_id, void *data, enum mq_property priority);
 
 #ifdef __cplusplus
 }
