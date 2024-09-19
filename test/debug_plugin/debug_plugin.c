@@ -6,7 +6,7 @@
 
 #include "utils.h"
 #include "packet_dump.h"
-#include "session_private.h"
+#include "session_internal.h"
 #include "stellar/stellar_mq.h"
 #include "stellar/stellar_exdata.h"
 

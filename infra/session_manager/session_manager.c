@@ -6,7 +6,7 @@
 #include "utils.h"
 #include "packet_helper.h"
 #include "packet_filter.h"
-#include "session_private.h"
+#include "session_internal.h"
 #include "session_pool.h"
 #include "session_table.h"
 #include "session_timer.h"

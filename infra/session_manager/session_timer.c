@@ -1,4 +1,4 @@
-#include "session_private.h"
+#include "session_internal.h"
 #include "session_timer.h"
 
 #ifndef container_of

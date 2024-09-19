@@ -3,7 +3,7 @@
 #include "tuple.h"
 #include "packet_internal.h"
 #include "packet_parser.h"
-#include "session_private.h"
+#include "session_internal.h"
 #include "default_config.h"
 
 /******************************************************************************

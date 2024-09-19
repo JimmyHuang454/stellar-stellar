@@ -16,7 +16,7 @@
 #include "log_private.h"
 #include "stellar_stat.h"
 #include "packet_internal.h"
-#include "session_private.h"
+#include "session_internal.h"
 #include "session_manager.h"
 
 #define CORE_LOG_FATAL(format, ...) STELLAR_LOG_FATAL(__thread_local_logger, "core", format, ##__VA_ARGS__)

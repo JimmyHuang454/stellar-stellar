@@ -1,4 +1,4 @@
-#include "session_private.h"
+#include "session_internal.h"
 #include "session_manager.h"
 
 void session_init(struct session *sess)

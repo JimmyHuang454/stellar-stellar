@@ -1,6 +1,6 @@
 #include <gtest/gtest.h>
 
-#include "session_private.h"
+#include "session_internal.h"
 #include "packet_internal.h"
 #include "packet_parser.h"
 #include "default_config.h"
