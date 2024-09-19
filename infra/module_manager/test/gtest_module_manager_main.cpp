@@ -55,10 +55,10 @@ TEST(module_manager_internal, stellar_module_manager_new_with_toml) {
 	EXPECT_TRUE(mod_mgr!=NULL);
 	EXPECT_TRUE(stellar_module_manager_get_module(mod_mgr, "test")==NULL);
 	EXPECT_EQ(stellar_module_manager_get_max_thread_num(mod_mgr), 10);
-	EXPECT_EQ(stellar_module_get_mq_schema(mod_mgr), mq_schema);
+	EXPECT_EQ(stellar_module_manager_get_mq_schema(mod_mgr), mq_schema);
 
 	EXPECT_EQ(stellar_module_manager_get_thread_id(mod_mgr), -1);// no thread registered
-	EXPECT_TRUE(stellar_module_get_mq_runtime(mod_mgr)==NULL);
+	EXPECT_TRUE(stellar_module_manager_get_mq_runtime(mod_mgr)==NULL);
 
 	stellar_module_manager_free(mod_mgr);	
 	toml_free(conf);
@@ -94,9 +94,9 @@ TEST(stellar_module_manager, new_with_null_toml) {
 	EXPECT_TRUE(mod_mgr!=NULL);
 	EXPECT_TRUE(stellar_module_manager_get_module(mod_mgr, "test")==NULL);
 	EXPECT_EQ(stellar_module_manager_get_max_thread_num(mod_mgr), 10);
-	EXPECT_EQ(stellar_module_get_mq_schema(mod_mgr), mq_schema);
+	EXPECT_EQ(stellar_module_manager_get_mq_schema(mod_mgr), mq_schema);
 
-	EXPECT_TRUE(stellar_module_get_mq_runtime(mod_mgr)==NULL);
+	EXPECT_TRUE(stellar_module_manager_get_mq_runtime(mod_mgr)==NULL);
 	EXPECT_EQ(stellar_module_manager_get_thread_id(mod_mgr), -1);// no thread registered
 
 	stellar_module_manager_free(mod_mgr);
@@ -109,10 +109,10 @@ TEST(stellar_module_manager, new_with_empty_toml) {
 	EXPECT_TRUE(mod_mgr!=NULL);
 	EXPECT_TRUE(stellar_module_manager_get_module(mod_mgr, "test")==NULL);
 	EXPECT_EQ(stellar_module_manager_get_max_thread_num(mod_mgr), 10);
-	EXPECT_EQ(stellar_module_get_mq_schema(mod_mgr), mq_schema);
+	EXPECT_EQ(stellar_module_manager_get_mq_schema(mod_mgr), mq_schema);
 
 	EXPECT_EQ(stellar_module_manager_get_thread_id(mod_mgr), -1);// no thread registered
-	EXPECT_TRUE(stellar_module_get_mq_runtime(mod_mgr)==NULL);
+	EXPECT_TRUE(stellar_module_manager_get_mq_runtime(mod_mgr)==NULL);
 
 	stellar_module_manager_free(mod_mgr);
 }
@@ -124,16 +124,16 @@ TEST(stellar_module_manager, register_thread) {
 
 	EXPECT_TRUE(mod_mgr!=NULL);
 
-	EXPECT_EQ((long)stellar_module_get_mq_schema(mod_mgr), 1);
+	EXPECT_EQ((long)stellar_module_manager_get_mq_schema(mod_mgr), 1);
 
 	EXPECT_EQ(stellar_module_manager_get_thread_id(mod_mgr), -1);// no thread registered
-	EXPECT_TRUE(stellar_module_get_mq_runtime(mod_mgr)==NULL);
+	EXPECT_TRUE(stellar_module_manager_get_mq_runtime(mod_mgr)==NULL);
 
 	struct mq_runtime *mq_rt = (struct mq_runtime*)2;
 	stellar_module_manager_register_thread(mod_mgr, 1, mq_rt);
 	
 	EXPECT_EQ(stellar_module_manager_get_thread_id(mod_mgr), 1);
-	EXPECT_EQ((long)stellar_module_get_mq_runtime(mod_mgr), 2);
+	EXPECT_EQ((long)stellar_module_manager_get_mq_runtime(mod_mgr), 2);
 
 	stellar_module_manager_free(mod_mgr);	
 
@@ -160,7 +160,7 @@ extern "C" void gtest_module_exit(struct stellar_module_manager *mod_mgr, struct
 	EXPECT_EQ(stellar_module_manager_get_module(mod_mgr, "gtest"), mod);
 
 	EXPECT_EQ(stellar_module_manager_get_thread_id(mod_mgr), 1);
-	EXPECT_EQ((long)stellar_module_get_mq_runtime(mod_mgr), 2);
+	EXPECT_EQ((long)stellar_module_manager_get_mq_runtime(mod_mgr), 2);
 
 	stellar_module_free(mod);
 }
@@ -183,13 +183,13 @@ TEST(module_manager, basic_module) {
 	EXPECT_TRUE(stellar_module_manager_get_module(mod_mgr, "gtest")!=NULL);
 
 	EXPECT_EQ(stellar_module_manager_get_max_thread_num(mod_mgr), 10);
-	EXPECT_EQ((long)stellar_module_get_mq_schema(mod_mgr), 1);
+	EXPECT_EQ((long)stellar_module_manager_get_mq_schema(mod_mgr), 1);
 
 	struct mq_runtime *mq_rt = (struct mq_runtime*)2;
 	stellar_module_manager_register_thread(mod_mgr, 1, mq_rt);
 	
 	EXPECT_EQ((long)stellar_module_manager_get_thread_id(mod_mgr), 1);
-	EXPECT_EQ((long)stellar_module_get_mq_runtime(mod_mgr), 2);
+	EXPECT_EQ((long)stellar_module_manager_get_mq_runtime(mod_mgr), 2);
 
 	stellar_module_manager_free(mod_mgr);	
 	toml_free(conf);
