@@ -35,6 +35,10 @@
 	(type *)( (char *)__mptr - offsetof(type,member) ); })
 #endif
 
+#ifndef count_of
+#define count_of(x) (sizeof(x) / sizeof(0 [x]))
+#endif
+
 #ifndef likely
 #define likely(x) __builtin_expect((x), 1)
 #endif /* likely */

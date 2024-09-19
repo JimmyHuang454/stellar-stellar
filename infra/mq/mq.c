@@ -135,7 +135,7 @@ void mq_runtime_clean(struct mq_runtime *rt)
 	struct mq_topic *topic;
 	rt->publish_enabled=false;
 
-    for (int i = 0; i < STELLAR_MQ_MAX; i++)
+    for (unsigned long i = 0; i < count_of(rt->priority_mq); i++)
     {
         DL_FOREACH_SAFE(rt->priority_mq[i], mq_elt, tmp)
         {
