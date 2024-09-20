@@ -26,9 +26,9 @@ int stellar_polling_subscribe(struct stellar *st,  plugin_on_polling_func on_pol
 void stellar_emit_datapath_telemetry(struct packet *pkt,  const char * module, const char *str);
 
 // only send user build packet, can't send packet which come from network
-void stellar_send_build_packet(struct stellar *st, struct packet *pkt);
+// void stellar_send_build_packet(struct stellar *st, struct packet *pkt);
 
-struct stellar *stellar_new(const char *stellar_cfg_file, const char *plugin_cfg_file, const char *log_cfg_file);
+struct stellar *stellar_new(const char *stellar_cfg_file, const char *module_cfg_file, const char *log_cfg_file);
 void stellar_run(struct stellar *st);
 void stellar_free(struct stellar *st);
 void stellar_loopbreak(struct stellar *st);

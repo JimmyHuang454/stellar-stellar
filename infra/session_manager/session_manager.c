@@ -14,7 +14,6 @@
 #pragma GCC diagnostic ignored "-Wunused-function"
 
 #define SESSION_MANAGER_LOG_ERROR(format, ...) STELLAR_LOG_ERROR(__thread_local_logger, "session manager", format, ##__VA_ARGS__)
-#define SESSION_MANAGER_LOG_DEBUG(format, ...) STELLAR_LOG_DEBUG(__thread_local_logger, "session manager", format, ##__VA_ARGS__)
 #define SESSION_MANAGER_LOG_INFO(format, ...) STELLAR_LOG_INFO(__thread_local_logger, "session manager", format, ##__VA_ARGS__)
 
 struct session_manager_schema
@@ -334,6 +333,7 @@ struct session_manager *session_manager_new(struct packet_manager *pkt_mgr, stru
         SESSION_MANAGER_LOG_ERROR("failed to create session_manager_config");
         goto error_out;
     }
+    session_manager_config_print(sess_mgr->cfg);
 
     sess_mgr->schema = session_manager_schema_new(pkt_mgr, mq_schema, sess_mgr);
     if (sess_mgr->schema == NULL)

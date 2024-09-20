@@ -1,0 +1,4 @@
+[[module]]
+path = "./lib/libstellar.so"
+init = "session_manager_module_on_init"
+exit = "session_manager_module_on_exit"

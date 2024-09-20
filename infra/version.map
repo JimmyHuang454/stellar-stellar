@@ -42,8 +42,6 @@ global:
 	stellar_session_plugin_dettach_current_session;
 	stellar_packet_plugin_register;
 	stellar_polling_plugin_register;
-	stellar_get_current_thread_index;
-	stellar_get_worker_thread_num;
 	stellar_send_build_packet;
 	stellar_new;
 	stellar_run;

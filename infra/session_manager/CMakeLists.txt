@@ -14,3 +14,5 @@ target_include_directories(session_manager PUBLIC ${CMAKE_SOURCE_DIR}/include)
 target_link_libraries(session_manager timeout packet_manager tcp_reassembly mq exdata)
 
 add_subdirectory(test)
+
+install(FILES conf/spec.toml DESTINATION module COMPONENT PROGRAM)

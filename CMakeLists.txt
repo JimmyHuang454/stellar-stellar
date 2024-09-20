@@ -87,4 +87,4 @@ add_subdirectory(include)
 add_subdirectory(test)
 
 install(DIRECTORY DESTINATION log COMPONENT PROGRAM)
-install(DIRECTORY DESTINATION plugin COMPONENT PROGRAM)
+install(DIRECTORY DESTINATION module COMPONENT PROGRAM)

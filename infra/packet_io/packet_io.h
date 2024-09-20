@@ -64,13 +64,9 @@ struct packet_io_config
     uint64_t idle_yield_interval_ms; // range: [0, 6000] (ms)
 };
 
-struct packet_io_config *packet_io_config_new(const char *toml_file);
-void packet_io_config_free(struct packet_io_config *cfg);
-void packet_io_config_print(const struct packet_io_config *cfg);
-
 struct packet;
 struct packet_io;
-struct packet_io *packet_io_new(const struct packet_io_config *cfg);
+struct packet_io *packet_io_new(const char *toml_file);
 void packet_io_free(struct packet_io *pkt_io);
 int packet_io_isbreak(struct packet_io *pkt_io);
 
