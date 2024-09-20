@@ -17,7 +17,7 @@
 #include "stellar_stat.h"
 #include "packet_internal.h"
 #include "session_internal.h"
-#include "session_manager.h"
+#include "session_manager_runtime.h"
 
 #define CORE_LOG_FATAL(format, ...) STELLAR_LOG_FATAL(__thread_local_logger, "core", format, ##__VA_ARGS__)
 #define CORE_LOG_ERROR(format, ...) STELLAR_LOG_ERROR(__thread_local_logger, "core", format, ##__VA_ARGS__)

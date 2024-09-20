@@ -12,6 +12,7 @@ struct tcp_segment
 {
      uint32_t len;
      const void *data;
+     void *user_data;
 };
 
 struct tcp_segment *tcp_segment_new(uint32_t seq, const void *data, uint32_t len);

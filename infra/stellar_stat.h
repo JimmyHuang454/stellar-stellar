@@ -7,7 +7,7 @@ extern "C"
 
 #include "packet_io.h"
 #include "ip_reassembly.h"
-#include "session_manager.h"
+#include "session_manager_runtime.h"
 
 struct thread_stat
 {

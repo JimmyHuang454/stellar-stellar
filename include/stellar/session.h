@@ -5,19 +5,7 @@ extern "C"
 {
 #endif
 
-#include <stdint.h>
-
 #include "stellar/packet.h"
-
-struct tcp_segment;
-const char *tcp_segment_get_data(const struct tcp_segment *seg);
-uint16_t tcp_segment_get_len(const struct tcp_segment *seg);
-
-#define TOPIC_TCP_STREAM "TCP_STREAM"  //topic message: tcp_segment
-#define TOPIC_CONTROL_PACKET "CONTROL_PACKET" //topic message: packet
-							
-#define TOPIC_TCP "TCP" //topic message: session
-#define TOPIC_UDP "UDP" //topic message: session
 
 enum session_state
 {
@@ -154,6 +142,9 @@ uint64_t session_get_stat(const struct session *sess, enum flow_type type, enum 
 const char *session_get0_readable_addr(const struct session *sess);
 
 void session_set_discard(struct session *sess);
+
+void session_set_exdata(struct session *sess, int idx, void *ex_ptr);
+void *session_get_exdata(const struct session *sess, int idx);
 
 #ifdef __cplusplus
 }
