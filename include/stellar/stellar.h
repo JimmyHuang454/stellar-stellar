@@ -18,11 +18,6 @@ typedef void plugin_on_packet_func(struct packet *pkt, void *on_packet_cb_arg);
 //return 0 if success, otherwise return -1.
 int stellar_raw_packet_subscribe(struct stellar *st, plugin_on_packet_func *on_packet_cb, void *on_packet_cb_arg);
 
-//return on_polling state, 0: idle, 1: working
-typedef int plugin_on_polling_func(void *polling_arg);
-//return 0 if success, otherwise return -1.
-int stellar_polling_subscribe(struct stellar *st,  plugin_on_polling_func on_polling, void *polling_arg);
-
 void stellar_emit_datapath_telemetry(struct packet *pkt,  const char * module, const char *str);
 
 // only send user build packet, can't send packet which come from network
