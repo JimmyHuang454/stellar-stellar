@@ -70,7 +70,8 @@ struct mq_runtime
 	bool is_cleaning;
 };
 
-int mq_runtime_publish_message_with_priority(struct mq_runtime *rt, int topic_id, void *data, enum mq_property priority);
+int mq_runtime_publish_message_with_priority(struct mq_runtime *rt, int topic_id, void *msg, enum mq_property priority);
+int mq_runtime_publish_message_at_once(struct mq_runtime *rt, int topic_id, void *msg);
 
 #ifdef __cplusplus
 }
