@@ -66,7 +66,8 @@ struct mq_runtime
 {
 	struct mq_schema *schema;
 	struct mq_message *priority_mq[STELLAR_MQ_MAX];// message list
-	bool publish_enabled;
+	size_t priority_mq_len[STELLAR_MQ_MAX];
+	bool is_cleaning;
 };
 
 int mq_runtime_publish_message_with_priority(struct mq_runtime *rt, int topic_id, void *data, enum mq_property priority);
