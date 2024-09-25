@@ -12,7 +12,7 @@ extern "C"
 
 struct session_manager;
 
-int session_manager_new_packet_exdata_index(struct session_manager *sess_mgr, const char *name, exdata_free *func, void *arg);
+int session_manager_new_session_exdata_index(struct session_manager *sess_mgr, const char *name, exdata_free *func, void *arg);
 
 typedef void on_session_callback(struct session *sess, struct packet *pkt, void *args);
 typedef void on_tcp_stream_callback(struct session *sess, const char *tcp_payload, uint32_t tcp_payload_len, void *args);
