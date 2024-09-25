@@ -32,8 +32,8 @@ TEST(module_manager_internal, module_specs_load) {
 	toml_table_t *conf = toml_parse((char*)gtest_mock_spec_toml, NULL, 0);
 	EXPECT_TRUE(conf!=NULL);
 
-	int mod_num=0;
-	struct module_specific *specs=module_specs_load(conf, &mod_num);
+	struct module_spec_load *specs=NULL;
+	int mod_num=module_specs_load(conf, &specs);
 	EXPECT_EQ(mod_num, 1);
 
 	EXPECT_EQ(specs[0].on_init_cb, gtest_mock_init);
