@@ -46,9 +46,8 @@ struct stellar_module_manager
 }__attribute__((aligned(sizeof(void*))));
 
 
-
-int module_specs_load(FILE *fp, struct module_spec_load **load_spec) __attribute__((visibility("hidden")));
 struct stellar_module_manager *stellar_module_manager_new_with_file(FILE *fp, int max_thread_num, struct mq_schema *mq_schema) __attribute__((visibility("hidden")));
+
 #ifdef __cplusplus
 }
 #endif
