@@ -15,6 +15,7 @@ struct stellar_polling_manager
 	int polling_topic_id;
 };
 
+//TODO: expose this function to polling_manager.h
 void stellar_polling_dispatch(struct stellar_polling_manager *polling_mgr);
 
 #ifdef __cplusplus
