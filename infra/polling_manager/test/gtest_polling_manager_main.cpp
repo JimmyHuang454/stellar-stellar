@@ -44,7 +44,7 @@ TEST(polling_manager, basic_polling_module) {
 	write(fd, gtest_mock_spec_toml, strlen(gtest_mock_spec_toml));
 	close(fd);
 
-	struct stellar_module_manager *mod_mgr=stellar_module_manager_new(toml_template, 10, mq_schema);
+	struct stellar_module_manager *mod_mgr=stellar_module_manager_new(toml_template, 10, mq_schema, NULL);
 	EXPECT_TRUE(mod_mgr!=NULL);
 
 	struct stellar_polling_manager *polling_mgr=stellar_module_get_polling_manager(mod_mgr);

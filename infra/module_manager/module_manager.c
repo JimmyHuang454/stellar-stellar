@@ -13,16 +13,14 @@
  *******************************************/
 
 #include "toml/toml.h"
-#include <fcntl.h>
-#include <unistd.h>
 
-
-struct stellar_module_manager *stellar_module_manager_new(const char *module_spec_toml_path, int max_thread_num, struct mq_schema *mq_schema)
+struct stellar_module_manager *stellar_module_manager_new(const char *module_spec_toml_path, int max_thread_num, struct mq_schema *mq_schema, struct logger *logger)
 {
 	
 	struct stellar_module_manager *mod_mgr = CALLOC(struct stellar_module_manager, 1);
 	mod_mgr->schema.max_thread_num=max_thread_num;
 	mod_mgr->schema.mq_schema=mq_schema;
+	mod_mgr->schema.logger=logger;
 	if(module_spec_toml_path==NULL)return mod_mgr;
     FILE *fp = fopen(module_spec_toml_path, "r");
     if (fp == NULL)return mod_mgr;
@@ -131,6 +129,12 @@ struct mq_schema *stellar_module_manager_get_mq_schema(struct stellar_module_man
 {
 	if(mod_mgr==NULL)return NULL;
 	return mod_mgr->schema.mq_schema;
+}
+
+struct logger *stellar_module_manager_get_logger(struct stellar_module_manager *mod_mgr)
+{
+	if(mod_mgr==NULL)return NULL;
+	return mod_mgr->schema.logger;
 }
 
 const char *stellar_module_manager_get_toml_path(struct stellar_module_manager *mod_mgr)
