@@ -1,0 +1,7 @@
+LIBSESSION_DEBUGGER {
+global:
+	session_debugger_on_init;
+	session_debugger_on_exit;
+
+local: *;
+};

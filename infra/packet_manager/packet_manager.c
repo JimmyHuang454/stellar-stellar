@@ -9,7 +9,7 @@
 
 #define PACKET_MANAGER_LOG_ERROR(format, ...) STELLAR_LOG_ERROR(__thread_local_logger, "packet manager", format, ##__VA_ARGS__)
 #define PACKET_MANAGER_LOG_DEBUG(format, ...) STELLAR_LOG_DEBUG(__thread_local_logger, "packet manager", format, ##__VA_ARGS__)
-#define PACKET_MANAGER_LOG_INFO(format, ...) STELLAR_LOG_WARN(__thread_local_logger, "packet manager", format, ##__VA_ARGS__)
+#define PACKET_MANAGER_LOG_FATAL(format, ...) STELLAR_LOG_FATAL(__thread_local_logger, "packet manager", format, ##__VA_ARGS__)
 
 TAILQ_HEAD(packet_queue, packet);
 
@@ -468,7 +468,7 @@ struct stellar_module *packet_manager_on_init(struct stellar_module_manager *mod
     }
     stellar_module_set_ctx(pkt_mgr_mod, pkt_mgr);
 
-    PACKET_MANAGER_LOG_INFO("packet_manager initialized");
+    PACKET_MANAGER_LOG_FATAL("packet_manager initialized");
     return pkt_mgr_mod;
 }
 
@@ -480,6 +480,6 @@ void packet_manager_on_exit(struct stellar_module_manager *mod_mgr __attribute__
 
         packet_manager_free(pkt_mgr);
         stellar_module_free(mod);
-        PACKET_MANAGER_LOG_INFO("packet_manager exited");
+        PACKET_MANAGER_LOG_FATAL("packet_manager exited");
     }
 }
