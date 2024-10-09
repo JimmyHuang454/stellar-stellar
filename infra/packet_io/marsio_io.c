@@ -10,7 +10,7 @@
 #include "packet_parser.h"
 #include "packet_internal.h"
 
-#define MARSIO_IO_LOG_ERROR(format, ...) STELLAR_LOG_ERROR(__thread_local_logger, "marsio", format, ##__VA_ARGS__)
+#define MARSIO_IO_LOG_ERROR(format, ...) STELLAR_LOG_ERROR(__thread_local_logger, "marsio io", format, ##__VA_ARGS__)
 
 struct marsio_io
 {
@@ -329,7 +329,9 @@ uint16_t marsio_io_ingress(void *handle, uint16_t thr_idx, struct packet *pkts, 
 
 void marsio_io_egress(void *handle, uint16_t thr_idx, struct packet *pkts, uint16_t nr_pkts)
 {
+    int is_injected_packet = 0;
     int len;
+    char *ptr;
     struct packet *pkt;
     marsio_buff_t *mbuff;
     struct marsio_io *mr_io = (struct marsio_io *)handle;
@@ -337,17 +339,29 @@ void marsio_io_egress(void *handle, uint16_t thr_idx, struct packet *pkts, uint1
 
     for (uint16_t i = 0; i < nr_pkts; i++)
     {
+        is_injected_packet = 0;
         pkt = &pkts[i];
         len = packet_get_raw_len(pkt);
+
+        mbuff = (marsio_buff_t *)packet_get_origin_ctx(pkt);
+        if (mbuff == NULL)
+        {
+            if (marsio_buff_malloc_global(mr_io->mr_ins, &mbuff, 1, MARSIO_SOCKET_ID_ANY, MARSIO_LCORE_ID_ANY) < 0)
+            {
+                MARSIO_IO_LOG_ERROR("unable to allocate marsio buffer for inject packet");
+                continue;
+            }
+            ptr = marsio_buff_append(mbuff, len);
+            memcpy(ptr, packet_get_raw_data(pkt), len);
+
+            is_injected_packet = 1;
+        }
+        metadata_from_packet_to_mbuff(pkt, mbuff);
 
         stat->pkts_tx++;
         stat->bytes_tx += len;
 
-        mbuff = (marsio_buff_t *)packet_get_origin_ctx(pkt);
-        assert(mbuff != NULL);
-        metadata_from_packet_to_mbuff(pkt, mbuff);
-
-        if (marsio_buff_is_ctrlbuf(mbuff))
+        if (packet_is_ctrl(pkt))
         {
             stat->ctrl_pkts_tx++;
             stat->ctrl_bytes_tx += len;
@@ -358,8 +372,16 @@ void marsio_io_egress(void *handle, uint16_t thr_idx, struct packet *pkts, uint1
             stat->raw_bytes_tx += len;
         }
 
-        marsio_send_burst(mr_io->mr_path, thr_idx, &mbuff, 1);
-        packet_free(pkt);
+        if (is_injected_packet)
+        {
+            stat->pkts_injected++;
+            stat->bytes_injected += len;
+            marsio_send_burst_with_options(mr_io->mr_path, thr_idx, &mbuff, 1, MARSIO_SEND_OPT_REHASH);
+        }
+        else
+        {
+            marsio_send_burst(mr_io->mr_path, thr_idx, &mbuff, 1);
+        }
     }
 }
 
@@ -380,51 +402,7 @@ void marsio_io_drop(void *handle, uint16_t thr_idx, struct packet *pkts, uint16_
             stat->bytes_dropped += packet_get_raw_len(pkt);
             marsio_buff_free(mr_io->mr_ins, &mbuff, 1, 0, thr_idx);
         }
-        packet_free(pkt);
     }
-}
-
-uint16_t marsio_io_inject(void *handle, uint16_t thr_idx, struct packet *pkts, uint16_t nr_pkts)
-{
-    int len;
-    char *ptr;
-    uint16_t nr_inject = 0;
-    struct packet *pkt;
-    marsio_buff_t *mbuff;
-    struct marsio_io *mr_io = (struct marsio_io *)handle;
-    struct packet_io_stat *stat = &mr_io->stat[thr_idx];
-
-    for (uint16_t i = 0; i < nr_pkts; i++)
-    {
-        pkt = &pkts[i];
-        len = packet_get_raw_len(pkt);
-
-        if (marsio_buff_malloc_global(mr_io->mr_ins, &mbuff, 1, MARSIO_SOCKET_ID_ANY, MARSIO_LCORE_ID_ANY) < 0)
-        {
-            MARSIO_IO_LOG_ERROR("unable to allocate marsio buffer for inject packet");
-            continue;
-        }
-
-        stat->pkts_injected++;
-        stat->bytes_injected += len;
-
-        stat->raw_pkts_tx++;
-        stat->raw_bytes_tx += len;
-
-        stat->pkts_tx++;
-        stat->bytes_tx += len;
-
-        nr_inject++;
-
-        ptr = marsio_buff_append(mbuff, len);
-        memcpy(ptr, packet_get_raw_data(pkt), len);
-        metadata_from_packet_to_mbuff(pkt, mbuff);
-
-        marsio_send_burst_with_options(mr_io->mr_path, thr_idx, &mbuff, 1, MARSIO_SEND_OPT_REHASH);
-        packet_free(pkt);
-    }
-
-    return nr_inject;
 }
 
 void marsio_io_yield(void *handle, uint16_t thr_idx)

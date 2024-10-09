@@ -23,7 +23,6 @@ struct packet_io
     uint16_t (*ingress_func)(void *handle, uint16_t thr_idx, struct packet *pkts, uint16_t nr_pkts);
     void (*egress_func)(void *handle, uint16_t thr_idx, struct packet *pkts, uint16_t nr_pkts);
     void (*drop_func)(void *handle, uint16_t thr_idx, struct packet *pkts, uint16_t nr_pkts);
-    uint16_t (*inject_func)(void *handle, uint16_t thr_idx, struct packet *pkts, uint16_t nr_pkts);
     void (*yield_func)(void *handle, uint16_t thr_idx);
     struct packet_io_stat *(*stat_func)(void *handle, uint16_t thr_idx);
 };
@@ -261,7 +260,6 @@ struct packet_io *packet_io_new(const char *toml_file)
         pkt_io->ingress_func = marsio_io_ingress;
         pkt_io->egress_func = marsio_io_egress;
         pkt_io->drop_func = marsio_io_drop;
-        pkt_io->inject_func = marsio_io_inject;
         pkt_io->yield_func = marsio_io_yield;
         pkt_io->stat_func = marsio_io_stat;
     }
@@ -274,7 +272,6 @@ struct packet_io *packet_io_new(const char *toml_file)
         pkt_io->ingress_func = pcap_io_ingress;
         pkt_io->egress_func = pcap_io_egress;
         pkt_io->drop_func = pcap_io_drop;
-        pkt_io->inject_func = pcap_io_inject;
         pkt_io->yield_func = pcap_io_yield;
         pkt_io->stat_func = pcap_io_stat;
     }
@@ -329,11 +326,6 @@ void packet_io_egress(struct packet_io *pkt_io, uint16_t thr_idx, struct packet 
 void packet_io_drop(struct packet_io *pkt_io, uint16_t thr_idx, struct packet *pkts, uint16_t nr_pkts)
 {
     pkt_io->drop_func(pkt_io->handle, thr_idx, pkts, nr_pkts);
-}
-
-uint16_t packet_io_inject(struct packet_io *pkt_io, uint16_t thr_idx, struct packet *pkts, uint16_t nr_pkts)
-{
-    return pkt_io->inject_func(pkt_io->handle, thr_idx, pkts, nr_pkts);
 }
 
 void packet_io_yield(struct packet_io *pkt_io, uint16_t thr_idx)
