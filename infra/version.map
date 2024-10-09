@@ -52,8 +52,14 @@ global:
 	log_print;
 	log_check_level;
 
-	session_manager_module_on_init;
-	session_manager_module_on_exit;
+	polling_manager_on_init;
+	polling_manager_on_exit;
+
+	packet_manager_on_init;
+	packet_manager_on_exit;
+
+	session_manager_on_init;
+	session_manager_on_exit;
 
     	http_message_*;
     	http_decoder_init;

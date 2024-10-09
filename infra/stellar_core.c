@@ -5,9 +5,10 @@
 #include "packet_io.h"
 #include "packet_internal.h"
 #include "packet_manager_internal.h"
+#include "polling_manager_internal.h"
+
 #include "stellar/stellar.h"
 #include "stellar/module_manager.h"
-#include "polling_manager_internal.h"
 
 #define CORE_LOG_FATAL(format, ...) STELLAR_LOG_FATAL(__thread_local_logger, "core", format, ##__VA_ARGS__)
 #define CORE_LOG_ERROR(format, ...) STELLAR_LOG_ERROR(__thread_local_logger, "core", format, ##__VA_ARGS__)
@@ -34,7 +35,6 @@ struct stellar
     struct logger *logger;
     struct packet_io *pkt_io;
     struct mq_schema *mq_schema;
-    struct packet_manager *pkt_mgr;
     struct stellar_module_manager *mod_mgr;
     struct stellar_thread threads[MAX_THREAD_NUM];
 };
@@ -49,12 +49,11 @@ static void *worker_thread(void *arg)
     uint16_t thread_id = thread->idx;
     struct stellar *st = thread->st;
     struct packet_io *pkt_io = st->pkt_io;
-    struct packet_manager *pkt_mgr = st->pkt_mgr;
     struct stellar_module_manager *mod_mgr = st->mod_mgr;
     struct mq_runtime *mq_rt = mq_runtime_new(st->mq_schema);
-    struct stellar_polling_manager *polling_mgr=stellar_module_get_polling_manager(mod_mgr);
-
-
+    struct stellar_polling_manager *polling_mgr = stellar_module_get_polling_manager(mod_mgr);
+    struct stellar_module *pkt_mgr_mod = stellar_module_manager_get_module(mod_mgr, PACKET_MANAGER_MODULE_NAME);
+    struct packet_manager *pkt_mgr = stellar_module_get_ctx(pkt_mgr_mod);
 
     snprintf(thread_name, sizeof(thread_name), "stellar:%d", thread_id);
     prctl(PR_SET_NAME, (unsigned long long)thread_name, NULL, NULL, NULL);
@@ -110,7 +109,7 @@ static void *worker_thread(void *arg)
         }
 
     idle_tasks:
-            stellar_polling_dispatch(polling_mgr);
+        stellar_polling_dispatch(polling_mgr);
 
         if (nr_pkt_rcv == 0)
         {
@@ -160,21 +159,11 @@ static void stellar_thread_join(struct stellar *st)
     CORE_LOG_FATAL("all worker thread exited");
 }
 
-struct stellar *stellar_new(const char *stellar_cfg_file, const char *module_cfg_file, const char *log_cfg_file)
+struct stellar *stellar_new(const char *toml_file)
 {
-    if (stellar_cfg_file == NULL)
+    if (toml_file == NULL)
     {
         printf("stellar config file is null\n");
-        return NULL;
-    }
-    if (module_cfg_file == NULL)
-    {
-        printf("module config file is null\n");
-        return NULL;
-    }
-    if (log_cfg_file == NULL)
-    {
-        printf("log config file is null\n");
         return NULL;
     }
 
@@ -184,7 +173,7 @@ struct stellar *stellar_new(const char *stellar_cfg_file, const char *module_cfg
         return NULL;
     }
 
-    st->logger = log_new(log_cfg_file);
+    st->logger = log_new(toml_file);
     if (st->logger == NULL)
     {
         printf("unable to create logger");
@@ -194,7 +183,7 @@ struct stellar *stellar_new(const char *stellar_cfg_file, const char *module_cfg
     __thread_local_logger = st->logger;
     CORE_LOG_FATAL("stellar start (version: %s)", version);
 
-    if (load_and_validate_toml_integer_config(stellar_cfg_file, "packet_io.nr_worker_thread", (uint64_t *)&st->thread_num, 1, MAX_THREAD_NUM) != 0)
+    if (load_and_validate_toml_integer_config(toml_file, "packet_io.nr_worker_thread", (uint64_t *)&st->thread_num, 1, MAX_THREAD_NUM) != 0)
     {
         CORE_LOG_ERROR("unable to get thread number from config file");
         goto error_out;
@@ -207,21 +196,14 @@ struct stellar *stellar_new(const char *stellar_cfg_file, const char *module_cfg
         goto error_out;
     }
 
-    st->pkt_mgr = packet_manager_new(st->mq_schema, stellar_cfg_file);
-    if (st->pkt_mgr == NULL)
-    {
-        CORE_LOG_ERROR("unable to create packet manager");
-        goto error_out;
-    }
-
-    st->mod_mgr = stellar_module_manager_new(module_cfg_file, st->thread_num, st->mq_schema, st->logger);
+    st->mod_mgr = stellar_module_manager_new(toml_file, st->thread_num, st->mq_schema, st->logger);
     if (st->mod_mgr == NULL)
     {
         CORE_LOG_ERROR("unable to create module manager");
         goto error_out;
     }
 
-    st->pkt_io = packet_io_new(stellar_cfg_file);
+    st->pkt_io = packet_io_new(toml_file);
     if (st->pkt_io == NULL)
     {
         CORE_LOG_ERROR("unable to create packet io");
@@ -273,7 +255,6 @@ void stellar_free(struct stellar *st)
 
         packet_io_free(st->pkt_io);
         stellar_module_manager_free(st->mod_mgr);
-        packet_manager_free(st->pkt_mgr);
         mq_schema_free(st->mq_schema);
 
         CORE_LOG_FATAL("stellar exit\n");

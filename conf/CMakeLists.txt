@@ -1,2 +1,1 @@
 install(FILES stellar.toml DESTINATION conf COMPONENT PROGRAM)
-install(FILES log.toml DESTINATION conf COMPONENT PROGRAM)

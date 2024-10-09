@@ -37,7 +37,7 @@ int main(int argc __attribute__((__unused__)), char **argv __attribute__((__unus
     signal(SIGTERM, signal_handler);
     signal(SIGHUP, signal_handler);
 
-    st = stellar_new("./conf/stellar.toml", "./module/spec.toml", "./conf/log.toml");
+    st = stellar_new("./conf/stellar.toml");
     if (st == NULL)
     {
         return 0;

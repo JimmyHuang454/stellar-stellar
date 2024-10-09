@@ -23,7 +23,7 @@ void stellar_emit_datapath_telemetry(struct packet *pkt,  const char * module, c
 // only send user build packet, can't send packet which come from network
 // void stellar_send_build_packet(struct stellar *st, struct packet *pkt);
 
-struct stellar *stellar_new(const char *stellar_cfg_file, const char *module_cfg_file, const char *log_cfg_file);
+struct stellar *stellar_new(const char *toml_file);
 void stellar_run(struct stellar *st);
 void stellar_free(struct stellar *st);
 void stellar_loopbreak(struct stellar *st);

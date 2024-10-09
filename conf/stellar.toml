@@ -62,3 +62,23 @@
 [stat]
     merge_interval_ms = 500    # range: [0, 60000] (ms)
     output_interval_ms = 1000  # range: [0, 60000] (ms)
+
+[log]
+    output = "both"           # stderr, file, both
+    file = "log/stellar.log"
+    level = "INFO"            # TRACE, DEBUG, INFO, WARN, ERROR, FATAL
+
+[[module]]
+path = ""
+init = "polling_manager_on_init"
+exit = "polling_manager_on_exit"
+
+[[module]]
+path = ""
+init = "packet_manager_on_init"
+exit = "packet_manager_on_exit"
+
+[[module]]
+path = ""
+init = "session_manager_on_init"
+exit = "session_manager_on_exit"
