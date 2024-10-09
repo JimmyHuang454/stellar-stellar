@@ -147,7 +147,6 @@ static int stellar_thread_run(struct stellar *st)
 
 static void stellar_thread_join(struct stellar *st)
 {
-    CORE_LOG_FATAL("waiting worker thread exit");
     for (uint16_t i = 0; i < st->thread_num; i++)
     {
         if (st->threads[i].is_runing == 0)
@@ -158,7 +157,6 @@ static void stellar_thread_join(struct stellar *st)
         struct stellar_thread *thread = &st->threads[i];
         pthread_join(thread->tid, NULL);
     }
-    CORE_LOG_FATAL("all worker thread exited");
 }
 
 struct stellar *stellar_new(const char *toml_file)
@@ -241,7 +239,6 @@ void stellar_run(struct stellar *st)
         if (packet_io_isbreak(st->pkt_io))
         {
             ATOMIC_SET(&st->need_exit, 1);
-            CORE_LOG_FATAL("notify worker thread to exit");
             break;
         }
     }

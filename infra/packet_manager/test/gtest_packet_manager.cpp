@@ -1,8 +1,8 @@
 #include <gtest/gtest.h>
 
-#include "stellar/mq.h"
 #include "packet_parser.h"
 #include "packet_internal.h"
+#include "packet_manager_runtime.h"
 #include "packet_manager_internal.h"
 
 /******************************************************************************
