@@ -15,8 +15,8 @@
  	}, {
  		"Tuple4":	"10.0.0.1:1637-10.0.0.2:21477-6-0",
  		"STREAM_TYPE":	"TCP",
- 		"l7_label_id":	[8005, 67],
- 		"l7_label_name":	["SOCKS", "HTTP"],
+ 		"l7_label_id":	[8005],
+ 		"l7_label_name":	["SOCKS"],
  		"STREAM_DIR":	"DOUBLE",
  		"name":	"APP_PROTO_IDENTIFY_RESULT_3"
  	}, {

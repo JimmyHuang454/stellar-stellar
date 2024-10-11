@@ -10,7 +10,11 @@ extern "C"
 #include "stellar/exdata.h"
 #include "stellar/session.h"
 
+#include "stellar/module_manager.h"
+
 struct session_manager;
+
+struct session_manager *stellar_module_get_session_manager(struct stellar_module_manager *mod_mgr);
 
 int session_manager_new_session_exdata_index(struct session_manager *sess_mgr, const char *name, exdata_free *func, void *arg);
 

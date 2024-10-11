@@ -1,0 +1,11 @@
+VERS_2.4{
+global:
+extern "C" {
+        lpi_plus_init;
+        lpi_plus_exit;
+        stellar_appid_subscribe;
+	GIT_VERSION_*;
+};
+
+local: *;
+};

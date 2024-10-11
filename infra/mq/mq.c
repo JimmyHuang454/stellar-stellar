@@ -122,7 +122,7 @@ static int mq_dispatch_one_message(struct mq_topic *topic, struct mq_message *mq
 
 
 
-int mq_runtime_publish_message_at_once(struct mq_runtime *rt, int topic_id, void *msg)
+int mq_runtime_publish_message_immediate(struct mq_runtime *rt, int topic_id, void *msg)
 {
 	if(rt==NULL || rt->schema == NULL)return -1;
 

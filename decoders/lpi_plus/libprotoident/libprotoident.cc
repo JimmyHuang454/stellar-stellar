@@ -29,12 +29,10 @@
 
 #include <stdio.h>
 #include <assert.h>
-//#include <libtrace.h>
 #include <inttypes.h>
 #include <sys/types.h>
 #include <stdint.h>
 #include <stdlib.h>
-#include <signal.h>
 
 #include "libprotoident.h"
 #include "proto_manager.h"
@@ -53,7 +51,7 @@ static LPIProtocolMap lpi_protocols;
 static LPICategoryMap lpi_categories;
 static LPICategoryProtocolMap lpi_category_protocols;
 
-int lpi_init_library(int level) {
+int lpi_init_library() {
 
 	if (init_called) {
 		fprintf(stderr, "WARNING: lpi_init_library has already been called\n");

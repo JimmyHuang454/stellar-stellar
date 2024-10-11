@@ -1,6 +1,6 @@
 set(INFRA exdata mq tuple packet_manager packet_io ip_reassembly tcp_reassembly session_manager module_manager polling_manager)
 set(DEPS bitmap dablooms interval_tree logger nmx_pool rbtree timeout toml)
-#set(DECODERS http lpi)
+set(DECODERS appid lpi_plus)
 set(WHOLE_ARCHIVE ${DEPS} ${INFRA} ${DECODERS})
 set(LIBS fieldstat4)
 

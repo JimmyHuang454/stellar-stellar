@@ -30,8 +30,8 @@
 
 //#include <libtrace.h>
 #include <pthread.h>
-#include <list>
 #include <stdint.h>
+#include <stdbool.h>
 #include <netinet/in.h>
 
 
@@ -716,22 +716,12 @@ struct lpi_module {
 
 };
 
-typedef std::list<lpi_module_t *> ProtoMatchList;
-
-typedef struct lpi_thread {
-	int index;
-	lpi_module_t *module;
-	lpi_data_t *data;
-	bool result;
-} lpi_thread_t;
-
-typedef std::list<pthread_t> ThreadList;
 
 /* Initialises the LPI library, by registering all the protocol modules.
  *
  * @return 0 if initialisation succeeded, -1 otherwise 
  */
-int lpi_init_library(int level);
+int lpi_init_library();
 
 /* Shuts down the LPI library, by de-registering all the protocol modules */
 void lpi_free_library(void);
@@ -755,9 +745,6 @@ void lpi_init_data(lpi_data_t *data);
  *
  *  @return 0 if the packet was ignored, 1 if the LPI data was updated.
  */
-int lpi_update_dpkt(lpi_data_t *data, struct streaminfo *pstream,
-                const char *scan_data, int scan_data_len, char tsproto, uint32_t plseq,
-                        uint32_t _curdir);
 
 /** Returns a unique string describing the provided protocol.
  *

@@ -14,10 +14,9 @@
 #include <gtest/gtest.h>
 
 #include "stellar/stellar.h"
-#include "stellar/session.h"
-#include "stellar/stellar_mq.h"
 
 #include "cJSON.h"
+#include "gtest_lpip.h"
 
 
 struct gtest_json_result
@@ -30,7 +29,11 @@ struct gtest_json_result
 static struct gtest_json_result *gtest_result_new(const char *expect_json_path)
 {
 	struct gtest_json_result *para = (struct gtest_json_result *)calloc(1, sizeof(struct gtest_json_result));
-	para->test_json_root = cJSON_CreateArray();
+	if(expect_json_path==NULL)
+	{
+		para->expect_json_root=cJSON_CreateArray();
+		return para;
+	}
 
 	FILE *file = fopen(expect_json_path, "rb");
     if(file)
@@ -105,22 +108,6 @@ static void gtest_result_free(struct gtest_json_result *para)
 	return;
 }
 
-void gtest_on_session_msg_expect_json(struct session *sess, int topic_id, const void *msg, void *per_session_ctx,
-                                      void *plugin_env)
-{
-	struct gtest_json_result *g_test_para = (struct gtest_json_result *)plugin_env;
-
-    cJSON *per_session_json = cJSON_Parse((const char *)msg);
-
-    if (g_test_para->test_json_root)
-    {
-        char result_name[128] = "";
-        sprintf(result_name, "APP_PROTO_IDENTIFY_RESULT_%d", g_test_para->result_count);
-        cJSON_AddStringToObject(per_session_json, "name", result_name);
-        cJSON_AddItemToArray(g_test_para->test_json_root, per_session_json);
-    }
-    g_test_para->result_count += 1;
-}
 
 /**********************************************
  * GTEST MAIN *
@@ -130,35 +117,33 @@ int main(int argc, char ** argv)
 {
 	::testing::InitGoogleTest(&argc, argv);
 
-	EXPECT_EQ(argc, 2);
+	//EXPECT_EQ(argc, 2);
 
-	if(argc != 2)
-	{
-		printf("Invalid Argument!!!\n Usage: ./[gtest_main] [/path/to/expect_json]\n");
-		return -1;
-	}
+	printf("Usage: ./[gtest_main] [/path/to/expect_json]\n");
 
 	char *expect_json_path=argv[1];
 	struct gtest_json_result *g_test_para = gtest_result_new(expect_json_path);
 	
-	struct stellar *st=stellar_new("./conf/stellar.toml", "./plugin/spec.toml", "./conf/log.toml");
+	struct stellar *st=stellar_new("./conf/stellar.toml");
+
+	stellar_test_result_setup();
+
 	EXPECT_TRUE(st!=NULL);
-	
-	int plugin_id=stellar_session_plugin_register(st, NULL, NULL, g_test_para);
-	EXPECT_TRUE(plugin_id>=0);
-	
-	int expect_json_topic_id = stellar_mq_get_topic_id(st, "EXPECT_JSON");
-	EXPECT_TRUE(expect_json_topic_id>=0);
-
-	stellar_session_mq_subscribe(st, expect_json_topic_id, gtest_on_session_msg_expect_json, plugin_id);
-
 	stellar_run(st);
+
 	stellar_free(st);
+
+	char *test_result_json=stellar_test_result_json_export();
+	g_test_para->test_json_root=cJSON_Parse(test_result_json);
+	free(test_result_json);
+
 
     EXPECT_TRUE(g_test_para->expect_json_root != NULL && g_test_para->test_json_root != NULL);
 	EXPECT_EQ(gtest_result_compare(g_test_para), 1);    
 
 	gtest_result_free(g_test_para);
+
+	stellar_test_result_cleanup();
 
 	return ::testing::Test::HasFailure() ? 1 : 0;
 }

@@ -1,0 +1,11 @@
+# stellar_plugin.toml
+#
+[[module]]
+path = ""
+init = "lpi_plus_init"
+exit = "lpi_plus_exit"
+
+[[module]]
+path = ""
+init = "gtest_lpip_module_init"
+exit = "gtest_lpip_module_exit"

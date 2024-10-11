@@ -36,6 +36,12 @@ global:
 	session_get_stat;
 	session_get0_readable_addr;
 	session_set_discard;
+	session_manager_new_session_exdata_index;
+	session_get_exdata;
+	session_set_exdata;
+	session_manager_subscribe_tcp;
+	session_manager_subscribe_udp;
+	session_manager_subscribe_tcp_stream;
 
 	stellar_session_plugin_register;
 	stellar_session_plugin_register_with_hooks;
@@ -49,6 +55,10 @@ global:
 	stellar_loopbreak;
 	stellar_get_logger;
 	stellar_reload_log_level;
+	stellar_get_module_manager;
+
+	stellar_appid_subscribe;
+
 	log_print;
 	log_check_level;
 
@@ -61,14 +71,14 @@ global:
 	session_manager_on_init;
 	session_manager_on_exit;
 
-    	http_message_*;
-    	http_decoder_init;
-        http_decoder_exit;
-        http_decoder_tcp_stream_msg_cb;
-		http_url_decode;
+    http_message_*;
+    http_decoder_init;
+    http_decoder_exit;
+    http_decoder_tcp_stream_msg_cb;
+	http_url_decode;
 
-        lpi_plugin_load;
-        lpi_plugin_unload;
+    lpi_plus_init;
+    lpi_plus_exit;
 
 local: *;
 };

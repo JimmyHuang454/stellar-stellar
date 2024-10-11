@@ -10,6 +10,23 @@
     cpu_mask = [5, 6, 7, 8, 9, 10, 11, 12]
     idle_yield_interval_ms = 900           # range: [0, 60000] (ms)
 
+[[module]]
+path=""
+init="packet_manager_on_init"
+exit="packet_manager_on_exit"
+
+[[module]]
+path = ""
+init = "polling_manager_on_init"
+exit = "polling_manager_on_exit"
+
+[[module]]
+path=""
+init="session_manager_on_init"
+exit="session_manager_on_exit"
+
+
+
 [ip_reassembly]
     enable = 1
     bucket_entries = 32 # range: [1, 4294967295] (must be power of 2)
@@ -68,17 +85,5 @@
     file = "log/stellar.log"
     level = "INFO"            # TRACE, DEBUG, INFO, WARN, ERROR, FATAL
 
-[[module]]
-path = ""
-init = "polling_manager_on_init"
-exit = "polling_manager_on_exit"
 
-[[module]]
-path = ""
-init = "packet_manager_on_init"
-exit = "packet_manager_on_exit"
 
-[[module]]
-path = ""
-init = "session_manager_on_init"
-exit = "session_manager_on_exit"
