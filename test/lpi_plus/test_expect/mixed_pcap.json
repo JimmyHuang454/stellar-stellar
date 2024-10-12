@@ -288,4 +288,11 @@
  		"l7_label_id":	"UNKNOWN",
  		"STREAM_DIR":	"DOUBLE",
  		"name":	"APP_PROTO_IDENTIFY_RESULT_42"
+ 	}, {
+ 		"Tuple4":	"192.168.58.54:56122-162.159.198.1:1701-17-0",
+ 		"STREAM_TYPE":	"UDP",
+ 		"l7_label_id":	[2521],
+ 		"l7_label_name":	["QUIC"],
+ 		"STREAM_DIR":	"DOUBLE",
+ 		"name":	"APP_PROTO_IDENTIFY_RESULT_43"
  	}]

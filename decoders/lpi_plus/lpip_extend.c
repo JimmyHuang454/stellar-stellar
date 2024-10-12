@@ -448,8 +448,7 @@ lpi_module_t* lpi_plus_extended_guess(struct lpi_plus_detect_context *ctx, lpi_p
 	}
 
 	//QUIC
-	if((sport==443 || dport==443 || sport==80 || dport==80 || sport==8443 || dport==8443) 
-		&& (lpi_proto==LPI_PROTO_UNKNOWN || lpi_proto==LPI_PROTO_UDP))
+	if((lpi_proto==LPI_PROTO_UNKNOWN || lpi_proto==LPI_PROTO_UDP))
 	{
 		if(lpi_plus_match_quic(ctx->current_is_c2s_flow, (const unsigned char *)payload, payload_sz))
 		{
