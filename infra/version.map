@@ -74,5 +74,7 @@ global:
     lpi_plus_exit;
 	lpi_plus_appid_subscribe;
 
+	monitor_on_init;
+	monitor_on_exit;
 local: *;
 };

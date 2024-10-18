@@ -52,6 +52,7 @@ stages:
       --suppress=unreachableCode
       --suppress=internalAstError
       --suppress=integerOverflow
+      --suppress=*:${CI_PROJECT_DIR}/infra/monitor/stellar-dump/*
   tags:
     - share
 

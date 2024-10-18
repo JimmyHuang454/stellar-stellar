@@ -8,7 +8,7 @@ extern "C"
 #include <stdbool.h>
 #include <sys/queue.h>
 
-#include "tuple.h"
+#include "tuple/tuple.h"
 #include "stellar/packet.h"
 
 #define PACKET_MAX_LAYERS 32

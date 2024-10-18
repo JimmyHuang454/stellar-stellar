@@ -45,6 +45,7 @@ if (CMAKE_CXX_CPPCHECK)
             "--suppress=unreachableCode"
             "--suppress=internalAstError"
             "--suppress=integerOverflow"
+            "--suppress=*:${CMAKE_SOURCE_DIR}/infra/monitor/stellar-dump/*"
     )
     set(CMAKE_C_CPPCHECK ${CMAKE_CXX_CPPCHECK})
 else()
@@ -84,6 +85,7 @@ add_subdirectory(infra)
 add_subdirectory(decoders)
 add_subdirectory(scripts)
 add_subdirectory(include)
+add_subdirectory(tools)
 add_subdirectory(test)
 
 install(DIRECTORY DESTINATION log COMPONENT PROGRAM)

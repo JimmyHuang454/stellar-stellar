@@ -7,6 +7,7 @@ extern "C"
 
 #include "tuple.h"
 #include "stellar/session.h"
+#include "session_manager_cfg.h"
 
 enum session_scan_flags
 {

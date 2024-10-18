@@ -1,0 +1,10 @@
+VERS_3.0{
+global: 
+	extern "C" {	
+		stellar_monitor_*;
+		monitor_*;
+		stm_*;
+		stellar_module_get_monitor;
+	};
+  local: *;
+};

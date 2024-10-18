@@ -65,6 +65,13 @@
     file = "log/stellar.log"
     level = "INFO"            # TRACE, DEBUG, INFO, WARN, ERROR, FATAL
 
+[monitor]
+    listen_port = 80
+    data_link_bind_port = 37008
+    connection_idle_timeout = 60    # second
+    cli_request_timeout = 3         # second
+    pktdump_task_max_num = 3
+
 [[module]]
     path = ""
     init = "packet_manager_on_init"
@@ -78,3 +85,8 @@
     exit = "session_manager_on_exit"
     thread_init = "session_manager_on_thread_init"
     thread_exit = "session_manager_on_thread_exit"
+
+[[module]]
+    path=""
+    init="monitor_on_init"
+    exit="monitor_on_exit"
