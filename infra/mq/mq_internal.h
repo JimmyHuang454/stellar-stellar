@@ -10,22 +10,12 @@ extern "C"
 
 #include <stdbool.h>
 
-enum mq_property
-{
-	STELLAR_MQ_DEATH_LETTER = 0,
-	STELLAR_MQ_PRIORITY_LOW = 1,
-	STELLAR_MQ_PRIORITY_MEDIUM,
-	STELLAR_MQ_PRIORITY_HIGH,
-	STELLAR_MQ_MAX
-};
-
 struct mq_message
 {
 	struct mq_runtime *rt;
     struct
     {
         int topic_id;
-		enum mq_property priority;
     } header;
     void *body;
     struct mq_message *next, *prev;
@@ -62,15 +52,21 @@ struct mq_schema
 };
 
 
+enum mq_property
+{
+	MQ_TYPE_MAILBOX	= 0,
+	MQ_TYPE_DEATH_LETTER = 1,
+	MQ_TYPE_MAX,
+};
+
 struct mq_runtime
 {
 	struct mq_schema *schema;
-	struct mq_message *priority_mq[STELLAR_MQ_MAX];// message list
-	size_t priority_mq_len[STELLAR_MQ_MAX];
+	struct mq_message *mq[MQ_TYPE_MAX];// message queue
+	size_t mq_len[MQ_TYPE_MAX];
 	bool is_cleaning;
 };
 
-int mq_runtime_publish_message_with_priority(struct mq_runtime *rt, int topic_id, void *msg, enum mq_property priority);
 int mq_runtime_publish_message_immediate(struct mq_runtime *rt, int topic_id, void *msg);
 
 #ifdef __cplusplus

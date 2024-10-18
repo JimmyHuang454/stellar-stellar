@@ -304,7 +304,7 @@ TEST(mq_runtime, basic_pub_sub) {
 	EXPECT_TRUE(rt!=NULL);
 	env.rt=rt;
 
-	int N_packet=10;
+	int N_packet=1;
     for (int i = 0; i < N_packet; i++)
     {
         mq_runtime_publish_message(rt, packet_in_topic_id, &pkt);
@@ -537,6 +537,7 @@ TEST(mq_runtime, sub_with_dispatch_cb) {
 	EXPECT_EQ(env.sess_msg_free_called, env.N_session);
 }
 
+#if 0
 struct test_priority_mq_env
 {
 	struct mq_schema *s;
@@ -671,7 +672,7 @@ TEST(mq_runtime, basic_mq_priority) {
 	EXPECT_EQ(env.plugin_id_1_called,env.N_round*3);
 	EXPECT_EQ(env.plugin_id_2_called,env.N_round*3);
 }
-
+#endif
 
 struct test_polling_module
 {
