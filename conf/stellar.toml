@@ -16,11 +16,6 @@ init="packet_manager_on_init"
 exit="packet_manager_on_exit"
 
 [[module]]
-path = ""
-init = "polling_manager_on_init"
-exit = "polling_manager_on_exit"
-
-[[module]]
 path=""
 init="session_manager_on_init"
 exit="session_manager_on_exit"

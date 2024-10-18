@@ -5,10 +5,9 @@
 #include "packet_io.h"
 #include "packet_internal.h"
 #include "packet_manager_internal.h"
-#include "polling_manager_internal.h"
 
 #include "stellar/stellar.h"
-#include "stellar/module_manager.h"
+#include "module_manager_interna.h"
 
 #define CORE_LOG_FATAL(format, ...) STELLAR_LOG_FATAL(__thread_local_logger, "core", format, ##__VA_ARGS__)
 #define CORE_LOG_ERROR(format, ...) STELLAR_LOG_ERROR(__thread_local_logger, "core", format, ##__VA_ARGS__)
@@ -51,7 +50,6 @@ static void *worker_thread(void *arg)
     struct packet_io *pkt_io = st->pkt_io;
     struct stellar_module_manager *mod_mgr = st->mod_mgr;
     struct mq_runtime *mq_rt = mq_runtime_new(st->mq_schema);
-    struct stellar_polling_manager *polling_mgr = stellar_module_get_polling_manager(mod_mgr);
     struct packet_manager *pkt_mgr = stellar_module_get_packet_manager(mod_mgr);
 
     snprintf(thread_name, sizeof(thread_name), "stellar:%d", thread_id);
@@ -106,11 +104,11 @@ static void *worker_thread(void *arg)
                 packet_io_egress(pkt_io, thread_id, pkt, 1);
                 packet_free(pkt);
             }
-            stellar_polling_dispatch(polling_mgr);
+            stellar_polling_dispatch(mod_mgr);
         }
 
     idle_tasks:
-        stellar_polling_dispatch(polling_mgr);
+        stellar_polling_dispatch(mod_mgr);
 
         if (nr_pkt_rcv == 0)
         {
