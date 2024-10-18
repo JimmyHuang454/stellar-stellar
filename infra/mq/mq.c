@@ -149,7 +149,7 @@ void mq_runtime_clean(struct mq_runtime *rt)
 	struct mq_topic *topic;
 	rt->is_cleaning=true;
 
-    for (int i = 0; i < MQ_TYPE_MAX; i++)
+    for (int i = 0; i < MQ_MAX; i++)
     {
         DL_FOREACH_SAFE(rt->mq[i], mq_elt, tmp)
         {
@@ -170,19 +170,27 @@ void mq_runtime_dispatch(struct mq_runtime *rt)
 {
 	struct mq_topic *topic=NULL;
 	struct mq_message *mq_elt=NULL, *mq_tmp=NULL;
-    while (rt->mq_len[MQ_TYPE_MAILBOX])
+    while (rt->mq_len[MQ_MAILBOX])
     {
-        DL_FOREACH_SAFE(rt->mq[MQ_TYPE_MAILBOX], mq_elt, mq_tmp)
+        DL_FOREACH_SAFE(rt->mq[MQ_MAILBOX], mq_elt, mq_tmp)
         {
-            DL_DELETE(rt->mq[MQ_TYPE_MAILBOX], mq_elt);
-            rt->mq_len[MQ_TYPE_MAILBOX] -= 1;
+            DL_DELETE(rt->mq[MQ_MAILBOX], mq_elt);
+            rt->mq_len[MQ_MAILBOX] -= 1;
             topic = (struct mq_topic *)utarray_eltptr(rt->schema->topic_array, (unsigned int)(mq_elt->header.topic_id));
             mq_dispatch_one_message(topic, mq_elt);
-            DL_APPEND(rt->mq[MQ_TYPE_DEATH_LETTER], mq_elt); // move to dlq list
-            rt->mq_len[MQ_TYPE_DEATH_LETTER] += 1;
+            if (rt->defer_enabled==true)
+            {
+				DL_APPEND(rt->mq[MQ_DEATH_LETTER], mq_elt); // move to dlq list
+                rt->mq_len[MQ_DEATH_LETTER] += 1;
+            }
+            else
+            {
+				if(topic->free_cb)topic->free_cb(mq_elt->body, topic->free_cb_arg);
+				FREE(mq_elt);
+            }
         }
     }
-    //mq_runtime_clean(rt);
+    mq_runtime_clean(rt);
 	return;
 }
 
@@ -215,8 +223,14 @@ int mq_runtime_publish_message(struct mq_runtime *rt, int topic_id, void *data)
 	msg->rt=rt;
 	msg->header.topic_id = topic_id;
 	msg->body = data;
-	DL_APPEND(rt->mq[MQ_TYPE_MAILBOX], msg);
-	rt->mq_len[MQ_TYPE_MAILBOX]+=1;
+	DL_APPEND(rt->mq[MQ_MAILBOX], msg);
+	rt->mq_len[MQ_MAILBOX]+=1;
+
+	if(rt->defer_enabled==false)
+	{
+		mq_runtime_dispatch(rt);
+	}
+
 	return 0;	
 }
 
@@ -248,6 +262,12 @@ struct mq_runtime *mq_runtime_new(struct mq_schema *s)
 	rt->schema=s;
 	rt->is_cleaning=false;
 	return rt;
+}
+
+void mq_runtime_defer(struct mq_runtime *rt)
+{
+	if(rt==NULL)return;
+	rt->defer_enabled=true;
 }
 
 void mq_runtime_free(struct mq_runtime *rt)

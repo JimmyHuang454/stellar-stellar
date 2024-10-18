@@ -54,17 +54,18 @@ struct mq_schema
 
 enum mq_property
 {
-	MQ_TYPE_MAILBOX	= 0,
-	MQ_TYPE_DEATH_LETTER = 1,
-	MQ_TYPE_MAX,
+	MQ_MAILBOX	= 0,
+	MQ_DEATH_LETTER = 1,
+	MQ_MAX,
 };
 
 struct mq_runtime
 {
 	struct mq_schema *schema;
-	struct mq_message *mq[MQ_TYPE_MAX];// message queue
-	size_t mq_len[MQ_TYPE_MAX];
+	struct mq_message *mq[MQ_MAX];// message queue
+	size_t mq_len[MQ_MAX];
 	bool is_cleaning;
+	bool defer_enabled;
 };
 
 int mq_runtime_publish_message_immediate(struct mq_runtime *rt, int topic_id, void *msg);

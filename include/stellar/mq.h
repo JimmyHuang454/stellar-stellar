@@ -42,6 +42,7 @@ int mq_schema_subscribe(struct mq_schema *s, int topic_id, on_msg_cb_func *on_ms
 
 struct mq_runtime;
 struct mq_runtime *mq_runtime_new(struct mq_schema *s);
+void mq_runtime_defer(struct mq_runtime *rt);
 void mq_runtime_free(struct mq_runtime *s);
 
 // return 0 if success, otherwise return -1
