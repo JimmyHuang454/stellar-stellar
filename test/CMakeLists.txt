@@ -1,8 +1,6 @@
 #add_subdirectory(packet_inject)
 add_subdirectory(packet_tool)
 add_subdirectory(session_debugger)
-#add_subdirectory(lpi_plugin)
-#add_subdirectory(debug_plugin)
 add_subdirectory(lpi_plus)
 #add_subdirectory(decoders/http)
 #add_subdirectory(decoders/socks)

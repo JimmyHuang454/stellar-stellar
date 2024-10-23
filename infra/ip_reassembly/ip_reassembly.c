@@ -7,8 +7,8 @@
 #include "packet_helper.h"
 #include "packet_internal.h"
 
-#define IP_DEFRAG_LOG_ERROR(format, ...) STELLAR_LOG_ERROR(__thread_local_logger, "ip ip_reass", format, ##__VA_ARGS__)
-#define IP_DEFRAG_LOG_INFO(format, ...) STELLAR_LOG_INFO(__thread_local_logger, "ip ip_reass", format, ##__VA_ARGS__)
+#define IP_REASSEMBLY_LOG_ERROR(format, ...) STELLAR_LOG_ERROR(__thread_local_logger, "IP reassembly", format, ##__VA_ARGS__)
+#define IP_REASSEMBLY_LOG_INFO(format, ...) STELLAR_LOG_INFO(__thread_local_logger, "IP reassembly", format, ##__VA_ARGS__)
 
 /*
  * https://datatracker.ietf.org/doc/html/rfc8200#section-4.5
@@ -132,22 +132,22 @@ struct ip_reassembly
             (stat)->ip6_##filed += n; \
     }
 
-#define IP_DEFRAG_ERROR_WITH_KEY(desc, key, ...)                                             \
-    do                                                                                       \
-    {                                                                                        \
-        char saddr_str[INET6_ADDRSTRLEN] = {0};                                              \
-        char daddr_str[INET6_ADDRSTRLEN] = {0};                                              \
-        if ((key)->ip_version == 4)                                                          \
-        {                                                                                    \
-            inet_ntop(AF_INET, &(key)->saddr.v4, saddr_str, INET6_ADDRSTRLEN);               \
-            inet_ntop(AF_INET, &(key)->daddr.v4, daddr_str, INET6_ADDRSTRLEN);               \
-        }                                                                                    \
-        else                                                                                 \
-        {                                                                                    \
-            inet_ntop(AF_INET6, &(key)->saddr.v6, saddr_str, INET6_ADDRSTRLEN);              \
-            inet_ntop(AF_INET6, &(key)->daddr.v6, daddr_str, INET6_ADDRSTRLEN);              \
-        }                                                                                    \
-        IP_DEFRAG_LOG_ERROR("%s (%s-%s 0x%0x)", (desc), saddr_str, daddr_str, (key)->ip_id); \
+#define IP_DEFRAG_ERROR_WITH_KEY(desc, key, ...)                                                 \
+    do                                                                                           \
+    {                                                                                            \
+        char saddr_str[INET6_ADDRSTRLEN] = {0};                                                  \
+        char daddr_str[INET6_ADDRSTRLEN] = {0};                                                  \
+        if ((key)->ip_version == 4)                                                              \
+        {                                                                                        \
+            inet_ntop(AF_INET, &(key)->saddr.v4, saddr_str, INET6_ADDRSTRLEN);                   \
+            inet_ntop(AF_INET, &(key)->daddr.v4, daddr_str, INET6_ADDRSTRLEN);                   \
+        }                                                                                        \
+        else                                                                                     \
+        {                                                                                        \
+            inet_ntop(AF_INET6, &(key)->saddr.v6, saddr_str, INET6_ADDRSTRLEN);                  \
+            inet_ntop(AF_INET6, &(key)->daddr.v6, daddr_str, INET6_ADDRSTRLEN);                  \
+        }                                                                                        \
+        IP_REASSEMBLY_LOG_ERROR("%s (%s-%s 0x%0x)", (desc), saddr_str, daddr_str, (key)->ip_id); \
     } while (0)
 
 static int frag_key_init(struct frag_key *key, const struct packet *pkt)
@@ -427,7 +427,7 @@ static struct packet *ip_reassembly_defrag_fq(struct ip_reassembly *ip_reass, st
     struct packet *pkt = packet_new(total_len);
     if (pkt == NULL)
     {
-        IP_DEFRAG_LOG_ERROR("unable to allocate memory");
+        IP_REASSEMBLY_LOG_ERROR("unable to allocate memory");
 
         // TODO stat
         goto error_out;
@@ -569,7 +569,7 @@ struct ip_reassembly *ip_reassembly_new(uint64_t timeout_ms, uint64_t fq_num, ui
     struct ip_reassembly *ip_reass = (struct ip_reassembly *)calloc(1, sizeof(struct ip_reassembly));
     if (ip_reass == NULL)
     {
-        IP_DEFRAG_LOG_ERROR("unable to allocate memory for ip_reassembly");
+        IP_REASSEMBLY_LOG_ERROR("unable to allocate memory for ip_reassembly");
         return NULL;
     }
 
@@ -586,7 +586,7 @@ struct ip_reassembly *ip_reassembly_new(uint64_t timeout_ms, uint64_t fq_num, ui
         struct frag_queue *fq = (struct frag_queue *)calloc(1, sizeof(struct frag_queue) + sizeof(struct frag) * ip_reass->fq_size);
         if (fq == NULL)
         {
-            IP_DEFRAG_LOG_ERROR("unable to allocate memory for frag_queue");
+            IP_REASSEMBLY_LOG_ERROR("unable to allocate memory for frag_queue");
             goto error_out;
         }
         TAILQ_INSERT_TAIL(&ip_reass->free_list, fq, tqe);
@@ -637,7 +637,7 @@ struct packet *ip_reassembly_defrag(struct ip_reassembly *ip_reass, struct packe
     struct frag_key key;
     if (frag_key_init(&key, pkt) != 0)
     {
-        IP_DEFRAG_LOG_ERROR("unable to init frag key");
+        IP_REASSEMBLY_LOG_ERROR("unable to init frag key");
         TAILQ_INSERT_TAIL(&ip_reass->evict_pkt, pkt, frag_tqe);
         return NULL;
     }
@@ -645,7 +645,7 @@ struct packet *ip_reassembly_defrag(struct ip_reassembly *ip_reass, struct packe
     struct frag frag;
     if (frag_init(&frag, pkt) != 0)
     {
-        IP_DEFRAG_LOG_ERROR("unable to init frag");
+        IP_REASSEMBLY_LOG_ERROR("unable to init frag");
         TAILQ_INSERT_TAIL(&ip_reass->evict_pkt, pkt, frag_tqe);
         return NULL;
     }
@@ -723,30 +723,30 @@ void ip_reassembly_print_stat(struct ip_reassembly *ip_reass)
 {
     if (ip_reass)
     {
-        IP_DEFRAG_LOG_INFO("ip_reass: %p, ip4_defrags_expected     : %lu", ip_reass, ip_reass->stat.ip4_defrags_expected);
-        IP_DEFRAG_LOG_INFO("ip_reass: %p, ip4_defrags_succeed      : %lu", ip_reass, ip_reass->stat.ip4_defrags_succeed);
-        IP_DEFRAG_LOG_INFO("ip_reass: %p, ip4_defrags_failed       : %lu", ip_reass, ip_reass->stat.ip4_defrags_failed);
+        IP_REASSEMBLY_LOG_INFO("ip_reass: %p, ip4_defrags_expected     : %lu", ip_reass, ip_reass->stat.ip4_defrags_expected);
+        IP_REASSEMBLY_LOG_INFO("ip_reass: %p, ip4_defrags_succeed      : %lu", ip_reass, ip_reass->stat.ip4_defrags_succeed);
+        IP_REASSEMBLY_LOG_INFO("ip_reass: %p, ip4_defrags_failed       : %lu", ip_reass, ip_reass->stat.ip4_defrags_failed);
 
-        IP_DEFRAG_LOG_INFO("ip_reass: %p, ip4_frags                : %lu", ip_reass, ip_reass->stat.ip4_frags);
-        IP_DEFRAG_LOG_INFO("ip_reass: %p, ip4_frags_freed          : %lu", ip_reass, ip_reass->stat.ip4_frags_freed);
-        IP_DEFRAG_LOG_INFO("ip_reass: %p, ip4_frags_buffered       : %lu", ip_reass, ip_reass->stat.ip4_frags_buffered);
-        IP_DEFRAG_LOG_INFO("ip_reass: %p, ip4_frags_no_buffer      : %lu", ip_reass, ip_reass->stat.ip4_frags_no_buffer);
-        IP_DEFRAG_LOG_INFO("ip_reass: %p, ip4_frags_timeout        : %lu", ip_reass, ip_reass->stat.ip4_frags_timeout);
-        IP_DEFRAG_LOG_INFO("ip_reass: %p, ip4_frags_invalid_length : %lu", ip_reass, ip_reass->stat.ip4_frags_invalid_length);
-        IP_DEFRAG_LOG_INFO("ip_reass: %p, ip4_frags_overlap        : %lu", ip_reass, ip_reass->stat.ip4_frags_overlap);
-        IP_DEFRAG_LOG_INFO("ip_reass: %p, ip4_frags_too_many       : %lu", ip_reass, ip_reass->stat.ip4_frags_too_many);
+        IP_REASSEMBLY_LOG_INFO("ip_reass: %p, ip4_frags                : %lu", ip_reass, ip_reass->stat.ip4_frags);
+        IP_REASSEMBLY_LOG_INFO("ip_reass: %p, ip4_frags_freed          : %lu", ip_reass, ip_reass->stat.ip4_frags_freed);
+        IP_REASSEMBLY_LOG_INFO("ip_reass: %p, ip4_frags_buffered       : %lu", ip_reass, ip_reass->stat.ip4_frags_buffered);
+        IP_REASSEMBLY_LOG_INFO("ip_reass: %p, ip4_frags_no_buffer      : %lu", ip_reass, ip_reass->stat.ip4_frags_no_buffer);
+        IP_REASSEMBLY_LOG_INFO("ip_reass: %p, ip4_frags_timeout        : %lu", ip_reass, ip_reass->stat.ip4_frags_timeout);
+        IP_REASSEMBLY_LOG_INFO("ip_reass: %p, ip4_frags_invalid_length : %lu", ip_reass, ip_reass->stat.ip4_frags_invalid_length);
+        IP_REASSEMBLY_LOG_INFO("ip_reass: %p, ip4_frags_overlap        : %lu", ip_reass, ip_reass->stat.ip4_frags_overlap);
+        IP_REASSEMBLY_LOG_INFO("ip_reass: %p, ip4_frags_too_many       : %lu", ip_reass, ip_reass->stat.ip4_frags_too_many);
 
-        IP_DEFRAG_LOG_INFO("ip_reass: %p, ip6_defrags_expected     : %lu", ip_reass, ip_reass->stat.ip6_defrags_expected);
-        IP_DEFRAG_LOG_INFO("ip_reass: %p, ip6_defrags_succeed      : %lu", ip_reass, ip_reass->stat.ip6_defrags_succeed);
-        IP_DEFRAG_LOG_INFO("ip_reass: %p, ip6_defrags_failed       : %lu", ip_reass, ip_reass->stat.ip6_defrags_failed);
+        IP_REASSEMBLY_LOG_INFO("ip_reass: %p, ip6_defrags_expected     : %lu", ip_reass, ip_reass->stat.ip6_defrags_expected);
+        IP_REASSEMBLY_LOG_INFO("ip_reass: %p, ip6_defrags_succeed      : %lu", ip_reass, ip_reass->stat.ip6_defrags_succeed);
+        IP_REASSEMBLY_LOG_INFO("ip_reass: %p, ip6_defrags_failed       : %lu", ip_reass, ip_reass->stat.ip6_defrags_failed);
 
-        IP_DEFRAG_LOG_INFO("ip_reass: %p, ip6_frags                : %lu", ip_reass, ip_reass->stat.ip6_frags);
-        IP_DEFRAG_LOG_INFO("ip_reass: %p, ip6_frags_freed          : %lu", ip_reass, ip_reass->stat.ip6_frags_freed);
-        IP_DEFRAG_LOG_INFO("ip_reass: %p, ip6_frags_buffered       : %lu", ip_reass, ip_reass->stat.ip6_frags_buffered);
-        IP_DEFRAG_LOG_INFO("ip_reass: %p, ip6_frags_no_buffer      : %lu", ip_reass, ip_reass->stat.ip6_frags_no_buffer);
-        IP_DEFRAG_LOG_INFO("ip_reass: %p, ip6_frags_timeout        : %lu", ip_reass, ip_reass->stat.ip6_frags_timeout);
-        IP_DEFRAG_LOG_INFO("ip_reass: %p, ip6_frags_invalid_length : %lu", ip_reass, ip_reass->stat.ip6_frags_invalid_length);
-        IP_DEFRAG_LOG_INFO("ip_reass: %p, ip6_frags_overlap        : %lu", ip_reass, ip_reass->stat.ip6_frags_overlap);
-        IP_DEFRAG_LOG_INFO("ip_reass: %p, ip6_frags_too_many       : %lu", ip_reass, ip_reass->stat.ip6_frags_too_many);
+        IP_REASSEMBLY_LOG_INFO("ip_reass: %p, ip6_frags                : %lu", ip_reass, ip_reass->stat.ip6_frags);
+        IP_REASSEMBLY_LOG_INFO("ip_reass: %p, ip6_frags_freed          : %lu", ip_reass, ip_reass->stat.ip6_frags_freed);
+        IP_REASSEMBLY_LOG_INFO("ip_reass: %p, ip6_frags_buffered       : %lu", ip_reass, ip_reass->stat.ip6_frags_buffered);
+        IP_REASSEMBLY_LOG_INFO("ip_reass: %p, ip6_frags_no_buffer      : %lu", ip_reass, ip_reass->stat.ip6_frags_no_buffer);
+        IP_REASSEMBLY_LOG_INFO("ip_reass: %p, ip6_frags_timeout        : %lu", ip_reass, ip_reass->stat.ip6_frags_timeout);
+        IP_REASSEMBLY_LOG_INFO("ip_reass: %p, ip6_frags_invalid_length : %lu", ip_reass, ip_reass->stat.ip6_frags_invalid_length);
+        IP_REASSEMBLY_LOG_INFO("ip_reass: %p, ip6_frags_overlap        : %lu", ip_reass, ip_reass->stat.ip6_frags_overlap);
+        IP_REASSEMBLY_LOG_INFO("ip_reass: %p, ip6_frags_too_many       : %lu", ip_reass, ip_reass->stat.ip6_frags_too_many);
     }
 }

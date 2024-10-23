@@ -10,14 +10,14 @@
 #include "utils_internal.h"
 #include "packet_internal.h"
 
-#define MARS_IO_LOG_ERROR(format, ...) STELLAR_LOG_ERROR(__thread_local_logger, "mars io", format, ##__VA_ARGS__)
-#define MARS_IO_LOG_INFO(format, ...) STELLAR_LOG_INFO(__thread_local_logger, "mars io", format, ##__VA_ARGS__)
+#define MARS_IO_LOG_ERROR(format, ...) STELLAR_LOG_ERROR(__thread_local_logger, "mars IO", format, ##__VA_ARGS__)
+#define MARS_IO_LOG_INFO(format, ...) STELLAR_LOG_INFO(__thread_local_logger, "mars IO", format, ##__VA_ARGS__)
 
 struct mars_io_cfg
 {
     char app_symbol[64];
     char dev_symbol[64];
-    uint64_t thread_num; // range [1, MAX_THREAD_NUM]
+    uint16_t thread_num; // range [1, MAX_THREAD_NUM]
     uint64_t cpu_mask[MAX_THREAD_NUM];
     uint64_t idle_yield_ms; // range: [0, 6000] (ms)
 
@@ -59,7 +59,7 @@ static struct mars_io_cfg *mars_io_cfg_new(const char *toml_file)
     int num = 0;
     ret += load_toml_str_config(toml_file, "packet_io.app_symbol", cfg->app_symbol);
     ret += load_toml_str_config(toml_file, "packet_io.dev_symbol", cfg->dev_symbol);
-    ret += load_toml_integer_config(toml_file, "packet_io.thread_num", &cfg->thread_num, 1, MAX_THREAD_NUM);
+    ret += load_toml_integer_config(toml_file, "packet_io.thread_num", (uint64_t *)&cfg->thread_num, 1, MAX_THREAD_NUM);
     ret += load_toml_integer_config(toml_file, "packet_io.idle_yield_ms", &cfg->idle_yield_ms, 0, 60000);
     num = load_toml_array_config(toml_file, "packet_io.cpu_mask", cfg->cpu_mask, MAX_THREAD_NUM);
     ret += load_toml_integer_config(toml_file, "packet_io.packet_pool.capacity", &cfg->capacity, 1, 4294967295);
@@ -255,11 +255,13 @@ static void origin_free_cb(struct packet *pkt, void *args)
     struct packet_origin *origin = packet_get_origin(pkt);
     marsio_buff_t *mbuff = (marsio_buff_t *)origin->ctx;
     struct packet_io_stat *stat = &mars_io->stat[origin->thr_idx];
+    struct packet_pool *pool = mars_io->pool[origin->thr_idx];
 
     stat->pkts_user_freed++;
     stat->bytes_user_freed += packet_get_raw_len(pkt);
 
     marsio_buff_free(mars_io->mr_ins, &mbuff, 1, 0, origin->thr_idx);
+    packet_pool_push(pool, pkt);
 }
 
 static struct packet *recv_packet(struct mars_io *mars_io, marsio_buff_t *mbuff, uint16_t thr_idx)

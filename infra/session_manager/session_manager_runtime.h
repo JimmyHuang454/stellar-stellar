@@ -15,6 +15,8 @@ extern "C"
 
 struct session_manager_config
 {
+    uint64_t instance_id;
+    uint16_t thread_num;
     uint64_t session_id_seed;
     uint64_t tcp_session_max;
     uint64_t udp_session_max;

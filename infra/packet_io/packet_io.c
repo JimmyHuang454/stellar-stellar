@@ -1,10 +1,6 @@
 #include "pcap_io.h"
 #include "mars_io.h"
-#include "log_internal.h"
 #include "utils_internal.h"
-
-#define PACKET_IO_LOG_ERROR(format, ...) STELLAR_LOG_ERROR(__thread_local_logger, "packet io", format, ##__VA_ARGS__)
-#define PACKET_IO_LOG_INFO(format, ...) STELLAR_LOG_INFO(__thread_local_logger, "packet io", format, ##__VA_ARGS__)
 
 struct packet_io
 {

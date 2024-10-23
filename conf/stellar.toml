@@ -68,8 +68,12 @@
     path = ""
     init = "packet_manager_on_init"
     exit = "packet_manager_on_exit"
+    thread_init = "packet_manager_on_thread_init"
+    thread_exit = "packet_manager_on_thread_exit"
 
 [[module]]
     path = ""
     init = "session_manager_on_init"
     exit = "session_manager_on_exit"
+    thread_init = "session_manager_on_thread_init"
+    thread_exit = "session_manager_on_thread_exit"

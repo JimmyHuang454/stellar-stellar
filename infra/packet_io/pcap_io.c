@@ -13,9 +13,9 @@
 #include "packet_internal.h"
 #include "utils_internal.h"
 
-#define PCAP_IO_LOG_FATAL(format, ...) STELLAR_LOG_FATAL(__thread_local_logger, "pcap io", format, ##__VA_ARGS__)
-#define PCAP_IO_LOG_ERROR(format, ...) STELLAR_LOG_ERROR(__thread_local_logger, "pcap io", format, ##__VA_ARGS__)
-#define PCAP_IO_LOG_INFO(format, ...) STELLAR_LOG_INFO(__thread_local_logger, "pcap io", format, ##__VA_ARGS__)
+#define PCAP_IO_LOG_FATAL(format, ...) STELLAR_LOG_FATAL(__thread_local_logger, "pcap IO", format, ##__VA_ARGS__)
+#define PCAP_IO_LOG_ERROR(format, ...) STELLAR_LOG_ERROR(__thread_local_logger, "pcap IO", format, ##__VA_ARGS__)
+#define PCAP_IO_LOG_INFO(format, ...) STELLAR_LOG_INFO(__thread_local_logger, "pcap IO", format, ##__VA_ARGS__)
 
 #define RING_BUFFER_MAX_SIZE (4096 * 1000)
 
@@ -30,7 +30,7 @@ struct pcap_io_cfg
 {
     char mode[16]; // pcapfile, pcaplist
     char pcap_path[PATH_MAX];
-    uint64_t thread_num; // range [1, MAX_THREAD_NUM]
+    uint16_t thread_num; // range [1, MAX_THREAD_NUM]
 
     // packet pool
     uint64_t capacity; // range: [1, 4294967295]
@@ -151,7 +151,7 @@ static struct pcap_io_cfg *pcap_io_cfg_new(const char *toml_file)
     int ret = 0;
     ret += load_toml_str_config(toml_file, "packet_io.mode", cfg->mode);
     ret += load_toml_str_config(toml_file, "packet_io.pcap_path", cfg->pcap_path);
-    ret += load_toml_integer_config(toml_file, "packet_io.thread_num", &cfg->thread_num, 1, MAX_THREAD_NUM);
+    ret += load_toml_integer_config(toml_file, "packet_io.thread_num", (uint64_t *)&cfg->thread_num, 1, MAX_THREAD_NUM);
     ret += load_toml_integer_config(toml_file, "packet_io.packet_pool.capacity", &cfg->capacity, 1, 4294967295);
     ret += load_toml_integer_config(toml_file, "packet_io.ip_reassembly.fail_action", &cfg->fail_action, 0, 1);
     ret += load_toml_integer_config(toml_file, "packet_io.ip_reassembly.timeout_ms", &cfg->timeout_ms, 1, 60000);
@@ -358,11 +358,13 @@ static void origin_free_cb(struct packet *pkt, void *args)
     struct packet_origin *origin = packet_get_origin(pkt);
     struct pcap_pkt *pcap_pkt = origin->ctx;
     struct packet_io_stat *stat = &pcap_io->stat[origin->thr_idx];
+    struct packet_pool *pool = pcap_io->pool[origin->thr_idx];
 
     stat->pkts_user_freed++;
     stat->bytes_user_freed += packet_get_raw_len(pkt);
 
     free(pcap_pkt);
+    packet_pool_push(pool, pkt);
 }
 
 static struct packet *recv_packet(struct pcap_io *pcap_io, struct pcap_pkt *pcap_pkt, uint16_t thr_idx)

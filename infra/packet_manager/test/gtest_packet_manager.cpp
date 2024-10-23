@@ -156,6 +156,7 @@ TEST(PACKET_MANAGER, SUBSCRIBER_PACKET_STAGE)
 	check_stat(curr_stat, &expect_stat);
 
 	// per-thread free
+	packet_manager_clean(pkt_mgr, thread_id);
 
 	// module free
 	packet_manager_free(pkt_mgr);
@@ -258,6 +259,7 @@ TEST(PACKET_MANAGER, CLAIM_PACKET)
 	check_stat(curr_stat, &expect_stat);
 
 	// per-thread free
+	packet_manager_clean(pkt_mgr, thread_id);
 
 	// module free
 	packet_manager_free(pkt_mgr);
@@ -340,6 +342,7 @@ TEST(PACKET_MANAGER, SCHEDULE_PACKET)
 	check_stat(curr_stat, &expect_stat);
 
 	// per-thread free
+	packet_manager_clean(pkt_mgr, thread_id);
 
 	// module free
 	packet_manager_free(pkt_mgr);
@@ -433,6 +436,7 @@ TEST(PACKET_MANAGER, SCHEDULE_CLAIMED_PACKET)
 	check_stat(curr_stat, &expect_stat);
 
 	// per-thread free
+	packet_manager_clean(pkt_mgr, thread_id);
 
 	// module free
 	packet_manager_free(pkt_mgr);

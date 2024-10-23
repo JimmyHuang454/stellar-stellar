@@ -7,8 +7,8 @@
 
 #include "packet_io.h"
 #include "log_internal.h"
-#include "packet_internal.h"
 #include "utils_internal.h"
+#include "packet_internal.h"
 #include "packet_manager_internal.h"
 #include "module_manager_interna.h"
 
@@ -60,12 +60,6 @@ static void *worker_thread(void *arg)
 
     __thread_local_logger = st->logger;
     stellar_module_manager_register_thread(mod_mgr, thread_id, mq_rt);
-
-    if (packet_manager_init(pkt_mgr, thread_id, mq_rt) != 0)
-    {
-        CORE_LOG_ERROR("unable to init packet manager");
-        return NULL;
-    }
 
     ATOMIC_SET(&thread->is_runing, 1);
     CORE_LOG_FATAL("worker thread %d runing", thread_id);
@@ -231,8 +225,6 @@ void stellar_free(struct stellar *st)
 {
     if (st)
     {
-        stellar_thread_join(st);
-
         packet_io_free(st->pkt_io);
         stellar_module_manager_free(st->mod_mgr);
         mq_schema_free(st->mq_schema);

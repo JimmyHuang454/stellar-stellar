@@ -26,10 +26,11 @@ struct packet_manager_stat
     } queue[PACKET_QUEUE_MAX]; // the last queue is for sending packets
 };
 
-struct packet_manager *packet_manager_new(struct mq_schema *mq_schema, uint64_t thread_num);
+struct packet_manager *packet_manager_new(struct mq_schema *mq_schema, uint16_t thread_num);
 void packet_manager_free(struct packet_manager *pkt_mgr);
 
 int packet_manager_init(struct packet_manager *pkt_mgr, uint16_t thread_id, struct mq_runtime *mq_rt);
+void packet_manager_clean(struct packet_manager *pkt_mgr, uint16_t thread_id);
 void packet_manager_ingress(struct packet_manager *pkt_mgr, uint16_t thread_id, struct packet *pkt);
 struct packet *packet_manager_egress(struct packet_manager *pkt_mgr, uint16_t thread_id);
 void packet_manager_dispatch(struct packet_manager *pkt_mgr, uint16_t thread_id);

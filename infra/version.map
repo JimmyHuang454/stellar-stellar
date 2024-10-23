@@ -52,11 +52,10 @@ global:
 	log_print;
 	log_check_level;
 
-	polling_manager_on_init;
-	polling_manager_on_exit;
-
 	packet_manager_on_init;
 	packet_manager_on_exit;
+	packet_manager_on_thread_init;
+	packet_manager_on_thread_exit;
 	packet_manager_new_packet_exdata_index;
 	packet_manager_subscribe;
 	packet_manager_claim_packet;
@@ -64,6 +63,8 @@ global:
 
 	session_manager_on_init;
 	session_manager_on_exit;
+	session_manager_on_thread_init;
+	session_manager_on_thread_exit;
 	session_manager_new_session_exdata_index;
 	session_manager_subscribe_tcp;
 	session_manager_subscribe_udp;
