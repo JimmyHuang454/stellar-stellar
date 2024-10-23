@@ -8,9 +8,7 @@ foreach(infra ${INFRA})
     add_subdirectory(${infra})
 endforeach()
 
-add_library(stellar_lib SHARED stellar_core.c stellar_stat.c)
-add_dependencies(stellar_lib ${WHOLE_ARCHIVE})
-
+add_library(stellar_lib SHARED stellar_core.c)
 set_target_properties(stellar_lib PROPERTIES LINK_FLAGS "-Wl,--version-script=${CMAKE_CURRENT_LIST_DIR}/version.map")
 target_link_libraries(stellar_lib PRIVATE pthread -Wl,--whole-archive ${WHOLE_ARCHIVE} -Wl,--no-whole-archive)
 
@@ -18,9 +16,7 @@ target_link_libraries(stellar_lib PUBLIC ${LIBS})
 target_link_options(stellar_lib PRIVATE -rdynamic)
 set_target_properties(stellar_lib PROPERTIES OUTPUT_NAME "stellar")
 
-add_executable(stellar main.c stellar_core.c stellar_stat.c)
-add_dependencies(stellar_lib ${WHOLE_ARCHIVE})
-
+add_executable(stellar main.c stellar_core.c)
 set_target_properties(stellar PROPERTIES LINK_FLAGS "-Wl,--version-script=${CMAKE_CURRENT_LIST_DIR}/version.map")
 target_link_libraries(stellar PRIVATE pthread -Wl,--whole-archive ${WHOLE_ARCHIVE} -Wl,--no-whole-archive ${LIBS})
 target_link_options(stellar PRIVATE -rdynamic)

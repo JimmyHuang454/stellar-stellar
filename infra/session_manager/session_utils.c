@@ -214,7 +214,7 @@ struct tcp_segment *session_get_tcp_segment(struct session *sess)
     }
     else
     {
-        struct tcp_segment *seg = tcp_reassembly_pop(half->assembler);
+        struct tcp_segment *seg = tcp_reassembly_pop(half->tcp_reass);
         if (seg)
         {
             session_inc_stat(sess, type, STAT_TCP_SEGMENTS_REORDERED, 1);

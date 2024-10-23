@@ -5,7 +5,7 @@ extern "C"
 {
 #endif
 
-#include "utils.h"
+#include "utils_internal.h"
 #include <stdio.h>
 #include <string.h>
 #include <stdbool.h>

@@ -6,9 +6,8 @@ extern "C"
 #endif
 
 #include <stdint.h>
-#include <limits.h>
 
-#include "utils.h"
+#include "stellar/packet.h"
 
 struct packet_io_stat
 {
@@ -23,13 +22,6 @@ struct packet_io_stat
     uint64_t keep_alive_pkts;
     uint64_t keep_alive_bytes;
 
-    // raw packet
-    uint64_t raw_pkts_rx;
-    uint64_t raw_bytes_rx;
-
-    uint64_t raw_pkts_tx;
-    uint64_t raw_bytes_tx;
-
     // drop packet
     uint64_t pkts_dropped;
     uint64_t bytes_dropped;
@@ -38,43 +30,22 @@ struct packet_io_stat
     uint64_t pkts_injected;
     uint64_t bytes_injected;
 
-    // ctrl packet
-    uint64_t ctrl_pkts_rx;
-    uint64_t ctrl_bytes_rx;
-
-    uint64_t ctrl_pkts_tx;
-    uint64_t ctrl_bytes_tx;
+    // user freed
+    uint64_t pkts_user_freed;
+    uint64_t bytes_user_freed;
 } __attribute__((aligned(64)));
 
-enum packet_io_mode
-{
-    PACKET_IO_PCAPFILE = 0,
-    PACKET_IO_PCAPLIST = 1,
-    PACKET_IO_MARSIO = 2,
-};
-
-struct packet_io_config
-{
-    enum packet_io_mode mode;
-    char pcap_path[PATH_MAX];
-    char app_symbol[64];
-    char dev_symbol[64];
-    uint16_t nr_worker_thread; // range [1, MAX_THREAD_NUM]
-    uint16_t cpu_mask[MAX_THREAD_NUM];
-    uint64_t idle_yield_interval_ms; // range: [0, 6000] (ms)
-};
-
-struct packet;
 struct packet_io;
 struct packet_io *packet_io_new(const char *toml_file);
 void packet_io_free(struct packet_io *pkt_io);
 int packet_io_isbreak(struct packet_io *pkt_io);
 
 int packet_io_init(struct packet_io *pkt_io, uint16_t thr_idx);
-uint16_t packet_io_ingress(struct packet_io *pkt_io, uint16_t thr_idx, struct packet *pkts, uint16_t nr_pkts);
-void packet_io_egress(struct packet_io *pkt_io, uint16_t thr_idx, struct packet *pkts, uint16_t nr_pkts);
-void packet_io_drop(struct packet_io *pkt_io, uint16_t thr_idx, struct packet *pkts, uint16_t nr_pkts);
+int packet_io_recv(struct packet_io *pkt_io, uint16_t thr_idx, struct packet *pkts[], int nr_pkts);
+void packet_io_send(struct packet_io *pkt_io, uint16_t thr_idx, struct packet *pkts[], int nr_pkts);
+void packet_io_drop(struct packet_io *pkt_io, uint16_t thr_idx, struct packet *pkts[], int nr_pkts);
 void packet_io_yield(struct packet_io *pkt_io, uint16_t thr_idx);
+void packet_io_polling(struct packet_io *pkt_io, uint16_t thr_idx);
 struct packet_io_stat *packet_io_stat(struct packet_io *pkt_io, uint16_t thr_idx);
 
 #ifdef __cplusplus

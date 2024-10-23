@@ -6,7 +6,7 @@
 #include "stellar/session_manager.h"
 #include "stellar/module_manager.h"
 
-#include "utils.h"
+#include "utils_internal.h"
 #include "session_internal.h"
 #include "session_manager_runtime.h"
 
@@ -14,7 +14,6 @@
 
 #pragma GCC diagnostic ignored "-Wunused-parameter"
 #pragma GCC diagnostic ignored "-Wunused-function"
-
 
 struct session_manager_schema
 {
@@ -133,6 +132,10 @@ fast_path:
 static void on_packet_output(enum packet_stage stage, struct packet *pkt, void *args)
 {
     struct session_manager *sess_mgr = (struct session_manager *)args;
+    struct stellar_module_manager *mod_mgr = sess_mgr->mod_mgr;
+    int thread_id = stellar_module_manager_get_thread_id(mod_mgr);
+    struct session_manager_runtime *sess_mgr_rt = sess_mgr->runtime[thread_id];
+
     struct session *sess = (struct session *)packet_get_exdata(pkt, sess_mgr->schema->pkt_exdata_idx);
     if (sess)
     {
@@ -157,11 +160,17 @@ static void on_packet_output(enum packet_stage stage, struct packet *pkt, void *
         session_set_current_packet(sess, NULL);
         session_set_flow_type(sess, FLOW_TYPE_NONE);
     }
+
+    if (packet_get_origin(pkt) == NULL)
+    {
+        session_manager_runtime_record_duplicated_packet(sess_mgr_rt, pkt);
+    }
 }
 
 static void clean_session(struct session_manager_runtime *sess_mgr_rt, uint64_t now_ms)
 {
 #define MAX_CLEANED_SESS 1024
+    char buffer[4096] = {0};
     struct session *sess = NULL;
     struct session *cleaned_sess[MAX_CLEANED_SESS] = {NULL};
 
@@ -169,6 +178,16 @@ static void clean_session(struct session_manager_runtime *sess_mgr_rt, uint64_t 
     for (uint64_t j = 0; j < used; j++)
     {
         sess = cleaned_sess[j];
+
+        session_to_str(sess, 0, buffer, sizeof(buffer));
+        SESSION_MANAGER_LOG_INFO("session free: %s", buffer);
+
+        // TODO publish session free msg
+        // TODO mq_runtime_dispatch_immediate()
+
+        struct exdata_runtime *exdata_rt = (struct exdata_runtime *)session_get_user_data(sess);
+        exdata_runtime_free(exdata_rt);
+
         session_manager_runtime_free_session(sess_mgr_rt, sess);
     }
 }
@@ -235,8 +254,6 @@ struct session_manager_schema *session_manager_schema_new(struct packet_manager 
         SESSION_MANAGER_LOG_ERROR("failed to create exdata_schema");
         goto error_out;
     }
-
-    // TODO register polling
 
     sess_mgr_schema->mq = mq;
     sess_mgr_schema->pkt_exdata_idx = packet_manager_new_packet_exdata_index(pkt_mgr, "session_manager", NULL, NULL);
@@ -316,19 +333,16 @@ void session_manager_free(struct session_manager *sess_mgr)
 
 struct session_manager *session_manager_new(struct stellar_module_manager *mod_mgr, struct packet_manager *pkt_mgr, struct mq_schema *mq_schema, const char *toml_file)
 {
-    assert(pkt_mgr);
-    assert(mq_schema);
-    assert(toml_file);
 
     uint64_t thread_num;
     uint64_t instance_id;
     uint64_t now_ms = clock_get_real_time_ms();
 
-    if (load_and_validate_toml_integer_config(toml_file, "instance.id", (uint64_t *)&instance_id, 0, 4095))
+    if (load_toml_integer_config(toml_file, "instance.id", (uint64_t *)&instance_id, 0, 4095))
     {
         return NULL;
     }
-    if (load_and_validate_toml_integer_config(toml_file, "packet_io.nr_worker_thread", (uint64_t *)&thread_num, 0, MAX_THREAD_NUM))
+    if (load_toml_integer_config(toml_file, "packet_io.thread_num", (uint64_t *)&thread_num, 0, MAX_THREAD_NUM))
     {
         return NULL;
     }

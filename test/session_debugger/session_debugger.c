@@ -6,8 +6,8 @@
 #include <limits.h>
 #include <pthread.h>
 
-#include "utils.h"
 #include "packet_dump.h"
+#include "utils_internal.h"
 #include "session_internal.h"
 
 #include "stellar/log.h"
@@ -286,7 +286,6 @@ error_out:
 struct stellar_module *session_debugger_on_init(struct stellar_module_manager *mod_mgr)
 {
     assert(mod_mgr);
-
 
     struct session_manager *sess_mgr = stellar_module_get_session_manager(mod_mgr);
     assert(sess_mgr);

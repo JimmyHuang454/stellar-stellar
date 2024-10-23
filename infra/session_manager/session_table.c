@@ -15,7 +15,7 @@ struct session_table
     void *arg;
     uint64_t count;
 
-    struct session_list lru_list;
+    struct session_queue lru_list;
 };
 
 /******************************************************************************

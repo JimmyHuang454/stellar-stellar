@@ -104,7 +104,7 @@ static inline void hexdump_to_fd(int fd, uint32_t idx, const char *data, uint16_
 }
 
 // key: "a.b.c"
-static inline const char *get_toml_value_from_hierarchical_key(toml_table_t *root, const char *key)
+static inline const char *get_toml_raw_by_hierarchical_key(toml_table_t *root, const char *key)
 {
     toml_table_t *table = root;
 
@@ -135,7 +135,38 @@ static inline const char *get_toml_value_from_hierarchical_key(toml_table_t *roo
     return toml_raw_in(root, key);
 }
 
-static inline int load_and_validate_toml_integer_config(const char *toml_file, const char *key, uint64_t *val, uint64_t min, uint64_t max)
+static inline toml_array_t *get_toml_array_by_hierarchical_key(toml_table_t *root, const char *key)
+{
+    toml_table_t *table = root;
+
+    char *saveptr;
+    char *dup_key = strdup(key);
+    char *token = strtok_r(dup_key, ".", &saveptr);
+
+    while (token != NULL)
+    {
+        table = toml_table_in(table, token);
+        if (table == NULL)
+        {
+            free(dup_key);
+            return NULL;
+        }
+
+        if (strchr(saveptr, '.') == NULL)
+        {
+            toml_array_t *arr = toml_array_in(table, saveptr);
+            free(dup_key);
+            return arr;
+        }
+
+        token = strtok_r(NULL, ".", &saveptr);
+    }
+
+    free(dup_key);
+    return toml_array_in(root, key);
+}
+
+static inline int load_toml_integer_config(const char *toml_file, const char *key, uint64_t *val, uint64_t min, uint64_t max)
 {
     int ret = -1;
     char errbuf[200];
@@ -157,7 +188,7 @@ static inline int load_and_validate_toml_integer_config(const char *toml_file, c
         goto error_out;
     }
 
-    ptr = get_toml_value_from_hierarchical_key(root, key);
+    ptr = get_toml_raw_by_hierarchical_key(root, key);
     if (ptr == NULL)
     {
         STELLAR_LOG_ERROR(__thread_local_logger, "config", "config file missing %s", key);
@@ -184,7 +215,7 @@ error_out:
     return ret;
 }
 
-static inline int load_and_validate_toml_double_config(const char *toml_file, const char *key, double *val, double min, double max)
+static inline int load_toml_double_config(const char *toml_file, const char *key, double *val, double min, double max)
 {
     int ret = -1;
     char errbuf[200];
@@ -206,7 +237,7 @@ static inline int load_and_validate_toml_double_config(const char *toml_file, co
         goto error_out;
     }
 
-    ptr = get_toml_value_from_hierarchical_key(root, key);
+    ptr = get_toml_raw_by_hierarchical_key(root, key);
     if (ptr == NULL)
     {
         STELLAR_LOG_ERROR(__thread_local_logger, "config", "config file missing %s", key);
@@ -221,6 +252,104 @@ static inline int load_and_validate_toml_double_config(const char *toml_file, co
     }
 
     ret = 0;
+error_out:
+    if (root != NULL)
+    {
+        toml_free(root);
+    }
+    if (fp)
+    {
+        fclose(fp);
+    }
+    return ret;
+}
+
+static inline int load_toml_str_config(const char *toml_file, const char *key, char *val)
+{
+    int ret = -1;
+    char errbuf[200];
+    const char *ptr = NULL;
+    FILE *fp = NULL;
+    toml_table_t *root = NULL;
+
+    fp = fopen(toml_file, "r");
+    if (fp == NULL)
+    {
+        STELLAR_LOG_ERROR(__thread_local_logger, "config", "config file %s open failed, %s", toml_file, strerror(errno));
+        return -1;
+    }
+
+    root = toml_parse_file(fp, errbuf, sizeof(errbuf));
+    if (root == NULL)
+    {
+        STELLAR_LOG_ERROR(__thread_local_logger, "config", "config file %s parse failed, %s", toml_file, errbuf);
+        goto error_out;
+    }
+
+    ptr = get_toml_raw_by_hierarchical_key(root, key);
+    if (ptr == NULL)
+    {
+        STELLAR_LOG_ERROR(__thread_local_logger, "config", "config file missing %s", key);
+        goto error_out;
+    }
+    memcpy(val, ptr + 1, strlen(ptr) - 2);
+    ret = 0;
+
+error_out:
+    if (root != NULL)
+    {
+        toml_free(root);
+    }
+    if (fp)
+    {
+        fclose(fp);
+    }
+    return ret;
+}
+
+static inline int load_toml_array_config(const char *toml_file, const char *key, uint64_t val[], uint64_t size)
+{
+    int ret = 0;
+    char errbuf[200];
+    const char *ptr = NULL;
+    toml_array_t *arr = NULL;
+    FILE *fp = NULL;
+    toml_table_t *root = NULL;
+    uint64_t loop = 0;
+
+    fp = fopen(toml_file, "r");
+    if (fp == NULL)
+    {
+        STELLAR_LOG_ERROR(__thread_local_logger, "config", "config file %s open failed, %s", toml_file, strerror(errno));
+        return -1;
+    }
+
+    root = toml_parse_file(fp, errbuf, sizeof(errbuf));
+    if (root == NULL)
+    {
+        STELLAR_LOG_ERROR(__thread_local_logger, "config", "config file %s parse failed, %s", toml_file, errbuf);
+        goto error_out;
+    }
+
+    arr = get_toml_array_by_hierarchical_key(root, key);
+    {
+        STELLAR_LOG_ERROR(__thread_local_logger, "config", "config file missing %s", key);
+        goto error_out;
+    }
+
+    loop = MIN((uint64_t)toml_array_nelem(arr), size);
+    for (uint64_t i = 0; i < loop; i++)
+    {
+        ptr = toml_raw_at(arr, i);
+        if (ptr == NULL)
+        {
+            STELLAR_LOG_ERROR(__thread_local_logger, "config", "config file missing %s[%d]", key, i);
+            goto error_out;
+        }
+        val[i] = atoll(ptr);
+    }
+
+    ret = loop;
 error_out:
     if (root != NULL)
     {

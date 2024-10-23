@@ -55,6 +55,9 @@ target_link_libraries(gtest_packet_filter packet_manager gtest)
 add_executable(gtest_packet_ldbc gtest_packet_ldbc.cpp)
 target_link_libraries(gtest_packet_ldbc packet_manager gtest)
 
+add_executable(gtest_packet_pool gtest_packet_pool.cpp)
+target_link_libraries(gtest_packet_pool packet_manager gtest)
+
 add_executable(gtest_packet_manager gtest_packet_manager.cpp)
 target_link_libraries(gtest_packet_manager packet_manager gtest)
 
@@ -78,6 +81,7 @@ gtest_discover_tests(gtest_packet_parser)
 gtest_discover_tests(gtest_packet_builder)
 gtest_discover_tests(gtest_packet_filter)
 gtest_discover_tests(gtest_packet_ldbc)
+gtest_discover_tests(gtest_packet_pool)
 gtest_discover_tests(gtest_packet_manager)
 
 file(COPY ../../../conf/ DESTINATION ./conf/)

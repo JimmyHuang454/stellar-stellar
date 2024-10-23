@@ -9,7 +9,7 @@ extern "C"
 
 extern __thread struct logger *__thread_local_logger;
 
-struct logger *log_new(const char *config_file);
+struct logger *log_new(const char *toml_file);
 void log_free(struct logger *logger);
 void log_reload_level(struct logger *logger);
 

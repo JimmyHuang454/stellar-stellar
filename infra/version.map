@@ -36,18 +36,8 @@ global:
 	session_get_stat;
 	session_get0_readable_addr;
 	session_set_discard;
-	session_manager_new_session_exdata_index;
 	session_get_exdata;
 	session_set_exdata;
-	session_manager_subscribe_tcp;
-	session_manager_subscribe_udp;
-	session_manager_subscribe_tcp_stream;
-
-	stellar_session_plugin_register;
-	stellar_session_plugin_register_with_hooks;
-	stellar_session_plugin_dettach_current_session;
-	stellar_packet_plugin_register;
-	stellar_polling_plugin_register;
 
 	stellar_new;
 	stellar_run;
@@ -67,9 +57,18 @@ global:
 
 	packet_manager_on_init;
 	packet_manager_on_exit;
+	packet_manager_new_packet_exdata_index;
+	packet_manager_subscribe;
+	packet_manager_claim_packet;
+	packet_manager_schedule_packet;
 
 	session_manager_on_init;
 	session_manager_on_exit;
+	session_manager_new_session_exdata_index;
+	session_manager_subscribe_tcp;
+	session_manager_subscribe_udp;
+	session_manager_subscribe_control_packet;
+	session_manager_subscribe_tcp_stream;
 
     http_message_*;
     http_decoder_init;
