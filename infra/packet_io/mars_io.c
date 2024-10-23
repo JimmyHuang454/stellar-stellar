@@ -318,6 +318,8 @@ static void send_packet(struct mars_io *mars_io, struct packet *pkt, uint16_t th
     int len = packet_get_raw_len(pkt);
     struct packet_origin *origin = packet_get_origin(pkt);
 
+    // TODO check len vs MTU, if len > MTU, fragment it
+
     if (origin->type == ORIGIN_TYPE_MR)
     {
         mbuff = (marsio_buff_t *)origin->ctx;
