@@ -45,43 +45,43 @@ static void session_inputs_to_str(int inputs, char *buff, int len)
     int nused = 0;
     if (inputs & TCP_SYN)
     {
-        nused += snprintf(buff + nused, len - nused, "TCP_SYN ");
+        nused += snprintf(buff + nused, len - nused, "TCP_SYN");
     }
     if (inputs & TCP_SYN_ACK)
     {
-        nused += snprintf(buff + nused, len - nused, "TCP_SYN_ACK ");
+        nused += snprintf(buff + nused, len - nused, "TCP_SYN_ACK");
     }
     if (inputs & TCP_FIN)
     {
-        nused += snprintf(buff + nused, len - nused, "TCP_FIN ");
+        nused += snprintf(buff + nused, len - nused, "TCP_FIN");
     }
     if (inputs & TCP_RST)
     {
-        nused += snprintf(buff + nused, len - nused, "TCP_RST ");
+        nused += snprintf(buff + nused, len - nused, "TCP_RST");
     }
     if (inputs & TCP_DATA)
     {
-        nused += snprintf(buff + nused, len - nused, "TCP_DATA ");
+        nused += snprintf(buff + nused, len - nused, "TCP_DATA");
     }
     if (inputs & UDP_DATA)
     {
-        nused += snprintf(buff + nused, len - nused, "UDP_DATA ");
+        nused += snprintf(buff + nused, len - nused, "UDP_DATA");
     }
     if (inputs & TIMEOUT)
     {
-        nused += snprintf(buff + nused, len - nused, "TIMEOUT ");
+        nused += snprintf(buff + nused, len - nused, "TIMEOUT");
     }
     if (inputs & LRU_EVICT)
     {
-        nused += snprintf(buff + nused, len - nused, "LRU_EVICT ");
+        nused += snprintf(buff + nused, len - nused, "LRU_EVICT");
     }
     if (inputs & PORT_REUSE_EVICT)
     {
-        nused += snprintf(buff + nused, len - nused, "PORT_REUSE_EVICT ");
+        nused += snprintf(buff + nused, len - nused, "PORT_REUSE_EVICT");
     }
     if (inputs & USER_CLOSE)
     {
-        nused += snprintf(buff + nused, len - nused, "USER_CLOSE ");
+        nused += snprintf(buff + nused, len - nused, "USER_CLOSE");
     }
 }
 

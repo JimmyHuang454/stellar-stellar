@@ -530,7 +530,7 @@ struct stellar_module *session_manager_on_init(struct stellar_module_manager *mo
     }
     stellar_module_set_ctx(sess_mgr_mod, sess_mgr);
 
-    SESSION_MANAGER_LOG_FATAL("session_manager initialized");
+    SESSION_MANAGER_LOG_FATAL("session_manager init");
     return sess_mgr_mod;
 }
 
@@ -542,7 +542,7 @@ void session_manager_on_exit(struct stellar_module_manager *mod_mgr __attribute_
 
         session_manager_free(sess_mgr);
         stellar_module_free(mod);
-        SESSION_MANAGER_LOG_FATAL("session_manager exited");
+        SESSION_MANAGER_LOG_FATAL("session_manager exit");
     }
 }
 
