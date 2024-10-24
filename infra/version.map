@@ -12,7 +12,7 @@ global:
 	packet_get_action;
 	packet_get_raw_data;
 	packet_get_raw_len;
-	packet_get_payload;
+	packet_get_payload_data;
 	packet_get_payload_len;
 	packet_build_tcp;
 	packet_build_udp;

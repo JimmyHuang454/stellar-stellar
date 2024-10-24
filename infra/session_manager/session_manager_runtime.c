@@ -1102,6 +1102,7 @@ void session_manager_runtime_free_session(struct session_manager_runtime *sess_m
           session_set_current_state(sess, SESSION_STATE_INIT);
           session_set_current_packet(sess, NULL);
           session_set_flow_type(sess, FLOW_TYPE_NONE);
+          session_init(sess);
           session_pool_push(sess_mgr_rt->sess_pool, sess);
           sess = NULL;
      }

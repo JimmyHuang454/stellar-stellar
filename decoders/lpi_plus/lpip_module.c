@@ -300,7 +300,7 @@ static void lpi_plus_on_session(struct session *sess, struct packet *pkt, void *
 	if(exdata->ctx.detected_pkt_cnt>=env->max_pkts)return;
 
 	uint16_t payload_len=packet_get_payload_len(pkt);
-	const char *payload=packet_get_payload(pkt);
+	const char *payload=packet_get_payload_data(pkt);
 	if (payload!=NULL && payload_len>0)//detect packet with payload only
 	{
         lpi_plus_context_update(sess, &exdata->ctx, payload, payload_len);
