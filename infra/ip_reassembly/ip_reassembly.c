@@ -529,19 +529,18 @@ static struct packet *ip_reassembly_defrag_fq(struct ip_reassembly *ip_reass, st
     // create a new packet
     packet_parse(pkt, ptr, total_len);
     packet_set_defraged(pkt);
+    memcpy(&pkt->meta, &first->pkt->meta, sizeof(struct metadata));
 
-    frag = &fq->frags[IP_FIRST_FRAG_IDX];
-    packet_push_frag(pkt, frag->pkt);
-    frag->pkt = NULL;
+    packet_push_frag(pkt, first->pkt);
+    first->pkt = NULL;
     for (uint32_t i = IP_MIN_FRAG_NUM; i < fq->next_fill; i++)
     {
         frag = &fq->frags[i];
         packet_push_frag(pkt, frag->pkt);
         frag->pkt = NULL;
     }
-    frag = &fq->frags[IP_LAST_FRAG_IDX];
-    packet_push_frag(pkt, frag->pkt);
-    frag->pkt = NULL;
+    packet_push_frag(pkt, last->pkt);
+    last->pkt = NULL;
 
     STAT_INC(&ip_reass->stat, defrags_succeed, &fq->key)
     ip_reassembly_del_fq(ip_reass, fq);
