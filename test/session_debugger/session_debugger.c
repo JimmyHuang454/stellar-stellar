@@ -12,7 +12,7 @@
 
 #include "stellar/log.h"
 #include "stellar/module_manager.h"
-#include "stellar/session_manager.h"
+#include "stellar/session.h"
 
 #pragma GCC diagnostic ignored "-Wunused-parameter"
 

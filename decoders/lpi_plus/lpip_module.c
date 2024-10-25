@@ -15,7 +15,7 @@
 
 #include "stellar/utils.h"
 #include "stellar/packet.h"
-#include "stellar/session_manager.h"
+#include "stellar/session.h"
 
 #include "appid/appid_internal.h"
 

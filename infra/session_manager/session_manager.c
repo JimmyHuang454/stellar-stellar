@@ -2,7 +2,7 @@
 #include <stdlib.h>
 
 #include "stellar/packet.h"
-#include "stellar/session_manager.h"
+#include "stellar/session.h"
 
 #include "utils_internal.h"
 #include "session_internal.h"

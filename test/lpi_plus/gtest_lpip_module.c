@@ -8,7 +8,6 @@
 
 #include "stellar/appid.h"
 #include "stellar/module_manager.h"
-#include "stellar/session_manager.h"
 #include "stellar/session.h"
 #include "stellar/utils.h"
 
