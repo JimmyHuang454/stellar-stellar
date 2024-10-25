@@ -6,7 +6,7 @@ extern "C"
 #endif
 
 #include "stellar/mq.h"
-#include "stellar/packet_manager.h"
+#include "stellar/packet.h"
 
 #define PACKET_QUEUE_MAX (PACKET_STAGE_MAX + 1)
 

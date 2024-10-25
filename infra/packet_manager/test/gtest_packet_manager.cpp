@@ -2,7 +2,7 @@
 
 #include "packet_parser.h"
 #include "packet_internal.h"
-#include "packet_manager_internal.h"
+#include "packet_manager.h"
 
 /******************************************************************************
  * [Protocols in frame: eth:ethertype:ip:ipv6:tcp]
@@ -99,7 +99,7 @@ TEST(PACKET_MANAGER, NEW_FREE)
 #endif
 
 #if 1
-static void on_packet_stage(enum packet_stage stage, struct packet *pkt, void *args)
+static void on_packet_stage(struct packet *pkt, enum packet_stage stage, void *args)
 {
 	printf("on_packet_stage: %s\n", packet_stage_to_str(stage));
 
@@ -178,7 +178,7 @@ static void packet_claimed(struct packet *pkt, void *args)
 	free(str);
 }
 
-static void claim_packet_success(enum packet_stage stage, struct packet *pkt, void *args)
+static void claim_packet_success(struct packet *pkt, enum packet_stage stage, void *args)
 {
 	struct packet_manager *pkt_mgr = (struct packet_manager *)args;
 
@@ -193,7 +193,7 @@ static void claim_packet_success(enum packet_stage stage, struct packet *pkt, vo
 	count++;
 }
 
-static void claim_packet_failed(enum packet_stage stage, struct packet *pkt, void *args)
+static void claim_packet_failed(struct packet *pkt, enum packet_stage stage, void *args)
 {
 	struct packet_manager *pkt_mgr = (struct packet_manager *)args;
 
@@ -271,7 +271,7 @@ TEST(PACKET_MANAGER, CLAIM_PACKET)
 #endif
 
 #if 1
-static void on_packet_stage_schedule_packet(enum packet_stage stage, struct packet *pkt, void *args)
+static void on_packet_stage_schedule_packet(struct packet *pkt, enum packet_stage stage, void *args)
 {
 	struct packet_manager *pkt_mgr = (struct packet_manager *)args;
 
@@ -365,7 +365,7 @@ static void schedule_claimed_packet(struct packet *pkt, void *args)
 	packet_manager_schedule_packet(pkt_mgr, thread_id, pkt, PACKET_STAGE_POSTROUTING);
 }
 
-static void on_packet_stage_claim_packet_to_schedule(enum packet_stage stage, struct packet *pkt, void *args)
+static void on_packet_stage_claim_packet_to_schedule(struct packet *pkt, enum packet_stage stage, void *args)
 {
 	struct packet_manager *pkt_mgr = (struct packet_manager *)args;
 

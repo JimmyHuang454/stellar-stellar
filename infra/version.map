@@ -2,10 +2,8 @@ LIBSTELLAR_DEVEL {
 global:
 	packet_get_layer_count;
 	packet_get_layer_by_idx;
-
 	packet_get_tunnel_count;
 	packet_get_tunnel_by_idx;
-
 	packet_prepend_sids;
 	packet_get_direction;
 	packet_set_action;
@@ -17,6 +15,14 @@ global:
 	packet_build_tcp;
 	packet_build_udp;
 	packet_build_l3;
+	packet_manager_on_init;
+	packet_manager_on_exit;
+	packet_manager_on_thread_init;
+	packet_manager_on_thread_exit;
+	packet_manager_new_packet_exdata_index;
+	packet_manager_subscribe;
+	packet_manager_claim_packet;
+	packet_manager_schedule_packet;
 
 	exdata_*;
 	mq_*;
@@ -51,15 +57,6 @@ global:
 
 	log_print;
 	log_check_level;
-
-	packet_manager_on_init;
-	packet_manager_on_exit;
-	packet_manager_on_thread_init;
-	packet_manager_on_thread_exit;
-	packet_manager_new_packet_exdata_index;
-	packet_manager_subscribe;
-	packet_manager_claim_packet;
-	packet_manager_schedule_packet;
 
 	session_manager_on_init;
 	session_manager_on_exit;
