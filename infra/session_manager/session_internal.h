@@ -21,9 +21,8 @@ extern "C"
 struct tcp_half
 {
     struct tcp_reassembly *tcp_reass;
-    struct tcp_segment in_order; // current packet in order segment
-    uint32_t in_order_ref;       // reference count of current packet in order segment
-
+    struct tcp_segment inorder_seg; // current packet in order segment
+    uint32_t inorder_seg_consumed;
     uint32_t seq;  // current packet sequence number
     uint32_t ack;  // current packet ack number
     uint16_t len;  // current packet payload length
@@ -48,6 +47,7 @@ struct session
     uint64_t timestamps[MAX_TIMESTAMP]; // realtime msec
     struct tcp_half tcp_halfs[MAX_FLOW_TYPE];
     struct timeout timeout;
+    struct tcp_segment empty_seg;
     TAILQ_ENTRY(session) lru_tqe;
     TAILQ_ENTRY(session) free_tqe;
     TAILQ_ENTRY(session) evicte_tqe;

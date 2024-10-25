@@ -24,10 +24,6 @@ global:
 	packet_manager_claim_packet;
 	packet_manager_schedule_packet;
 
-	exdata_*;
-	mq_*;
-	stellar_module_*;
-
 	session_is_symmetric;
 	session_has_duplicate_traffic;
 	session_get_type;
@@ -44,6 +40,19 @@ global:
 	session_set_discard;
 	session_get_exdata;
 	session_set_exdata;
+	session_manager_on_init;
+	session_manager_on_exit;
+	session_manager_on_thread_init;
+	session_manager_on_thread_exit;
+	session_manager_new_session_exdata_index;
+	session_manager_subscribe_tcp;
+	session_manager_subscribe_udp;
+	session_manager_subscribe_control_packet;
+	session_manager_subscribe_tcp_stream;
+
+	exdata_*;
+	mq_*;
+	stellar_module_*;
 
 	stellar_new;
 	stellar_run;
@@ -57,17 +66,6 @@ global:
 
 	log_print;
 	log_check_level;
-
-	session_manager_on_init;
-	session_manager_on_exit;
-	session_manager_on_thread_init;
-	session_manager_on_thread_exit;
-	session_manager_new_session_exdata_index;
-	session_manager_subscribe_free;
-	session_manager_subscribe_tcp;
-	session_manager_subscribe_udp;
-	session_manager_subscribe_control_packet;
-	session_manager_subscribe_tcp_stream;
 
     http_message_*;
     http_decoder_init;
