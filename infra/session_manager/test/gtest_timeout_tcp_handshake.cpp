@@ -1,21 +1,14 @@
-#include <gtest/gtest.h>
-
-#include "tuple.h"
-#include "packet_internal.h"
-#include "packet_parser.h"
-#include "session_internal.h"
-#include "default_config.h"
-#include "test_packets.h"
+#include "test_utils.h"
 
 #if 1
 TEST(TIMEOUT, TCP_TIMEOUT_HANDSHAKE)
 {
     struct packet pkt;
     struct session *sess = NULL;
-    struct session_manager_runtime *sess_mgr_rt = NULL;
+    struct session_manager_rte *sess_mgr_rte = NULL;
 
-    sess_mgr_rt = session_manager_runtime_new(&sess_mgr_cfg, 1);
-    EXPECT_TRUE(sess_mgr_rt != NULL);
+    sess_mgr_rte = session_manager_rte_new(&sess_mgr_cfg, 1);
+    EXPECT_TRUE(sess_mgr_rte != NULL);
 
     // S2C SYNACK Packet
     printf("\n=> Packet Parse: TCP S2C SYNACK packet\n");
@@ -24,22 +17,24 @@ TEST(TIMEOUT, TCP_TIMEOUT_HANDSHAKE)
     printf("<= Packet Parse: done\n\n");
 
     // lookup session
-    EXPECT_TRUE(session_manager_runtime_lookup_session_by_packet(sess_mgr_rt, &pkt) == NULL);
+    EXPECT_TRUE(session_manager_rte_lookup_session_by_packet(sess_mgr_rte, &pkt) == NULL);
+
     // new session
-    sess = session_manager_runtime_new_session(sess_mgr_rt, &pkt, 1);
+    sess = session_manager_rte_new_session(sess_mgr_rte, &pkt, 1);
     EXPECT_TRUE(sess);
 
     // expire session
-    EXPECT_TRUE(session_manager_runtime_get_expired_session(sess_mgr_rt, 1 + sess_mgr_cfg.tcp_timeout_ms.handshake) == NULL);
-    sess = session_manager_runtime_get_expired_session(sess_mgr_rt, 1 + sess_mgr_cfg.tcp_timeout_ms.handshake + sess_mgr_cfg.tcp_timeout_ms.data);
+    EXPECT_TRUE(session_manager_rte_get_expired_session(sess_mgr_rte, 1 + sess_mgr_cfg.tcp_timeout_ms.handshake) == NULL);
+    sess = session_manager_rte_get_expired_session(sess_mgr_rte, 1 + sess_mgr_cfg.tcp_timeout_ms.handshake + sess_mgr_cfg.tcp_timeout_ms.data);
     EXPECT_TRUE(sess);
     EXPECT_TRUE(session_get_current_state(sess) == SESSION_STATE_CLOSED);
     EXPECT_TRUE(session_get_closing_reason(sess) == CLOSING_BY_TIMEOUT);
     session_print(sess);
-    // free session
-    session_manager_runtime_free_session(sess_mgr_rt, sess);
 
-    session_manager_runtime_free(sess_mgr_rt);
+    // free session
+    session_manager_rte_free_session(sess_mgr_rte, sess);
+
+    session_manager_rte_free(sess_mgr_rte);
 }
 #endif
 

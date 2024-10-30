@@ -1,6 +1,4 @@
-#include <gtest/gtest.h>
-
-#include "session_transition.h"
+#include "test_utils.h"
 
 TEST(SESSION_TRANSITION, RUN)
 {

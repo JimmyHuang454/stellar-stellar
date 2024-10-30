@@ -1,6 +1,4 @@
-#include <gtest/gtest.h>
-
-#include "session_pool.h"
+#include "test_utils.h"
 
 TEST(SESSION_POOL, POP_PUSH)
 {

@@ -1,6 +1,6 @@
 #include "stellar/exdata.h"
 #include "session_internal.h"
-#include "session_manager_runtime.h"
+#include "session_manager_stat.h"
 
 void session_init(struct session *sess)
 {

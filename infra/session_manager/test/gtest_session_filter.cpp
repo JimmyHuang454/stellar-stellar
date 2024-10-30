@@ -1,7 +1,4 @@
-#include <gtest/gtest.h>
-
-#include "tuple.h"
-#include "session_filter.h"
+#include "test_utils.h"
 
 TEST(SESSION_FILTER, TEST)
 {

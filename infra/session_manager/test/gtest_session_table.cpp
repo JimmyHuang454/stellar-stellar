@@ -1,9 +1,4 @@
-#include <gtest/gtest.h>
-
-#include "tuple.h"
-#include "session_internal.h"
-#include "session_pool.h"
-#include "session_table.h"
+#include "test_utils.h"
 
 #define TUPLE6_SET_V4_TCP(t6)                               \
     {                                                       \
