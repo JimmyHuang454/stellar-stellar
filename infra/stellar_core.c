@@ -84,9 +84,10 @@ static void *worker_thread(void *arg)
                 packet_io_send(pkt_io, thread_id, &pkt, 1);
             }
         }
+        packet_io_clean(pkt_io, thread_id);
 
         stellar_polling_dispatch(mod_mgr);
-        packet_io_clean(pkt_io, thread_id);
+
         if (nr_recv == 0)
         {
             packet_io_yield(pkt_io, thread_id);

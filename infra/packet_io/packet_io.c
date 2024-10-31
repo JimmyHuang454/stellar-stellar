@@ -5,8 +5,6 @@
 #include "packet_internal.h"
 #include "fieldstat/fieldstat_easy.h"
 
-#define SYNC_STAT_INTERVAL_MS 1000
-
 struct packet_io_cfg
 {
     char mode[64];
