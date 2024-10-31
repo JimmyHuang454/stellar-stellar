@@ -9,7 +9,7 @@ extern "C"
 
 void *mars_io_new(const char *toml_file);
 void mars_io_free(void *handle);
-int mars_io_isbreak(void *handle);
+int mars_io_is_done(void *handle);
 
 int mars_io_init(void *handle, uint16_t thr_idx);
 int mars_io_recv(void *handle, uint16_t thr_idx, struct packet *pkts[], int nr_pkts);

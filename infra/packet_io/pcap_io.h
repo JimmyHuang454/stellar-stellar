@@ -9,7 +9,7 @@ extern "C"
 
 void *pcap_io_new(const char *toml_file);
 void pcap_io_free(void *handle);
-int pcap_io_isbreak(void *handle);
+int pcap_io_is_done(void *handle);
 
 int pcap_io_init(void *handle, uint16_t thr_idx);
 int pcap_io_recv(void *handle, uint16_t thr_idx, struct packet *pkts[], int nr_pkts);

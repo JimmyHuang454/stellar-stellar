@@ -752,3 +752,15 @@ void ip_reassembly_print_stat(struct ip_reassembly *ip_reass)
         IP_REASSEMBLY_LOG_INFO("ip_reass: %p, ip6_frags_too_many       : %lu", ip_reass, ip_reass->stat.ip6_frags_too_many);
     }
 }
+
+uint64_t ip_reassembly_stat_get(struct ip_reassembly_stat *stat, enum ip_reass_stat_type type)
+{
+    switch (type)
+    {
+#define XX(_type, _name) case _type: return stat->_name;
+    IP_REASS_STAT_MAP(XX)
+#undef XX
+    default:
+        return 0;
+    }
+}
