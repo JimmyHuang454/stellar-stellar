@@ -55,7 +55,7 @@ struct packet_origin
     int thr_idx;
 };
 
-struct layer_private
+struct layer_internal
 {
     enum layer_proto proto;
 
@@ -73,8 +73,8 @@ TAILQ_HEAD(packet_queue, packet);
 struct packet
 {
     void *user_data;
-    struct layer_private layers[PACKET_MAX_LAYERS];
-    struct layer_private *frag_layer; // fragment layer
+    struct layer_internal layers[PACKET_MAX_LAYERS];
+    struct layer_internal *frag_layer; // fragment layer
     int8_t layers_used;
     int8_t layers_size;
     int8_t need_free;
@@ -158,9 +158,9 @@ int packet_get_outermost_tuple6(const struct packet *pkt, struct tuple6 *tuple);
  * layer uitls
  ******************************************************************************/
 
-const struct layer_private *packet_get_layer(const struct packet *pkt, int idx);
-const struct layer_private *packet_get_innermost_layer(const struct packet *pkt, enum layer_proto proto);
-const struct layer_private *packet_get_outermost_layer(const struct packet *pkt, enum layer_proto proto);
+const struct layer_internal *packet_get_layer(const struct packet *pkt, int idx);
+const struct layer_internal *packet_get_innermost_layer(const struct packet *pkt, enum layer_proto proto);
+const struct layer_internal *packet_get_outermost_layer(const struct packet *pkt, enum layer_proto proto);
 
 /******************************************************************************
  * load balance uitls

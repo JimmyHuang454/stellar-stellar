@@ -7,7 +7,7 @@
 
 static inline void packet_overwrite_v4_saddr(struct packet *pkt, uint32_t saddr)
 {
-    const struct layer_private *ipv4_layer = packet_get_innermost_layer(pkt, LAYER_PROTO_IPV4);
+    const struct layer_internal *ipv4_layer = packet_get_innermost_layer(pkt, LAYER_PROTO_IPV4);
     EXPECT_TRUE(ipv4_layer);
     struct ip *hdr = (struct ip *)ipv4_layer->hdr_ptr;
     ip4_hdr_set_src_addr(hdr, saddr);
@@ -243,7 +243,7 @@ TEST(IPV4_REASSEMBLE, PADDING_ORDER)
     struct packet frag_pkt2 = {};
     struct packet *frag_pkt = NULL;
     struct packet *defrag_pkt = NULL;
-    const struct layer_private *layer;
+    const struct layer_internal *layer;
     struct ip_reassembly *ip_reass;
     struct ip_reassembly_stat *curr_stat;
     struct ip_reassembly_stat expect_stat;
@@ -360,7 +360,7 @@ TEST(IPV4_REASSEMBLE, PADDING_UNORDER)
     struct packet frag_pkt2 = {};
     struct packet *frag_pkt = NULL;
     struct packet *defrag_pkt = NULL;
-    const struct layer_private *layer;
+    const struct layer_internal *layer;
     struct ip_reassembly *ip_reass;
     struct ip_reassembly_stat *curr_stat;
     struct ip_reassembly_stat expect_stat;

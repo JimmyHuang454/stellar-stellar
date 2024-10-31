@@ -153,7 +153,7 @@ struct ip_reassembly
 static int frag_key_init(struct frag_key *key, const struct packet *pkt)
 {
     memset(key, 0, sizeof(struct frag_key));
-    const struct layer_private *layer = pkt->frag_layer;
+    const struct layer_internal *layer = pkt->frag_layer;
     if (layer->proto == LAYER_PROTO_IPV4)
     {
         const struct ip *hdr = (const struct ip *)layer->hdr_ptr;
@@ -183,7 +183,7 @@ static int frag_key_init(struct frag_key *key, const struct packet *pkt)
 
 static void frag_encap_init(struct frag_encap *encap, const struct packet *pkt)
 {
-    struct layer_private *layer = pkt->frag_layer;
+    struct layer_internal *layer = pkt->frag_layer;
 
     encap->data = (void *)pkt->data_ptr;
     encap->len = layer->hdr_offset + layer->hdr_len;
@@ -215,7 +215,7 @@ static void frag_encap_clean(struct frag_encap *encap)
 
 static int frag_init(struct frag *frag, struct packet *pkt)
 {
-    const struct layer_private *layer = pkt->frag_layer;
+    const struct layer_internal *layer = pkt->frag_layer;
     if (layer->proto == LAYER_PROTO_IPV4)
     {
         const struct ip *hdr = (const struct ip *)layer->hdr_ptr;
@@ -757,8 +757,10 @@ uint64_t ip_reassembly_stat_get(struct ip_reassembly_stat *stat, enum ip_reass_s
 {
     switch (type)
     {
-#define XX(_type, _name) case _type: return stat->_name;
-    IP_REASS_STAT_MAP(XX)
+#define XX(_type, _name) \
+    case _type:          \
+        return stat->_name;
+        IP_REASS_STAT_MAP(XX)
 #undef XX
     default:
         return 0;

@@ -30,9 +30,9 @@ struct packet_filter
 // reutrn -1: error
 static inline int packet_key_get(const struct packet *packet, struct packet_key *key)
 {
-    const struct layer_private *ip_layer = packet_get_innermost_layer(packet, LAYER_PROTO_IPV4);
-    const struct layer_private *tcp_layer = packet_get_innermost_layer(packet, LAYER_PROTO_TCP);
-    const struct layer_private *udp_layer = packet_get_innermost_layer(packet, LAYER_PROTO_UDP);
+    const struct layer_internal *ip_layer = packet_get_innermost_layer(packet, LAYER_PROTO_IPV4);
+    const struct layer_internal *tcp_layer = packet_get_innermost_layer(packet, LAYER_PROTO_TCP);
+    const struct layer_internal *udp_layer = packet_get_innermost_layer(packet, LAYER_PROTO_UDP);
     if (ip_layer == NULL || (tcp_layer == NULL && udp_layer == NULL))
     {
         return -1;

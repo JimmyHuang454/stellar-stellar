@@ -7,7 +7,7 @@
 
 static inline void packet_overwrite_v6_saddr(struct packet *pkt, struct in6_addr saddr)
 {
-    const struct layer_private *ipv6_layer = packet_get_innermost_layer(pkt, LAYER_PROTO_IPV6);
+    const struct layer_internal *ipv6_layer = packet_get_innermost_layer(pkt, LAYER_PROTO_IPV6);
     EXPECT_TRUE(ipv6_layer);
     struct ip6_hdr *hdr = (struct ip6_hdr *)ipv6_layer->hdr_ptr;
     ip6_hdr_set_src_in6_addr(hdr, saddr);
@@ -15,7 +15,7 @@ static inline void packet_overwrite_v6_saddr(struct packet *pkt, struct in6_addr
 
 static inline void packet_overwrite_v6_frag_offset(struct packet *pkt, uint16_t offset)
 {
-    const struct layer_private *ipv6_layer = packet_get_innermost_layer(pkt, LAYER_PROTO_IPV6);
+    const struct layer_internal *ipv6_layer = packet_get_innermost_layer(pkt, LAYER_PROTO_IPV6);
     EXPECT_TRUE(ipv6_layer);
     struct ip6_hdr *hdr = (struct ip6_hdr *)ipv6_layer->hdr_ptr;
     struct ip6_frag *frag_hdr = ip6_hdr_get_frag_ext(hdr);
@@ -666,7 +666,7 @@ TEST(IPV6_REASSEMBLE, NORMAL)
     struct packet frag_pkt4 = {};
     struct packet *frag_pkt = NULL;
     struct packet *defrag_pkt = NULL;
-    const struct layer_private *layer;
+    const struct layer_internal *layer;
     struct ip_reassembly *ip_reass;
     struct ip_reassembly_stat *curr_stat;
     struct ip_reassembly_stat expect_stat;
