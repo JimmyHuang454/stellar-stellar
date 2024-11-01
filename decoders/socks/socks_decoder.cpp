@@ -456,7 +456,7 @@ void socks_decoder_on_message(struct session *sess, int topic_id, const void *ms
         session_exdata_set(sess, socks_decoder_info->sess_exdata_idx, socks_tunel_stream);
     }
 
-	pkt = session_get0_current_packet(sess);
+	pkt = session_get_current_packet(sess);
 	payload = packet_get_payload(pkt);
 	payload_len = packet_get_payload_len(pkt);
 

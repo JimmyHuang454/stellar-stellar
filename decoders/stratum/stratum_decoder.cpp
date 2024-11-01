@@ -236,7 +236,7 @@ void stratum_decoder_tcp_on_msg_cb(struct session *sess, int topic_id, const voi
 
     struct stratum_decoder_info *stratum_decoder_info = (struct stratum_decoder_info *)plugin_env;
 
-	const struct packet *pkt = session_get0_current_packet(sess);
+	const struct packet *pkt = session_get_current_packet(sess);
 	const char *payload = packet_get_payload(pkt);
 	size_t payload_len = packet_get_payload_len(pkt);
     

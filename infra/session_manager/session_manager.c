@@ -72,7 +72,7 @@ static void clean_closed_session(struct session_manager *sess_mgr, uint16_t thre
 static void on_sess_msg_dispatch(int sess_msg_id, void *msg, on_msg_cb_func *msg_cb, void *msg_cb_args, void *dispatch_args)
 {
      struct session *sess = (struct session *)msg;
-     struct packet *pkt = (struct packet *)session_get0_current_packet(sess);
+     struct packet *pkt = (struct packet *)session_get_current_packet(sess);
      enum session_state state = session_get_current_state(sess);
 
      ((on_session_message_callback *)(void *)msg_cb)(sess, state, pkt, msg_cb_args);

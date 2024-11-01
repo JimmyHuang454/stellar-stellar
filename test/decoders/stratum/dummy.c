@@ -10,7 +10,7 @@ void stellar_session_plugin_dettach_current_session(struct session *sess)
 	UNUSED(sess);
 }
 
-const struct packet *session_get0_current_packet(const struct session *sess)
+const struct packet *session_get_current_packet(const struct session *sess)
 {
 	UNUSED(sess);
 

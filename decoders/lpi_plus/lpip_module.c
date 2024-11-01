@@ -62,7 +62,7 @@ static void lpi_plus_get_host_order_port(struct session *sess __unused, unsigned
 	*dport=0;
 //get host order port from stellar session api
 
-	const struct packet *pkt = session_get0_current_packet(sess);
+	const struct packet *pkt = session_get_current_packet(sess);
 	enum flow_type flow_type=session_get_flow_type(sess);
 	if(pkt && (flow_type==FLOW_TYPE_C2S || flow_type==FLOW_TYPE_S2C))
 	{

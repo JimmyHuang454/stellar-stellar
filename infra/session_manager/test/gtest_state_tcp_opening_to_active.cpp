@@ -56,7 +56,7 @@ TEST(TCP_OPENING_TO_ACTIVE, BY_SYN_C2S_DATA)
     EXPECT_TRUE(session_get_stat(sess, FLOW_TYPE_S2C, STAT_RAW_PACKETS_RECEIVED) == 0);
     EXPECT_TRUE(session_get_timestamp(sess, SESSION_TIMESTAMP_START));
     EXPECT_TRUE(session_get_timestamp(sess, SESSION_TIMESTAMP_LAST));
-    EXPECT_TRUE(session_get0_current_packet(sess) == &pkt);
+    EXPECT_TRUE(session_get_current_packet(sess) == &pkt);
     EXPECT_TRUE(session_get_flow_type(sess) == FLOW_TYPE_C2S);
     EXPECT_TRUE(session_get_first_packet(sess, FLOW_TYPE_C2S) != NULL);
     EXPECT_TRUE(session_get_first_packet(sess, FLOW_TYPE_S2C) == NULL);
@@ -148,7 +148,7 @@ TEST(TCP_OPENING_TO_ACTIVE, BY_SYNACK_S2C_DATA)
     EXPECT_TRUE(session_get_stat(sess, FLOW_TYPE_S2C, STAT_RAW_PACKETS_RECEIVED) == 1 + 1);
     EXPECT_TRUE(session_get_timestamp(sess, SESSION_TIMESTAMP_START));
     EXPECT_TRUE(session_get_timestamp(sess, SESSION_TIMESTAMP_LAST));
-    EXPECT_TRUE(session_get0_current_packet(sess) == &pkt);
+    EXPECT_TRUE(session_get_current_packet(sess) == &pkt);
     EXPECT_TRUE(session_get_flow_type(sess) == FLOW_TYPE_S2C);
     EXPECT_TRUE(session_get_first_packet(sess, FLOW_TYPE_C2S) == NULL);
     EXPECT_TRUE(session_get_first_packet(sess, FLOW_TYPE_S2C) != NULL);

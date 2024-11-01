@@ -38,7 +38,7 @@ void *session_exdata_get(struct session *sess, int idx)
 	return NULL;
 }
 
-const struct packet *session_get0_current_packet(const struct session *sess)
+const struct packet *session_get_current_packet(const struct session *sess)
 {
 	UNUSED(sess);
 
