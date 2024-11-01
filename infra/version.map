@@ -60,7 +60,6 @@ global:
 	stellar_loopbreak;
 	stellar_get_logger;
 	stellar_reload_log_level;
-	stellar_get_module_manager;
 
 	stellar_appid_subscribe;
 

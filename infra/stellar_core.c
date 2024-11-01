@@ -265,15 +265,3 @@ struct logger *stellar_get_logger(struct stellar *st)
         return NULL;
     }
 }
-
-struct stellar_module_manager *stellar_get_module_manager(struct stellar *st)
-{
-    if (st)
-    {
-        return st->mod_mgr;
-    }
-    else
-    {
-        return NULL;
-    }
-}
