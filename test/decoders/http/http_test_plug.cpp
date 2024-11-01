@@ -313,10 +313,10 @@ static void http_decoder_test_update_session_tuple4(struct session *sess, struct
 {
     if (gtest_plug_exdata->result_jnode[HTTP_TRANSACTION_SESSION] == NULL)
     {
-        const char *human_addr_cstr = session_get0_readable_addr(sess);
+        const char *human_addr_cstr = session_get_readable_addr(sess);
         if (NULL == human_addr_cstr)
         {
-            fprintf(stderr, "can't get readable_addr, to use session_get0_readable_addr() the sapp_log.conf level must <= INFO\n");
+            fprintf(stderr, "can't get readable_addr, to use session_get_readable_addr() the sapp_log.conf level must <= INFO\n");
             return;
         }
         char result_name[MAX_KEY_STR_LEN] = {0};
@@ -596,7 +596,7 @@ extern "C" void http_decoder_tunnel_entry(struct session *sess, int topic_id, co
             gtest_plug_exdata = (struct gtest_plug_exdata_t *)calloc(1, sizeof(struct gtest_plug_exdata_t));
             session_exdata_set(sess, g_exdata_idx, gtest_plug_exdata);
         }
-        const char *human_addr_cstr = session_get0_readable_addr(sess);
+        const char *human_addr_cstr = session_get_readable_addr(sess);
         gtest_plug_exdata->result_jnode[HTTP_TRANSACTION_REQ] = cJSON_CreateObject();
         gtest_plug_exdata->result_jnode[HTTP_TRANSACTION_RES] = cJSON_CreateObject();
         gtest_plug_exdata->result_jnode[HTTP_TRANSACTION_SESSION] = cJSON_CreateObject();

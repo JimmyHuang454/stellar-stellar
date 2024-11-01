@@ -36,7 +36,7 @@ global:
 	session_get_id;
 	session_get_timestamp;
 	session_get_stat;
-	session_get0_readable_addr;
+	session_get_readable_addr;
 	session_set_discard;
 	session_get_exdata;
 	session_set_exdata;

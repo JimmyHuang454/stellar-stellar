@@ -140,7 +140,7 @@ uint64_t session_get_id(const struct session *sess);
 uint64_t session_get_timestamp(const struct session *sess, enum session_timestamp type);
 uint64_t session_get_stat(const struct session *sess, enum flow_type type, enum session_stat stat);
 
-const char *session_get0_readable_addr(const struct session *sess);
+const char *session_get_readable_addr(const struct session *sess);
 
 void session_set_discard(struct session *sess);
 

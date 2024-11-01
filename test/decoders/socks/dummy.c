@@ -95,7 +95,7 @@ int session_mq_publish_message(struct session *sess, int topic_id, void *msg)
 	return 0;
 }
 
-const char *session_get0_readable_addr(const struct session *sess)
+const char *session_get_readable_addr(const struct session *sess)
 {
 	UNUSED(sess);
 

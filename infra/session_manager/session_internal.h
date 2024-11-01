@@ -82,7 +82,7 @@ void session_set_id(struct session *sess, uint64_t id);
 
 void session_set_tuple6(struct session *sess, const struct tuple6 *tuple);
 const struct tuple6 *session_get_tuple6(const struct session *sess);
-// const char *session_get0_readable_addr(const struct session *sess);
+// const char *session_get_readable_addr(const struct session *sess);
 
 void session_set_direction(struct session *sess, enum session_direction dir);
 enum session_direction session_get_direction(const struct session *sess);

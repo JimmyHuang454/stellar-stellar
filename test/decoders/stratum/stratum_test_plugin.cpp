@@ -44,7 +44,7 @@ void test_stratum_decoder_on_message(struct session *session, int topic_id, cons
     cJSON *stratum_json = cJSON_CreateObject();
     cJSON_AddItemToObject(root, "stratum", stratum_json);
 
-    cJSON_AddStringToObject(stratum_json, "Tuple4", session_get0_readable_addr(session));
+    cJSON_AddStringToObject(stratum_json, "Tuple4", session_get_readable_addr(session));
     cJSON_AddStringToObject(stratum_json, "type", stratum->type == ETH ? "ETH" : "OTHER");
     cJSON_AddStringToObject(stratum_json, "mining_pools", (char *)stratum->mining_pools.iov_base);
     cJSON_AddStringToObject(stratum_json, "mining_program", (char *)stratum->mining_program.iov_base);

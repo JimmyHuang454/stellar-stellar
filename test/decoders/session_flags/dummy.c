@@ -73,7 +73,7 @@ enum flow_type session_get_flow_type(const struct session *sess)
 	return FLOW_TYPE_C2S;
 }
 
-const char *session_get0_readable_addr(const struct session *sess)
+const char *session_get_readable_addr(const struct session *sess)
 {
 	UNUSED(sess);
 

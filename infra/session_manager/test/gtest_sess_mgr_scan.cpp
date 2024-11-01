@@ -7,7 +7,7 @@ static inline void mached_session_print(const char *title, struct session_manage
     {
         struct session *sess = session_manager_rte_lookup_session_by_id(sess_mgr_rte, mached_sess_id[i]);
         printf("session id: %lu, addr: %s, type: %s, state: %s, start: %lu, last: %lu\n",
-               mached_sess_id[i], session_get0_readable_addr(sess),
+               mached_sess_id[i], session_get_readable_addr(sess),
                session_type_to_str(session_get_type(sess)),
                session_state_to_str(session_get_current_state(sess)),
                session_get_timestamp(sess, SESSION_TIMESTAMP_START),
