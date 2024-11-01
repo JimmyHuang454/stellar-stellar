@@ -333,6 +333,7 @@ static inline int load_toml_array_config(const char *toml_file, const char *key,
     }
 
     arr = get_toml_array_by_hierarchical_key(root, key);
+    if (arr == NULL)
     {
         STELLAR_LOG_ERROR(__thread_local_logger, "config", "config file missing %s", key);
         goto error_out;
