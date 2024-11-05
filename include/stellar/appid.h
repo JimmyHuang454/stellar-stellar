@@ -9,7 +9,7 @@ extern "C"
 #include <stdint.h>
 
 #include "stellar/session.h"
-#include "stellar/module_manager.h"
+#include "stellar/module.h"
 
 enum APPID_ORIGIN
 {
@@ -24,8 +24,8 @@ enum APPID_ORIGIN
 };
 
 typedef void on_appid_callback(struct session *sess, enum APPID_ORIGIN origin, int appid[], size_t appid_num, void *args);
-int stellar_appid_create_topic(struct stellar_module_manager *mod_mgr);
-int stellar_appid_subscribe(struct stellar_module_manager *mod_mgr, on_appid_callback *cb, void *args);
+int stellar_appid_create_topic(struct module_manager *mod_mgr);
+int stellar_appid_subscribe(struct module_manager *mod_mgr, on_appid_callback *cb, void *args);
 
 #ifdef __cplusplus
 }

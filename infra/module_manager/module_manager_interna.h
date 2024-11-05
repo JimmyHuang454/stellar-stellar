@@ -5,7 +5,7 @@ extern "C"
 {
 #endif
 
-#include "stellar/module_manager.h"
+#include "stellar/module.h"
 
 #include "stellar/mq.h"
 
@@ -13,7 +13,7 @@ extern "C"
 
 #include <stdbool.h>
 
-struct stellar_module
+struct module
 {
 	char name[NAME_MAX];
 	void *module_ctx;
@@ -21,7 +21,7 @@ struct stellar_module
 
 struct module_spec_load
 {
-	struct stellar_module *mod;
+	struct module *mod;
 	module_on_instance_init_func *on_instance_init_cb;
 	module_on_instance_exit_func *on_instance_exit_cb;
 	module_on_thread_init_func *on_thread_init_cb;
@@ -35,7 +35,7 @@ struct module_spec_load
 }__attribute__((aligned(sizeof(void*))));
 
 
-struct stellar_module_manager
+struct module_manager
 {
     char *module_spec_toml_path;
     struct module_spec_load *module_specs;
@@ -50,7 +50,7 @@ struct stellar_module_manager
     
 }__attribute__((aligned(sizeof(void*))));
 
-void stellar_polling_dispatch(struct stellar_module_manager *mod_mgr);
+void stellar_polling_dispatch(struct module_manager *mod_mgr);
 
 #ifdef __cplusplus
 }

@@ -52,7 +52,7 @@ global:
 
 	exdata_*;
 	mq_*;
-	stellar_module_*;
+	module_*;
 
 	stellar_new;
 	stellar_run;
