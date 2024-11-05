@@ -5,8 +5,6 @@
 #include "packet_manager.h"
 #include "fieldstat/fieldstat_easy.h"
 
-
-
 #define PACKET_MANAGER_LOG_ERROR(format, ...) STELLAR_LOG_ERROR(__thread_local_logger, "packet manager", format, ##__VA_ARGS__)
 #define PACKET_MANAGER_LOG_FATAL(format, ...) STELLAR_LOG_FATAL(__thread_local_logger, "packet manager", format, ##__VA_ARGS__)
 #define PACKET_MANAGER_LOG_INFO(format, ...) STELLAR_LOG_INFO(__thread_local_logger, "packet manager", format, ##__VA_ARGS__)
@@ -460,7 +458,7 @@ static void on_polling(struct module_manager *mod_mgr, void *args)
 struct packet_manager *module_to_packet_manager(struct module *mod)
 {
     assert(mod);
-    assert(strcmp(module_get_name(mod), PACKET_MANAGER_MODULE_NAME) == 0);  
+    assert(strcmp(module_get_name(mod), PACKET_MANAGER_MODULE_NAME) == 0);
     return (struct packet_manager *)module_get_ctx(mod);
 }
 

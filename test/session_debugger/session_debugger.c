@@ -434,7 +434,7 @@ error_out:
 struct module *session_debugger_on_init(struct module_manager *mod_mgr)
 {
     assert(mod_mgr);
-    struct module *sess_mgr_mod=module_manager_get_module(mod_mgr, SESSION_MANAGER_MODULE_NAME);
+    struct module *sess_mgr_mod = module_manager_get_module(mod_mgr, SESSION_MANAGER_MODULE_NAME);
     struct session_manager *sess_mgr = module_to_session_manager(sess_mgr_mod);
     assert(sess_mgr);
     struct logger *logger = module_manager_get_logger(mod_mgr);

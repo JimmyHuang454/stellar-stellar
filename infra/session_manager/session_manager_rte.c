@@ -192,6 +192,16 @@ static void tcp_update(struct session_manager_rte *sess_mgr_rte, struct session 
     {
         // len > 0 is SYN with data (TCP Fast Open)
         tcp_reassembly_set_recv_next(half->tcp_reass, len ? half->seq : half->seq + 1);
+
+        if (unlikely(flags & TH_ACK))
+        {
+            // current packet is SYN-ACK (S2C), if C2S has not received SYN-ACK, set C2S recv_next
+            struct tcp_half *peer = &sess->tcp_halfs[FLOW_TYPE_C2S];
+            if (type == FLOW_TYPE_S2C && peer->history == 0 && tcp_reassembly_get_recv_next(peer->tcp_reass) == 0)
+            {
+                tcp_reassembly_set_recv_next(peer->tcp_reass, half->ack);
+            }
+        }
     }
 
     seg = tcp_reassembly_expire(half->tcp_reass, sess_mgr_rte->now_ms);

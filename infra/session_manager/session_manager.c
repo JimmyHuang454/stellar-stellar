@@ -525,14 +525,14 @@ void session_manager_clean(struct session_manager *sess_mgr, uint16_t thread_id)
 struct session_manager *module_to_session_manager(struct module *mod)
 {
      assert(mod);
-     assert(strcmp(module_get_name(mod), SESSION_MANAGER_MODULE_NAME) == 0);  
+     assert(strcmp(module_get_name(mod), SESSION_MANAGER_MODULE_NAME) == 0);
      return module_get_ctx(mod);
 }
 
 struct module *session_manager_on_init(struct module_manager *mod_mgr)
 {
      assert(mod_mgr);
-     struct module *pkt_mgr_mod= module_manager_get_module(mod_mgr, PACKET_MANAGER_MODULE_NAME);
+     struct module *pkt_mgr_mod = module_manager_get_module(mod_mgr, PACKET_MANAGER_MODULE_NAME);
      struct packet_manager *pkt_mgr = module_to_packet_manager(pkt_mgr_mod);
      assert(pkt_mgr);
      struct mq_schema *mq_sche = module_manager_get_mq_schema(mod_mgr);
