@@ -1,4 +1,3 @@
-add_subdirectory(appid)
 add_subdirectory(lpi_plus)
 #add_subdirectory(http)
 #add_subdirectory(socks)

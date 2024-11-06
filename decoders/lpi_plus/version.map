@@ -3,7 +3,7 @@ global:
 extern "C" {
         lpi_plus_init;
         lpi_plus_exit;
-        stellar_appid_subscribe;
+        lpi_plus_appid_subscribe;
 	GIT_VERSION_*;
 };
 

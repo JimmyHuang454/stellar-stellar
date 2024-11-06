@@ -61,8 +61,6 @@ global:
 	stellar_get_logger;
 	stellar_reload_log_level;
 
-	stellar_appid_subscribe;
-
 	log_print;
 	log_check_level;
 
@@ -74,6 +72,7 @@ global:
 
     lpi_plus_init;
     lpi_plus_exit;
+	lpi_plus_appid_subscribe;
 
 local: *;
 };
