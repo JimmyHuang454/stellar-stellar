@@ -13,8 +13,8 @@ extern "C"
 struct lpi_plus;
 struct lpi_plus *module_to_lpi_plus(struct module *mod);
 
-typedef void on_appid_callback(struct session *sess, int appid[], size_t appid_num, void *args);
-int lpi_plus_appid_subscribe(struct lpi_plus *lpip, on_appid_callback *cb, void *args);
+typedef void lpi_plus_on_appid_callback(struct session *sess, int appid[], int packet_sequence[], size_t appid_num, void *args);
+int lpi_plus_appid_subscribe(struct lpi_plus *lpip, lpi_plus_on_appid_callback *cb, void *args);
 
 #ifdef __cplusplus
 }

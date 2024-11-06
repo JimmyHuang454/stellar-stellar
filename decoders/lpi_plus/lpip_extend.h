@@ -21,11 +21,9 @@ struct ovpn_ctx
 
 struct lpi_plus_detect_context
 {
-	unsigned int detected_pkt_cnt;
 	unsigned short detected_s2c_pkt;
 	unsigned short detected_c2s_pkt;
 	unsigned char current_is_c2s_flow;
-	unsigned char stop_detect;
 	lpi_data_t lpi_data; // lpi API
 	union
 	{
