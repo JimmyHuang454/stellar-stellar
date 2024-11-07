@@ -3,8 +3,9 @@ add_library(session_manager
     session_pool.c
     session_table.c
     session_timer.c
-    session_filter.c
+    session_dabloom.c
     session_transition.c
+    session_monitor.c
     session_manager.c
     session_manager_cfg.c
     session_manager_rte.c
@@ -13,6 +14,6 @@ add_library(session_manager
 target_include_directories(session_manager PUBLIC ${CMAKE_CURRENT_LIST_DIR})
 target_include_directories(session_manager PUBLIC ${CMAKE_SOURCE_DIR}/infra/)
 target_include_directories(session_manager PUBLIC ${CMAKE_SOURCE_DIR}/include)
-target_link_libraries(session_manager timeout packet_manager tcp_reassembly mq exdata fieldstat4)
+target_link_libraries(session_manager timeout packet_manager tcp_reassembly mq exdata fieldstat4 monitor)
 
 add_subdirectory(test)

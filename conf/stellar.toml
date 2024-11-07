@@ -74,6 +74,11 @@
 
 [[module]]
     path = ""
+    init = "monitor_on_init"
+    exit = "monitor_on_exit"
+
+[[module]]
+    path = ""
     init = "packet_manager_on_init"
     exit = "packet_manager_on_exit"
     thread_init = "packet_manager_on_thread_init"
@@ -87,6 +92,6 @@
     thread_exit = "session_manager_on_thread_exit"
 
 [[module]]
-    path=""
-    init="monitor_on_init"
-    exit="monitor_on_exit"
+    path = ""
+    init = "session_monitor_on_init"
+    exit = "session_monitor_on_exit"

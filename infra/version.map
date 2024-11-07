@@ -50,6 +50,9 @@ global:
 	session_manager_subscribe_control_packet;
 	session_manager_subscribe_tcp_stream;
 
+	session_monitor_on_init;
+	session_monitor_on_exit;
+
 	exdata_*;
 	mq_*;
 	module_*;
