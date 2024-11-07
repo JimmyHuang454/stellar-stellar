@@ -11,8 +11,8 @@ target_link_libraries(gtest_session_table session_manager gtest)
 add_executable(gtest_session_timer gtest_session_timer.cpp)
 target_link_libraries(gtest_session_timer session_manager gtest)
 
-add_executable(gtest_session_filter gtest_session_filter.cpp)
-target_link_libraries(gtest_session_filter session_manager gtest)
+add_executable(gtest_session_dabloom gtest_session_dabloom.cpp)
+target_link_libraries(gtest_session_dabloom session_manager gtest)
 
 ###############################################################################
 # gtest state machine (TCP)
@@ -123,7 +123,7 @@ include(GoogleTest)
 gtest_discover_tests(gtest_session_pool)
 gtest_discover_tests(gtest_session_table)
 gtest_discover_tests(gtest_session_timer)
-gtest_discover_tests(gtest_session_filter)
+gtest_discover_tests(gtest_session_dabloom)
 
 gtest_discover_tests(gtest_state_tcp_init_to_opening)
 gtest_discover_tests(gtest_state_tcp_opening_to_active)
