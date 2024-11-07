@@ -3,7 +3,7 @@ add_library(packet_manager
     packet_pool.c
     packet_parser.c
     packet_builder.c
-    packet_filter.c
+    packet_dabloom.c
     packet_dump.c
     packet_utils.c
     checksum.c)

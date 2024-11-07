@@ -1,5 +1,5 @@
 #include "dablooms.h"
-#include "packet_filter.h"
+#include "packet_dabloom.h"
 #include "packet_internal.h"
 
 struct packet_key
@@ -17,7 +17,7 @@ struct packet_key
     uint32_t dst_addr; // network order
 } __attribute__((__packed__));
 
-struct packet_filter
+struct packet_dabloom
 {
     struct expiry_dablooms_handle *dablooms;
 };
@@ -69,41 +69,41 @@ static inline int packet_key_get(const struct packet *packet, struct packet_key 
  * Public API
  ******************************************************************************/
 
-struct packet_filter *packet_filter_new(uint32_t capacity, uint32_t timeout, double error_rate, uint64_t now)
+struct packet_dabloom *packet_dabloom_new(uint32_t capacity, uint32_t timeout, double error_rate, uint64_t now)
 {
-    struct packet_filter *filter = (struct packet_filter *)calloc(1, sizeof(struct packet_filter));
-    if (filter == NULL)
+    struct packet_dabloom *pkt_dab = (struct packet_dabloom *)calloc(1, sizeof(struct packet_dabloom));
+    if (pkt_dab == NULL)
     {
         return NULL;
     }
 
-    filter->dablooms = expiry_dablooms_new(capacity, error_rate, now, timeout);
-    if (filter->dablooms == NULL)
+    pkt_dab->dablooms = expiry_dablooms_new(capacity, error_rate, now, timeout);
+    if (pkt_dab->dablooms == NULL)
     {
-        free(filter);
+        free(pkt_dab);
         return NULL;
     }
 
-    return filter;
+    return pkt_dab;
 }
 
-void packet_filter_free(struct packet_filter *filter)
+void packet_dabloom_free(struct packet_dabloom *pkt_dab)
 {
-    if (filter)
+    if (pkt_dab)
     {
-        if (filter->dablooms)
+        if (pkt_dab->dablooms)
         {
-            expiry_dablooms_free(filter->dablooms);
-            filter->dablooms = NULL;
+            expiry_dablooms_free(pkt_dab->dablooms);
+            pkt_dab->dablooms = NULL;
         }
-        free(filter);
-        filter = NULL;
+        free(pkt_dab);
+        pkt_dab = NULL;
     }
 }
 
 // return 1: found
 // reutrn 0: no found
-int packet_filter_lookup(struct packet_filter *filter, const struct packet *packet, uint64_t now)
+int packet_dabloom_lookup(struct packet_dabloom *pkt_dab, const struct packet *packet, uint64_t now)
 {
     struct packet_key key;
     if (packet_key_get(packet, &key) == -1)
@@ -111,7 +111,7 @@ int packet_filter_lookup(struct packet_filter *filter, const struct packet *pack
         return 0;
     }
 
-    if (expiry_dablooms_search(filter->dablooms, (const char *)&key, sizeof(struct packet_key), now) == 1)
+    if (expiry_dablooms_search(pkt_dab->dablooms, (const char *)&key, sizeof(struct packet_key), now) == 1)
     {
         return 1;
     }
@@ -119,7 +119,7 @@ int packet_filter_lookup(struct packet_filter *filter, const struct packet *pack
     return 0;
 }
 
-void packet_filter_add(struct packet_filter *filter, const struct packet *packet, uint64_t now)
+void packet_dabloom_add(struct packet_dabloom *pkt_dab, const struct packet *packet, uint64_t now)
 {
     struct packet_key key;
     if (packet_key_get(packet, &key) == -1)
@@ -127,5 +127,5 @@ void packet_filter_add(struct packet_filter *filter, const struct packet *packet
         return;
     }
 
-    expiry_dablooms_add(filter->dablooms, (const char *)&key, sizeof(struct packet_key), now);
+    expiry_dablooms_add(pkt_dab->dablooms, (const char *)&key, sizeof(struct packet_key), now);
 }
