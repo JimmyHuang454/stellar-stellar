@@ -344,7 +344,7 @@ static void origin_free_cb(struct packet *pkt, void *args)
     stat->bytes_user_freed += packet_get_raw_len(pkt);
 
     free(pcap);
-    packet_pool_push(pool, pkt);
+    packet_pool_release_packet(pool, pkt);
 }
 
 /******************************************************************************
@@ -476,7 +476,7 @@ int pcap_io_recv(void *handle, uint16_t thr_idx, struct packet *pkts[], int nr_p
         stat->pkts_rx++;
         stat->bytes_rx += pcap->len;
 
-        pkt = packet_pool_pop(pool);
+        pkt = packet_pool_acquire_packet(pool);
         assert(pkt != NULL);
         struct packet_origin origin = {
             .type = ORIGIN_TYPE_PCAP,
@@ -524,7 +524,7 @@ void pcap_io_send(void *handle, uint16_t thr_idx, struct packet *pkts[], int nr_
         {
             pcap = (struct pcap_pkt *)origin->ctx;
             free(pcap);
-            packet_pool_push(pcap_io->pool[thr_idx], pkt);
+            packet_pool_release_packet(pcap_io->pool[thr_idx], pkt);
         }
         else
         {
@@ -582,7 +582,7 @@ void pcap_io_drop(void *handle, uint16_t thr_idx, struct packet *pkts[], int nr_
         {
             pcap = (struct pcap_pkt *)origin->ctx;
             free(pcap);
-            packet_pool_push(pcap_io->pool[thr_idx], pkt);
+            packet_pool_release_packet(pcap_io->pool[thr_idx], pkt);
         }
         else
         {

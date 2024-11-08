@@ -16,40 +16,40 @@ TEST(PACKET_POOL, TEST)
     EXPECT_TRUE(packet_pool_get_free_num(pool) == 3);
 
     // pop
-    pkt1 = packet_pool_pop(pool);
+    pkt1 = packet_pool_acquire_packet(pool);
     EXPECT_TRUE(pkt1 != NULL);
     EXPECT_TRUE(packet_pool_get_used_num(pool) == 1);
     EXPECT_TRUE(packet_pool_get_free_num(pool) == 2);
 
-    pkt2 = packet_pool_pop(pool);
+    pkt2 = packet_pool_acquire_packet(pool);
     EXPECT_TRUE(pkt2 != NULL);
     EXPECT_TRUE(packet_pool_get_used_num(pool) == 2);
     EXPECT_TRUE(packet_pool_get_free_num(pool) == 1);
 
-    pkt3 = packet_pool_pop(pool);
+    pkt3 = packet_pool_acquire_packet(pool);
     EXPECT_TRUE(pkt3 != NULL);
     EXPECT_TRUE(packet_pool_get_used_num(pool) == 3);
     EXPECT_TRUE(packet_pool_get_free_num(pool) == 0);
 
-    pkt4 = packet_pool_pop(pool);
+    pkt4 = packet_pool_acquire_packet(pool);
     EXPECT_TRUE(pkt4 != NULL);
     EXPECT_TRUE(packet_pool_get_used_num(pool) == 4);
     EXPECT_TRUE(packet_pool_get_free_num(pool) == 0);
 
     // push
-    packet_pool_push(pool, pkt1);
+    packet_pool_release_packet(pool, pkt1);
     EXPECT_TRUE(packet_pool_get_used_num(pool) == 3);
     EXPECT_TRUE(packet_pool_get_free_num(pool) == 1);
 
-    packet_pool_push(pool, pkt2);
+    packet_pool_release_packet(pool, pkt2);
     EXPECT_TRUE(packet_pool_get_used_num(pool) == 2);
     EXPECT_TRUE(packet_pool_get_free_num(pool) == 2);
 
-    packet_pool_push(pool, pkt3);
+    packet_pool_release_packet(pool, pkt3);
     EXPECT_TRUE(packet_pool_get_used_num(pool) == 1);
     EXPECT_TRUE(packet_pool_get_free_num(pool) == 3);
 
-    packet_pool_push(pool, pkt4);
+    packet_pool_release_packet(pool, pkt4);
     EXPECT_TRUE(packet_pool_get_used_num(pool) == 0);
     EXPECT_TRUE(packet_pool_get_free_num(pool) == 3);
 

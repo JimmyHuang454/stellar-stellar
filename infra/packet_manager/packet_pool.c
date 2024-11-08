@@ -62,7 +62,7 @@ void packet_pool_free(struct packet_pool *pool)
     }
 }
 
-struct packet *packet_pool_pop(struct packet_pool *pool)
+struct packet *packet_pool_acquire_packet(struct packet_pool *pool)
 {
     struct packet *pkt = TAILQ_FIRST(&pool->free_list);
     if (pkt == NULL)
@@ -84,7 +84,7 @@ struct packet *packet_pool_pop(struct packet_pool *pool)
     return pkt;
 }
 
-void packet_pool_push(struct packet_pool *pool, struct packet *pkt)
+void packet_pool_release_packet(struct packet_pool *pool, struct packet *pkt)
 {
     if (pool == NULL || pkt == NULL)
     {
