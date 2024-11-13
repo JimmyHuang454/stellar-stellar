@@ -95,16 +95,6 @@ uint16_t packet_get_link_id(const struct packet *pkt)
     return pkt->meta.link_id;
 }
 
-void packet_set_ctrl(struct packet *pkt, bool ctrl)
-{
-    pkt->meta.is_ctrl = ctrl;
-}
-
-bool packet_is_ctrl(const struct packet *pkt)
-{
-    return pkt->meta.is_ctrl;
-}
-
 void packet_set_claim(struct packet *pkt, bool claim)
 {
     pkt->meta.is_claim = claim;
@@ -123,6 +113,16 @@ void packet_set_direction(struct packet *pkt, enum packet_direction dir)
 enum packet_direction packet_get_direction(const struct packet *pkt)
 {
     return pkt->meta.direction;
+}
+
+enum packet_type packet_get_type(const struct packet *pkt)
+{
+    return pkt->type;
+}
+
+void packet_set_type(struct packet *pkt, enum packet_type type)
+{
+    pkt->type = type;
 }
 
 void packet_set_action(struct packet *pkt, enum packet_action action)

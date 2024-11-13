@@ -147,7 +147,14 @@ static void copy_metadata_to_packet(marsio_buff_t *mbuff, struct packet *pkt)
         PACKET_IO_LOG_ERROR("failed to get link id");
     }
 
-    packet_set_ctrl(pkt, marsio_buff_is_ctrlbuf(mbuff));
+    if (marsio_buff_is_ctrlbuf(mbuff))
+    {
+        packet_set_type(pkt, PACKET_TYPE_PSEUDO);
+    }
+    else
+    {
+        packet_set_type(pkt, PACKET_TYPE_RAW);
+    }
 
     enum packet_direction direction = PACKET_DIRECTION_OUTGOING;
     if (marsio_buff_get_metadata(mbuff, MR_BUFF_DIR, &direction, sizeof(direction)) == sizeof(direction))
@@ -201,7 +208,7 @@ static void copy_metadata_to_mbuff(struct packet *pkt, marsio_buff_t *mbuff)
         PACKET_IO_LOG_ERROR("failed to set link id");
     }
 
-    if (packet_is_ctrl(pkt))
+    if (packet_get_type(pkt) == PACKET_TYPE_PSEUDO)
     {
         marsio_buff_set_ctrlbuf(mbuff);
     }
