@@ -1,4 +1,4 @@
-add_subdirectory(lpi_plus)
+#add_subdirectory(lpi_plus)
 #add_subdirectory(http)
 #add_subdirectory(socks)
 #add_subdirectory(stratum)

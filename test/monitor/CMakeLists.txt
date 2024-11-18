@@ -26,7 +26,8 @@ foreach(tfile ${MONITOR_TEST_FILE})
 endforeach()
 
 set(MONITOR_TEST_RUN_DIR ${CMAKE_CURRENT_BINARY_DIR})
-add_test(NAME MONITOR_ENV_SETUP COMMAND sh -c "mkdir -p ${MONITOR_TEST_RUN_DIR}/conf &&
+add_test(NAME MONITOR_ENV_SETUP COMMAND sh -c "mkdir -p ${MONITOR_TEST_RUN_DIR}/metrics &&
+                                           mkdir -p ${MONITOR_TEST_RUN_DIR}/conf &&
                                            mkdir -p ${MONITOR_TEST_RUN_DIR}/plugin && 
                                            mkdir -p ${MONITOR_TEST_RUN_DIR}/log && 
                                            mkdir -p ${MONITOR_TEST_RUN_DIR}/pcap &&

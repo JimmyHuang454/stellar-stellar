@@ -227,6 +227,8 @@ struct packet *packet_manager_build_udp_packet(struct packet_manager *pkt_mgr, c
                                                const char *udp_payload, uint16_t udp_payload_len);
 struct packet *packet_manager_build_l3_packet(struct packet_manager *pkt_mgr, const struct packet *origin_pkt,
                                               uint8_t ip_proto, const char *l3_payload, uint16_t l3_payload_len);
+struct packet *packet_manager_dup_packet(struct packet_manager *pkt_mgr, const struct packet *origin_pkt);
+void packet_manager_free_packet(struct packet_manager *pkt_mgr, struct packet *pkt);
 
 #ifdef __cplusplus
 }

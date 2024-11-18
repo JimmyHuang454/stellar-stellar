@@ -7,6 +7,7 @@
     dev_symbol = "nf_0_fw"
     pcap_path = "/tmp/test.pcap"
     pcap_done_exit = 1                     # range: [0, 1]
+    pcap_queue_size = 1                    # range: [1, 4294967295]
     thread_num = 1                         # range: [1, 256]
     cpu_mask = [5, 6, 7, 8, 9, 10, 11, 12]
     idle_yield_ms = 900                    # range: [0, 60000] (ms)

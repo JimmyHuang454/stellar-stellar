@@ -5,9 +5,6 @@
 void session_init(struct session *sess)
 {
     memset(sess, 0, sizeof(struct session));
-    sess->empty_seg.data = NULL;
-    sess->empty_seg.len = 0;
-    sess->empty_seg.user_data = sess;
 }
 
 void session_set_id(struct session *sess, uint64_t id)
@@ -212,7 +209,6 @@ struct tcp_segment *session_get_tcp_segment(struct session *sess)
     {
         sess->sess_mgr_stat->tcp_segs_consumed++;
         half->inorder_seg_consumed = 1;
-        half->inorder_seg.user_data = sess;
         return &half->inorder_seg;
     }
     else
@@ -226,7 +222,6 @@ struct tcp_segment *session_get_tcp_segment(struct session *sess)
             // TODO
             sess->sess_mgr_stat->tcp_segs_consumed++;
             sess->sess_mgr_stat->tcp_segs_reordered++;
-            seg->user_data = sess;
         }
         return seg;
     }
@@ -235,12 +230,6 @@ struct tcp_segment *session_get_tcp_segment(struct session *sess)
 void session_free_tcp_segment(struct session *sess, struct tcp_segment *seg)
 {
     if (seg == NULL)
-    {
-        return;
-    }
-
-    // empty segment for end of session
-    if (seg == &sess->empty_seg)
     {
         return;
     }

@@ -6,3 +6,4 @@ gtest_discover_tests(gtest_packet_io)
 
 file(COPY ./conf/ DESTINATION ./conf/)
 file(COPY ./pcap/ DESTINATION ./pcap/)
+file(COPY ./metrics/ DESTINATION ./metrics/)

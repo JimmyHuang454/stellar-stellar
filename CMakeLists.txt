@@ -89,4 +89,5 @@ add_subdirectory(tools)
 add_subdirectory(test)
 
 install(DIRECTORY DESTINATION log COMPONENT PROGRAM)
+install(DIRECTORY DESTINATION metrics COMPONENT PROGRAM)
 install(DIRECTORY DESTINATION module COMPONENT PROGRAM)

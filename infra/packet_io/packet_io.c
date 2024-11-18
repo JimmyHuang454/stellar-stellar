@@ -161,7 +161,7 @@ struct packet_io *packet_io_new(const char *toml_file)
         PACKET_IO_LOG_ERROR("failed to create fieldstat_easy");
         goto error_out;
     }
-    if (fieldstat_easy_enable_auto_output(pkt_io->fs, "packet_io.fs4", 2) != 0)
+    if (fieldstat_easy_enable_auto_output(pkt_io->fs, "metrics/packet_io.json", 2) != 0)
     {
         PACKET_IO_LOG_ERROR("failed to enable auto output for fieldstat_easy");
         goto error_out;

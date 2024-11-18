@@ -48,7 +48,6 @@ struct session
     uint64_t timestamps[MAX_TIMESTAMP]; // realtime msec
     struct tcp_half tcp_halfs[MAX_FLOW_TYPE];
     struct timeout timeout;
-    struct tcp_segment empty_seg;
     TAILQ_ENTRY(session) lru_tqe;
     TAILQ_ENTRY(session) free_tqe;
     TAILQ_ENTRY(session) evc_tqe;
@@ -120,7 +119,7 @@ void session_set_first_packet(struct session *sess, enum flow_type type, const s
 // const struct packet *session_get_first_packet(const struct session *sess, enum flow_type type);
 
 void session_set_current_packet(struct session *sess, const struct packet *pkt);
-// const struct packet *session_get_current_packet(const struct session *sess);
+const struct packet *session_get_current_packet(const struct session *sess);
 
 // int session_is_symmetric(const struct session *sess, unsigned char *flag);
 

@@ -25,12 +25,13 @@ global:
 	packet_manager_build_tcp_packet;
 	packet_manager_build_udp_packet;
 	packet_manager_build_l3_packet;
+	packet_manager_dup_packet;
+	packet_manager_free_packet;
 
 	session_is_symmetric;
 	session_has_duplicate_traffic;
 	session_get_type;
 	session_get_current_state;
-	session_get_current_packet;
 	session_get_closing_reason;
 	session_get_direction;
 	session_get_flow_type;
@@ -47,10 +48,7 @@ global:
 	session_manager_on_thread_init;
 	session_manager_on_thread_exit;
 	session_manager_new_session_exdata_index;
-	session_manager_subscribe_tcp;
-	session_manager_subscribe_udp;
-	session_manager_subscribe_control_packet;
-	session_manager_subscribe_tcp_stream;
+	packet_exdata_to_session;
 
 	session_monitor_on_init;
 	session_monitor_on_exit;

@@ -3,6 +3,7 @@
 #include <limits.h>
 #include <pthread.h>
 #include <pcap/pcap.h>
+#include <sys/prctl.h>
 
 #include "pcap_io.h"
 #include "packet_dump.h"
@@ -10,8 +11,6 @@
 #include "packet_parser.h"
 #include "packet_internal.h"
 #include "utils_internal.h"
-
-#define RING_BUFFER_MAX_SIZE (4096 * 1000)
 
 struct pcap_pkt
 {
@@ -24,8 +23,9 @@ struct pcap_io_cfg
 {
     char mode[16]; // pcapfile, pcaplist
     char pcap_path[PATH_MAX];
-    uint64_t pcap_done_exit; // range [0, 1]
-    uint64_t thread_num;     // range [1, MAX_THREAD_NUM]
+    uint64_t pcap_done_exit;  // range [0, 1]
+    uint64_t pcap_queue_size; // range [1, 4294967295]
+    uint64_t thread_num;      // range [1, MAX_THREAD_NUM]
 
     // packet pool
     uint64_t capacity; // range: [1, 4294967295]
@@ -140,6 +140,7 @@ static struct pcap_io_cfg *pcap_io_cfg_new(const char *toml_file)
     ret += load_toml_str_config(toml_file, "packet_io.mode", cfg->mode);
     ret += load_toml_str_config(toml_file, "packet_io.pcap_path", cfg->pcap_path);
     ret += load_toml_integer_config(toml_file, "packet_io.pcap_done_exit", &cfg->pcap_done_exit, 0, 1);
+    ret += load_toml_integer_config(toml_file, "packet_io.pcap_queue_size", &cfg->pcap_queue_size, 1, 4294967295);
     ret += load_toml_integer_config(toml_file, "packet_io.thread_num", &cfg->thread_num, 1, MAX_THREAD_NUM);
     ret += load_toml_integer_config(toml_file, "packet_io.packet_pool.capacity", &cfg->capacity, 1, 4294967295);
     if (strcmp(cfg->mode, "pcapfile") != 0 && strcmp(cfg->mode, "pcaplist") != 0)
@@ -249,12 +250,23 @@ static int pcap_io_handler(struct pcap_io *pcap_io, const char *pcap_file)
 static int all_packet_consumed(struct pcap_io *pcap_io)
 {
     uint64_t consumed_pkts = 0;
+    uint64_t total_tx_pkts = 0;
+    uint64_t total_dropped_pkts = 0;
+    uint64_t total_injected_pkts = 0;
+    uint64_t total_user_freed_pkts = 0;
+
     uint64_t read_pcap_pkts = ATOMIC_READ(&pcap_io->read_pcap_pkts);
     for (uint16_t i = 0; i < pcap_io->cfg->thread_num; i++)
     {
-        consumed_pkts += ATOMIC_READ(&pcap_io->stat[i].pkts_rx);
+        total_tx_pkts += ATOMIC_READ(&pcap_io->stat[i].pkts_tx);
+        total_dropped_pkts += ATOMIC_READ(&pcap_io->stat[i].pkts_dropped);
+        total_injected_pkts += ATOMIC_READ(&pcap_io->stat[i].pkts_injected);
+        total_user_freed_pkts += ATOMIC_READ(&pcap_io->stat[i].pkts_user_freed);
     }
-    if (consumed_pkts == read_pcap_pkts)
+
+    consumed_pkts = total_tx_pkts + total_dropped_pkts + total_user_freed_pkts - total_injected_pkts;
+
+    if (consumed_pkts >= read_pcap_pkts)
     {
         return 1;
     }
@@ -268,6 +280,8 @@ static void *pcap_io_thread(void *arg)
 {
     struct pcap_io *pcap_io = (struct pcap_io *)arg;
     __thread_local_logger = pcap_io->logger;
+
+    prctl(PR_SET_NAME, "stellar:pcap", NULL, NULL, NULL);
 
     ATOMIC_SET(&pcap_io->io_thread_is_runing, 1);
     PACKET_IO_LOG_FATAL("pcap io thread is running");
@@ -373,7 +387,7 @@ void *pcap_io_new(const char *toml_file)
 
     for (uint16_t i = 0; i < pcap_io->cfg->thread_num; i++)
     {
-        pcap_io->ring[i] = ring_buffer_new(RING_BUFFER_MAX_SIZE);
+        pcap_io->ring[i] = ring_buffer_new(pcap_io->cfg->pcap_queue_size);
         if (pcap_io->ring[i] == NULL)
         {
             PACKET_IO_LOG_ERROR("unable to create ring buffer");

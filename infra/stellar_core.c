@@ -95,6 +95,8 @@ static void *worker_thread(void *arg)
         }
     }
 
+    CORE_LOG_FATAL("worker thread %d cleaning", thread_id);
+
     module_manager_unregister_thread(mod_mgr, thread_id);
     mq_runtime_free(mq_rt);
 
