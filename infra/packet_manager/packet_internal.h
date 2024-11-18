@@ -127,7 +127,6 @@ uint16_t packet_get_link_id(const struct packet *pkt);
 void packet_set_claim(struct packet *pkt, bool claim);
 bool packet_is_claim(const struct packet *pkt);
 
-void packet_set_type(struct packet *pkt, enum packet_type type);
 void packet_set_direction(struct packet *pkt, enum packet_direction dir);
 
 void *packet_get_user_data(struct packet *pkt);

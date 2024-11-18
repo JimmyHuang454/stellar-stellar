@@ -5,7 +5,7 @@ extern "C"
 {
 #endif
 
-#include <stdint.h>
+#include "stellar/packet.h"
 
 struct packet_pool;
 struct packet_pool *packet_pool_new(uint64_t capacity);

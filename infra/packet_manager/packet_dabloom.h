@@ -5,7 +5,7 @@ extern "C"
 {
 #endif
 
-struct packet;
+#include "stellar/packet.h"
 
 // Duplicated Packet Filter for IPv4 Packet
 struct packet_dabloom;
