@@ -337,6 +337,26 @@ int session_manager_new_session_exdata_index(struct session_manager *sess_mgr, c
      return exdata_schema_new_index(sess_mgr->ex_sche, name, func, arg);
 }
 
+struct session *session_manager_lookup_session_by_packet(struct session_manager *sess_mgr, uint16_t thread_id, const struct packet *pkt)
+{
+     struct session_manager_rte *rte = session_manager_get_rte(sess_mgr, thread_id);
+     if (rte == NULL)
+     {
+          return NULL;
+     }
+     return session_manager_rte_lookup_session_by_packet(rte, pkt);
+}
+
+struct session *session_manager_lookup_session_by_id(struct session_manager *sess_mgr, uint16_t thread_id, uint64_t sess_id)
+{
+     struct session_manager_rte *rte = session_manager_get_rte(sess_mgr, thread_id);
+     if (rte == NULL)
+     {
+          return NULL;
+     }
+     return session_manager_rte_lookup_session_by_id(rte, sess_id);
+}
+
 int session_manager_init(struct session_manager *sess_mgr, uint16_t thread_id)
 {
      assert(sess_mgr);
@@ -462,8 +482,14 @@ void session_manager_on_thread_exit(struct module_manager *mod_mgr, int thread_i
 struct session_manager_rte *session_manager_get_rte(struct session_manager *sess_mgr, uint16_t thread_id)
 {
      assert(sess_mgr);
-     assert(thread_id < sess_mgr->cfg->thread_num);
-     return sess_mgr->rte[thread_id];
+     if (thread_id < sess_mgr->cfg->thread_num)
+     {
+          return sess_mgr->rte[thread_id];
+     }
+     else
+     {
+          return NULL;
+     }
 }
 
 struct session_manager_cfg *session_manager_get_cfg(struct session_manager *sess_mgr)

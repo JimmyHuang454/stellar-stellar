@@ -48,6 +48,8 @@ global:
 	session_manager_on_thread_init;
 	session_manager_on_thread_exit;
 	session_manager_new_session_exdata_index;
+	session_manager_lookup_session_by_packet;
+	session_manager_lookup_session_by_id;
 	packet_exdata_to_session;
 
 	session_monitor_on_init;
