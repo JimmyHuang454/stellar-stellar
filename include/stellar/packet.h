@@ -219,16 +219,16 @@ void packet_manager_schedule_packet(struct packet_manager *pkt_mgr, uint16_t thr
  * tcp_ack: the acknowledgment number of the new TCP packet (in host byte order)
  * tcp_options_len: the length of the options (must be a multiple of 4)
  */
-struct packet *packet_manager_build_tcp_packet(struct packet_manager *pkt_mgr, const struct packet *origin_pkt,
+struct packet *packet_manager_build_tcp_packet(struct packet_manager *pkt_mgr, uint16_t thread_id, const struct packet *origin_pkt,
                                                uint32_t tcp_seq, uint32_t tcp_ack, uint8_t tcp_flags,
                                                const char *tcp_options, uint16_t tcp_options_len,
                                                const char *tcp_payload, uint16_t tcp_payload_len);
-struct packet *packet_manager_build_udp_packet(struct packet_manager *pkt_mgr, const struct packet *origin_pkt,
+struct packet *packet_manager_build_udp_packet(struct packet_manager *pkt_mgr, uint16_t thread_id, const struct packet *origin_pkt,
                                                const char *udp_payload, uint16_t udp_payload_len);
-struct packet *packet_manager_build_l3_packet(struct packet_manager *pkt_mgr, const struct packet *origin_pkt,
+struct packet *packet_manager_build_l3_packet(struct packet_manager *pkt_mgr, uint16_t thread_id, const struct packet *origin_pkt,
                                               uint8_t ip_proto, const char *l3_payload, uint16_t l3_payload_len);
-struct packet *packet_manager_dup_packet(struct packet_manager *pkt_mgr, const struct packet *origin_pkt);
-void packet_manager_free_packet(struct packet_manager *pkt_mgr, struct packet *pkt);
+struct packet *packet_manager_dup_packet(struct packet_manager *pkt_mgr, uint16_t thread_id, const struct packet *origin_pkt);
+void packet_manager_free_packet(struct packet_manager *pkt_mgr, uint16_t thread_id, struct packet *pkt);
 
 #ifdef __cplusplus
 }

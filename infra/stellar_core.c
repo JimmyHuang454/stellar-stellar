@@ -76,14 +76,7 @@ static void *worker_thread(void *arg)
         packet_manager_dispatch(pkt_mgr, thread_id);
         while ((pkt = packet_manager_egress(pkt_mgr, thread_id)))
         {
-            if (packet_get_action(pkt) == PACKET_ACTION_DROP)
-            {
-                packet_io_drop(pkt_io, thread_id, &pkt, 1);
-            }
-            else
-            {
-                packet_io_send(pkt_io, thread_id, &pkt, 1);
-            }
+            packet_io_send(pkt_io, thread_id, &pkt, 1);
         }
         packet_io_clean(pkt_io, thread_id);
 
