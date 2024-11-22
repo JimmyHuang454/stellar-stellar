@@ -18,13 +18,15 @@ global:
 	packet_get_exdata;
 	packet_tag_set;
 	packet_tag_get;
+	packet_get_ip_proto;
+	packet_get_stage;
 
 	packet_manager_on_init;
 	packet_manager_on_exit;
 	packet_manager_on_thread_init;
 	packet_manager_on_thread_exit;
 	packet_manager_new_packet_exdata_index;
-	packet_manager_subscribe;
+	packet_manager_register_node;
 	packet_manager_claim_packet;
 	packet_manager_schedule_packet;
 	packet_manager_build_tcp_packet;

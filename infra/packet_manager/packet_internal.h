@@ -75,6 +75,7 @@ struct packet
     int8_t need_free;
     int8_t is_defraged;
     int8_t is_claim;
+    int8_t ip_proto; // innermost ip proto
 
     const char *data_ptr;
     uint16_t data_len;
@@ -89,6 +90,7 @@ struct packet
     struct packet_queue frag_list; // for defraged packet
 
     struct metadata meta;
+    enum packet_stage stage;
     enum packet_type type;
     enum packet_action action;
     struct packet_origin origin;
@@ -180,6 +182,10 @@ void packet_set_user_data(struct packet *pkt, void *data);
 
 void packet_set_origin(struct packet *pkt, struct packet_origin *origin);
 struct packet_origin *packet_get_origin(struct packet *pkt);
+
+void packet_set_stage(struct packet *pkt, enum packet_stage stage);
+
+const char *packet_stage_to_str(enum packet_stage stage);
 
 #ifdef __cplusplus
 }

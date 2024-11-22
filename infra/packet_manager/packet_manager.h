@@ -5,7 +5,6 @@ extern "C"
 {
 #endif
 
-#include "stellar/mq.h"
 #include "stellar/packet.h"
 
 #define PACKET_QUEUE_MAX (PACKET_STAGE_MAX + 1)
@@ -122,19 +121,19 @@ __attribute__((unused)) static const char pkt_mgr_stat_str[PKT_MGR_STAT_MAX][64]
 #undef XX
 };
 
-struct packet_manager *packet_manager_new(struct mq_schema *mq_schema, uint16_t thread_num);
+struct packet_manager *packet_manager_new(uint16_t thread_num);
 void packet_manager_free(struct packet_manager *pkt_mgr);
 
-int packet_manager_init(struct packet_manager *pkt_mgr, uint16_t thread_id, struct mq_runtime *mq_rte);
+int packet_manager_init(struct packet_manager *pkt_mgr, uint16_t thread_id);
 void packet_manager_clean(struct packet_manager *pkt_mgr, uint16_t thread_id);
+
 void packet_manager_ingress(struct packet_manager *pkt_mgr, uint16_t thread_id, struct packet *pkt);
 struct packet *packet_manager_egress(struct packet_manager *pkt_mgr, uint16_t thread_id);
+
 void packet_manager_dispatch(struct packet_manager *pkt_mgr, uint16_t thread_id);
+
 struct packet_manager_stat *packet_manager_get_stat(struct packet_manager *pkt_mgr, uint16_t thread_id);
 void packet_manager_print_stat(struct packet_manager *pkt_mgr, uint16_t thread_id);
-
-const char *packet_stage_to_str(enum packet_stage stage);
-
 uint64_t packet_manager_stat_get(struct packet_manager_stat *stat, enum pkt_mgr_stat_type type);
 
 #ifdef __cplusplus

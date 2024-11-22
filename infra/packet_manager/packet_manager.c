@@ -2,13 +2,29 @@
 
 #include "utils_internal.h"
 #include "packet_internal.h"
-#include "packet_manager.h"
 #include "packet_builder.h"
+#include "packet_manager.h"
 #include "fieldstat/fieldstat_easy.h"
 
 #define PACKET_MANAGER_LOG_ERROR(format, ...) STELLAR_LOG_ERROR(__thread_local_logger, "packet manager", format, ##__VA_ARGS__)
 #define PACKET_MANAGER_LOG_FATAL(format, ...) STELLAR_LOG_FATAL(__thread_local_logger, "packet manager", format, ##__VA_ARGS__)
 #define PACKET_MANAGER_LOG_INFO(format, ...) STELLAR_LOG_INFO(__thread_local_logger, "packet manager", format, ##__VA_ARGS__)
+
+struct node
+{
+    char name[64];
+    uint64_t interested_tag_key_bits;
+    uint64_t interested_tag_val_bits;
+    on_packet_callback *node_entry;
+    void *arg;
+};
+
+#define MAX_NODE_PER_STAGE 128
+struct node_array
+{
+    struct node array[MAX_NODE_PER_STAGE];
+    uint16_t used;
+};
 
 struct packet_manager_rte
 {
@@ -16,51 +32,25 @@ struct packet_manager_rte
     struct packet_queue queue[PACKET_QUEUE_MAX];
 
     void *claim_arg;
-    on_packet_claimed_callback *claim_cb;
+    on_packet_callback *claim_cb;
 
-    struct mq_runtime *mq_rte;
     struct packet_manager_stat stat;
-};
-
-struct packet_manager_sche
-{
-    struct exdata_schema *ex_sche;
-    struct mq_schema *mq_sche;
-    int pkt_msg_id[PACKET_STAGE_MAX];
 };
 
 struct packet_manager
 {
     uint16_t thread_num;
-    struct packet_manager_sche *sche;
+    struct exdata_schema *ex_sche;
+    struct node_array nodes[PACKET_STAGE_MAX];
     struct packet_manager_rte *rte[MAX_THREAD_NUM];
 
     struct fieldstat_easy *fs;
-    int pkt_mgr_fs_idx[PKT_MGR_STAT_MAX];
+    int fs_idx[PKT_MGR_STAT_MAX];
 };
 
 /******************************************************************************
  * utils
  ******************************************************************************/
-
-const char *packet_stage_to_str(enum packet_stage stage)
-{
-    switch (stage)
-    {
-    case PACKET_STAGE_PREROUTING:
-        return "PACKET_STAGE_PREROUTING";
-    case PACKET_STAGE_INPUT:
-        return "PACKET_STAGE_INPUT";
-    case PACKET_STAGE_FORWARD:
-        return "PACKET_STAGE_FORWARD";
-    case PACKET_STAGE_OUTPUT:
-        return "PACKET_STAGE_OUTPUT";
-    case PACKET_STAGE_POSTROUTING:
-        return "PACKET_STAGE_POSTROUTING";
-    default:
-        return "PACKET_STAGE_UNKNOWN";
-    }
-}
 
 uint64_t packet_manager_stat_get(struct packet_manager_stat *stat, enum pkt_mgr_stat_type type)
 {
@@ -77,6 +67,23 @@ uint64_t packet_manager_stat_get(struct packet_manager_stat *stat, enum pkt_mgr_
 /******************************************************************************
  * packet manager rte
  ******************************************************************************/
+
+static struct packet_manager_rte *packet_manager_rte_new()
+{
+    struct packet_manager_rte *pkt_mgr_rte = calloc(1, sizeof(struct packet_manager_rte));
+    if (pkt_mgr_rte == NULL)
+    {
+        PACKET_MANAGER_LOG_ERROR("failed to allocate memory for packet_manager_rte");
+        return NULL;
+    }
+
+    for (int i = 0; i < PACKET_QUEUE_MAX; i++)
+    {
+        TAILQ_INIT(&pkt_mgr_rte->queue[i]);
+    }
+
+    return pkt_mgr_rte;
+}
 
 static void packet_manager_rte_free(struct packet_manager_rte *pkt_mgr_rte)
 {
@@ -98,113 +105,11 @@ static void packet_manager_rte_free(struct packet_manager_rte *pkt_mgr_rte)
     }
 }
 
-static struct packet_manager_rte *packet_manager_rte_new(struct mq_runtime *mq_rte)
-{
-    struct packet_manager_rte *pkt_mgr_rte = calloc(1, sizeof(struct packet_manager_rte));
-    if (pkt_mgr_rte == NULL)
-    {
-        PACKET_MANAGER_LOG_ERROR("failed to allocate memory for packet_manager_rte");
-        return NULL;
-    }
-
-    for (int i = 0; i < PACKET_QUEUE_MAX; i++)
-    {
-        TAILQ_INIT(&pkt_mgr_rte->queue[i]);
-    }
-    pkt_mgr_rte->mq_rte = mq_rte;
-
-    return pkt_mgr_rte;
-}
-
-/******************************************************************************
- * packet manager sche
- ******************************************************************************/
-
-static void on_packet_stage_dispatch(int pkt_msg_id, void *msg, on_msg_cb_func *cb, void *cb_arg, void *dispatch_arg)
-{
-    assert(msg);
-    assert(dispatch_arg);
-
-    enum packet_stage stage = PACKET_STAGE_MAX;
-    struct packet *pkt = (struct packet *)msg;
-    struct packet_manager_sche *pkt_mgr_sche = (struct packet_manager_sche *)dispatch_arg;
-
-    for (int i = 0; i < PACKET_STAGE_MAX; i++)
-    {
-        if (pkt_mgr_sche->pkt_msg_id[i] == pkt_msg_id)
-        {
-            stage = i;
-            break;
-        }
-    }
-
-    ((on_packet_stage_callback *)(void *)cb)(pkt, stage, cb_arg);
-}
-
-static void packet_manager_sche_free(struct packet_manager_sche *pkt_mgr_sche)
-{
-    if (pkt_mgr_sche)
-    {
-        if (pkt_mgr_sche->mq_sche)
-        {
-            for (int i = 0; i < PACKET_STAGE_MAX; i++)
-            {
-                if (pkt_mgr_sche->pkt_msg_id[i] >= 0)
-                {
-                    mq_schema_destroy_topic(pkt_mgr_sche->mq_sche, pkt_mgr_sche->pkt_msg_id[i]);
-                }
-            }
-        }
-
-        if (pkt_mgr_sche->ex_sche)
-        {
-            exdata_schema_free(pkt_mgr_sche->ex_sche);
-        }
-
-        free(pkt_mgr_sche);
-        pkt_mgr_sche = NULL;
-    }
-}
-
-static struct packet_manager_sche *packet_manager_sche_new(struct mq_schema *mq_sche)
-{
-    struct packet_manager_sche *pkt_mgr_sche = calloc(1, sizeof(struct packet_manager_sche));
-    if (pkt_mgr_sche == NULL)
-    {
-        PACKET_MANAGER_LOG_ERROR("failed to allocate memory for packet_schema");
-        return NULL;
-    }
-
-    pkt_mgr_sche->mq_sche = mq_sche;
-    pkt_mgr_sche->ex_sche = exdata_schema_new();
-    if (pkt_mgr_sche->ex_sche == NULL)
-    {
-        PACKET_MANAGER_LOG_ERROR("failed to create exdata_schema");
-        goto error_out;
-    }
-
-    for (int i = 0; i < PACKET_STAGE_MAX; i++)
-    {
-        pkt_mgr_sche->pkt_msg_id[i] = mq_schema_create_topic(pkt_mgr_sche->mq_sche, packet_stage_to_str(i), &on_packet_stage_dispatch, pkt_mgr_sche, NULL, NULL);
-        if (pkt_mgr_sche->pkt_msg_id[i] < 0)
-        {
-            PACKET_MANAGER_LOG_ERROR("failed to create topic %s", packet_stage_to_str(i));
-            goto error_out;
-        }
-    }
-
-    return pkt_mgr_sche;
-
-error_out:
-    packet_manager_sche_free(pkt_mgr_sche);
-    return NULL;
-}
-
 /******************************************************************************
  *  packet manager
  ******************************************************************************/
 
-struct packet_manager *packet_manager_new(struct mq_schema *mq_sche, uint16_t thread_num)
+struct packet_manager *packet_manager_new(uint16_t thread_num)
 {
     struct packet_manager *pkt_mgr = calloc(1, sizeof(struct packet_manager));
     if (pkt_mgr == NULL)
@@ -214,10 +119,10 @@ struct packet_manager *packet_manager_new(struct mq_schema *mq_sche, uint16_t th
     }
 
     pkt_mgr->thread_num = thread_num;
-    pkt_mgr->sche = packet_manager_sche_new(mq_sche);
-    if (pkt_mgr->sche == NULL)
+    pkt_mgr->ex_sche = exdata_schema_new();
+    if (pkt_mgr->ex_sche == NULL)
     {
-        PACKET_MANAGER_LOG_ERROR("failed to create packet_schema");
+        PACKET_MANAGER_LOG_ERROR("failed to create exdata_schema");
         goto error_out;
     }
 
@@ -234,7 +139,7 @@ struct packet_manager *packet_manager_new(struct mq_schema *mq_sche, uint16_t th
     }
     for (int i = 0; i < PKT_MGR_STAT_MAX; i++)
     {
-        pkt_mgr->pkt_mgr_fs_idx[i] = fieldstat_easy_register_counter(pkt_mgr->fs, pkt_mgr_stat_str[i]);
+        pkt_mgr->fs_idx[i] = fieldstat_easy_register_counter(pkt_mgr->fs, pkt_mgr_stat_str[i]);
     }
 
     return pkt_mgr;
@@ -253,7 +158,7 @@ void packet_manager_free(struct packet_manager *pkt_mgr)
             fieldstat_easy_free(pkt_mgr->fs);
         }
 
-        packet_manager_sche_free(pkt_mgr->sche);
+        exdata_schema_free(pkt_mgr->ex_sche);
 
         free(pkt_mgr);
         pkt_mgr = NULL;
@@ -263,22 +168,42 @@ void packet_manager_free(struct packet_manager *pkt_mgr)
 int packet_manager_new_packet_exdata_index(struct packet_manager *pkt_mgr, const char *name, exdata_free *func, void *arg)
 {
     assert(pkt_mgr);
-    return exdata_schema_new_index(pkt_mgr->sche->ex_sche, name, func, arg);
+    return exdata_schema_new_index(pkt_mgr->ex_sche, name, func, arg);
 }
 
-int packet_manager_subscribe(struct packet_manager *pkt_mgr, enum packet_stage stage, on_packet_stage_callback *cb, void *arg)
+int packet_manager_register_node(struct packet_manager *pkt_mgr, const char *name, enum packet_stage stage,
+                                 uint64_t interested_tag_key_bits,
+                                 uint64_t interested_tag_val_bits,
+                                 on_packet_callback *node_entry, void *arg)
 {
     assert(pkt_mgr);
-    return mq_schema_subscribe(pkt_mgr->sche->mq_sche, pkt_mgr->sche->pkt_msg_id[stage], (on_msg_cb_func *)(void *)cb, arg);
+    assert(stage < PACKET_STAGE_MAX);
+    assert(node_entry);
+
+    struct node_array *nodes = &pkt_mgr->nodes[stage];
+    if (nodes->used >= MAX_NODE_PER_STAGE)
+    {
+        PACKET_MANAGER_LOG_ERROR("exceed max node per stage %d", MAX_NODE_PER_STAGE);
+        return -1;
+    }
+
+    struct node *node = &nodes->array[nodes->used];
+    strncpy(node->name, name, sizeof(node->name));
+    node->interested_tag_key_bits = interested_tag_key_bits;
+    node->interested_tag_val_bits = interested_tag_val_bits;
+    node->node_entry = node_entry;
+    node->arg = arg;
+
+    nodes->used++;
+    return 0;
 }
 
-int packet_manager_init(struct packet_manager *pkt_mgr, uint16_t thread_id, struct mq_runtime *mq_rte)
+int packet_manager_init(struct packet_manager *pkt_mgr, uint16_t thread_id)
 {
     assert(pkt_mgr);
     assert(thread_id < pkt_mgr->thread_num);
-    assert(mq_rte);
 
-    pkt_mgr->rte[thread_id] = packet_manager_rte_new(mq_rte);
+    pkt_mgr->rte[thread_id] = packet_manager_rte_new();
     if (pkt_mgr->rte[thread_id] == NULL)
     {
         PACKET_MANAGER_LOG_ERROR("failed to create packet_manager_rte");
@@ -303,8 +228,7 @@ void packet_manager_clean(struct packet_manager *pkt_mgr, uint16_t thread_id)
 void packet_manager_ingress(struct packet_manager *pkt_mgr, uint16_t thread_id, struct packet *pkt)
 {
     struct packet_manager_rte *pkt_mgr_rte = pkt_mgr->rte[thread_id];
-    struct exdata_runtime *ex_rte = exdata_runtime_new(pkt_mgr->sche->ex_sche);
-    packet_set_user_data(pkt, ex_rte);
+    packet_set_user_data(pkt, exdata_runtime_new(pkt_mgr->ex_sche));
 
     pkt_mgr_rte->stat.pkts_ingress++;
     pkt_mgr_rte->stat.queue[PACKET_STAGE_PREROUTING].pkts_in++;
@@ -321,9 +245,8 @@ struct packet *packet_manager_egress(struct packet_manager *pkt_mgr, uint16_t th
         pkt_mgr_rte->stat.pkts_egress++;
         pkt_mgr_rte->stat.queue[PACKET_STAGE_MAX].pkts_out++;
         TAILQ_REMOVE(&pkt_mgr_rte->queue[PACKET_STAGE_MAX], pkt, stage_tqe);
+        exdata_runtime_free((struct exdata_runtime *)packet_get_user_data(pkt));
 
-        struct exdata_runtime *ex_rte = packet_get_user_data(pkt);
-        exdata_runtime_free(ex_rte);
         return pkt;
     }
     else
@@ -334,15 +257,37 @@ struct packet *packet_manager_egress(struct packet_manager *pkt_mgr, uint16_t th
 
 void packet_manager_dispatch(struct packet_manager *pkt_mgr, uint16_t thread_id)
 {
+    uint64_t pkt_tag_key_bits = 0;
+    uint64_t pkt_tag_val_bits = 0;
+    struct packet *pkt = NULL;
+    struct node *node = NULL;
+    struct node_array *nodes = NULL;
     struct packet_manager_rte *pkt_mgr_rte = pkt_mgr->rte[thread_id];
 
     for (int i = 0; i < PACKET_STAGE_MAX; i++)
     {
         pkt_mgr_rte->curr_stage = i;
+        nodes = &pkt_mgr->nodes[pkt_mgr_rte->curr_stage];
 
-        struct packet *pkt = NULL;
         while ((pkt = TAILQ_FIRST(&pkt_mgr_rte->queue[pkt_mgr_rte->curr_stage])))
         {
+            packet_set_stage(pkt, pkt_mgr_rte->curr_stage);
+            switch (packet_get_ip_proto(pkt))
+            {
+            case IPPROTO_TCP:
+                packet_tag_set(pkt, PKT_TAG_KEY_IPPROTO, PKT_TAG_VAL_IPPROTO_TCP);
+                break;
+            case IPPROTO_UDP:
+                packet_tag_set(pkt, PKT_TAG_KEY_IPPROTO, PKT_TAG_VAL_IPPROTO_UDP);
+                break;
+            case IPPROTO_ICMP: /* fall through */
+            case IPPROTO_ICMPV6:
+                packet_tag_set(pkt, PKT_TAG_KEY_IPPROTO, PKT_TAG_VAL_IPPROTO_ICMP);
+                break;
+            default:
+                break;
+            }
+
             packet_set_claim(pkt, false);
             pkt_mgr_rte->claim_cb = NULL;
             pkt_mgr_rte->claim_arg = NULL;
@@ -350,8 +295,16 @@ void packet_manager_dispatch(struct packet_manager *pkt_mgr, uint16_t thread_id)
             TAILQ_REMOVE(&pkt_mgr_rte->queue[pkt_mgr_rte->curr_stage], pkt, stage_tqe);
             pkt_mgr_rte->stat.queue[pkt_mgr_rte->curr_stage].pkts_out++;
 
-            mq_runtime_publish_message(pkt_mgr_rte->mq_rte, pkt_mgr_rte->curr_stage, pkt);
-            mq_runtime_dispatch(pkt_mgr_rte->mq_rte);
+            for (uint16_t j = 0; j < nodes->used; j++)
+            {
+                node = &nodes->array[j];
+                packet_tag_get(pkt, &pkt_tag_key_bits, &pkt_tag_val_bits); // pkt_tag may be changed by previous node, so we need to get it again
+                if ((pkt_tag_key_bits & node->interested_tag_key_bits) &&
+                    (pkt_tag_val_bits & node->interested_tag_val_bits))
+                {
+                    node->node_entry(pkt, node->arg);
+                }
+            }
 
             // packet has been claimed and cannot be released
             if (packet_is_claim(pkt))
@@ -379,9 +332,12 @@ void packet_manager_dispatch(struct packet_manager *pkt_mgr, uint16_t thread_id)
     pkt_mgr_rte->curr_stage = -1;
 }
 
-int packet_manager_claim_packet(struct packet_manager *pkt_mgr, uint16_t thread_id, struct packet *pkt, on_packet_claimed_callback cb, void *arg)
+int packet_manager_claim_packet(struct packet_manager *pkt_mgr, uint16_t thread_id, struct packet *pkt, on_packet_callback *cb, void *arg)
 {
     assert(pkt_mgr);
+    assert(thread_id < pkt_mgr->thread_num);
+    assert(pkt);
+    assert(cb);
     struct packet_manager_rte *pkt_mgr_rte = pkt_mgr->rte[thread_id];
 
     if (packet_is_claim(pkt))
@@ -402,6 +358,8 @@ int packet_manager_claim_packet(struct packet_manager *pkt_mgr, uint16_t thread_
 void packet_manager_schedule_packet(struct packet_manager *pkt_mgr, uint16_t thread_id, struct packet *pkt, enum packet_stage stage)
 {
     assert(pkt_mgr);
+    assert(thread_id < pkt_mgr->thread_num);
+    assert(pkt);
     struct packet_manager_rte *pkt_mgr_rte = pkt_mgr->rte[thread_id];
 
     if (stage >= PACKET_STAGE_MAX)
@@ -468,9 +426,7 @@ struct packet *packet_manager_build_tcp_packet(struct packet_manager *pkt_mgr, u
         return NULL;
     }
     pkt_mgr_rte->stat.queue[pkt_mgr_rte->curr_stage].pkts_build_tcp_succ++;
-
-    struct exdata_runtime *ex_rte = exdata_runtime_new(pkt_mgr->sche->ex_sche);
-    packet_set_user_data(pkt, ex_rte);
+    packet_set_user_data(pkt, exdata_runtime_new(pkt_mgr->ex_sche));
 
     return pkt;
 }
@@ -486,9 +442,7 @@ struct packet *packet_manager_build_udp_packet(struct packet_manager *pkt_mgr, u
         return NULL;
     }
     pkt_mgr_rte->stat.queue[pkt_mgr_rte->curr_stage].pkts_build_udp_succ++;
-
-    struct exdata_runtime *ex_rte = exdata_runtime_new(pkt_mgr->sche->ex_sche);
-    packet_set_user_data(pkt, ex_rte);
+    packet_set_user_data(pkt, exdata_runtime_new(pkt_mgr->ex_sche));
 
     return pkt;
 }
@@ -504,9 +458,7 @@ struct packet *packet_manager_build_l3_packet(struct packet_manager *pkt_mgr, ui
         return NULL;
     }
     pkt_mgr_rte->stat.queue[pkt_mgr_rte->curr_stage].pkts_build_l3_succ++;
-
-    struct exdata_runtime *ex_rte = exdata_runtime_new(pkt_mgr->sche->ex_sche);
-    packet_set_user_data(pkt, ex_rte);
+    packet_set_user_data(pkt, exdata_runtime_new(pkt_mgr->ex_sche));
 
     return pkt;
 }
@@ -521,9 +473,7 @@ struct packet *packet_manager_dup_packet(struct packet_manager *pkt_mgr, uint16_
         return NULL;
     }
     pkt_mgr_rte->stat.queue[pkt_mgr_rte->curr_stage].pkts_dup_succ++;
-
-    struct exdata_runtime *ex_rte = exdata_runtime_new(pkt_mgr->sche->ex_sche);
-    packet_set_user_data(pkt, ex_rte);
+    packet_set_user_data(pkt, exdata_runtime_new(pkt_mgr->ex_sche));
 
     return pkt;
 }
@@ -534,10 +484,7 @@ void packet_manager_free_packet(struct packet_manager *pkt_mgr, uint16_t thread_
     {
         struct packet_manager_rte *pkt_mgr_rte = pkt_mgr->rte[thread_id];
         pkt_mgr_rte->stat.queue[pkt_mgr_rte->curr_stage].pkts_drop++;
-
-        struct exdata_runtime *ex_rte = packet_get_user_data(pkt);
-        exdata_runtime_free(ex_rte);
-
+        exdata_runtime_free((struct exdata_runtime *)packet_get_user_data(pkt));
         packet_free(pkt);
     }
 }
@@ -560,7 +507,7 @@ static void on_polling(struct module_manager *mod_mgr, void *args)
         for (int i = 0; i < PKT_MGR_STAT_MAX; i++)
         {
             uint64_t val = packet_manager_stat_get(pkt_mgr_curr_stat, i) - packet_manager_stat_get(&pkt_mgr_last_stat, i);
-            fieldstat_easy_counter_incrby(pkt_mgr->fs, thread_id, pkt_mgr->pkt_mgr_fs_idx[i], NULL, 0, val);
+            fieldstat_easy_counter_incrby(pkt_mgr->fs, thread_id, pkt_mgr->fs_idx[i], NULL, 0, val);
         }
         pkt_mgr_last_stat = *pkt_mgr_curr_stat;
         last_sync_stat_ms = now_ms;
@@ -577,11 +524,9 @@ struct packet_manager *module_to_packet_manager(struct module *mod)
 struct module *packet_manager_on_init(struct module_manager *mod_mgr)
 {
     assert(mod_mgr);
-    struct mq_schema *mq_sche = module_manager_get_mq_schema(mod_mgr);
-    assert(mq_sche);
     uint16_t thread_num = module_manager_get_max_thread_num(mod_mgr);
 
-    struct packet_manager *pkt_mgr = packet_manager_new(mq_sche, thread_num);
+    struct packet_manager *pkt_mgr = packet_manager_new(thread_num);
     if (pkt_mgr == NULL)
     {
         return NULL;
@@ -613,15 +558,13 @@ void packet_manager_on_exit(struct module_manager *mod_mgr __attribute__((unused
     }
 }
 
-struct module *packet_manager_on_thread_init(struct module_manager *mod_mgr, int thread_id, struct module *mod)
+struct module *packet_manager_on_thread_init(struct module_manager *mod_mgr __attribute__((unused)), int thread_id, struct module *mod)
 {
     struct packet_manager *pkt_mgr = module_get_ctx(mod);
     assert(pkt_mgr);
-    struct mq_runtime *mq_rte = module_manager_get_mq_runtime(mod_mgr);
-    assert(mq_rte);
     assert(thread_id < pkt_mgr->thread_num);
 
-    if (packet_manager_init(pkt_mgr, thread_id, mq_rte) != 0)
+    if (packet_manager_init(pkt_mgr, thread_id) != 0)
     {
         PACKET_MANAGER_LOG_ERROR("failed to init packet_manager_init");
         return NULL;
