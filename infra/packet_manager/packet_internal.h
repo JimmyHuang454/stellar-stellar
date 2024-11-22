@@ -80,6 +80,9 @@ struct packet
     uint16_t data_len;
     uint16_t trim_len; // trim eth padding
 
+    uint64_t tag_key_bits;
+    uint64_t tag_val_bits;
+
     TAILQ_ENTRY(packet) pool_tqe;  // for packet pool
     TAILQ_ENTRY(packet) frag_tqe;  // for IP reassembly
     TAILQ_ENTRY(packet) stage_tqe; // for packet manager
