@@ -53,6 +53,9 @@ stages:
       --suppress=internalAstError
       --suppress=integerOverflow
       --suppress=*:${CI_PROJECT_DIR}/infra/monitor/stellar-dump/*
+      --suppress=*:${CI_PROJECT_DIR}/deps/yyjson/*
+      --suppress=*:${CI_PROJECT_DIR}/deps/mpack/*
+
   tags:
     - share
 
