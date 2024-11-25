@@ -105,7 +105,7 @@ void stm_rpc_free(struct monitor_rpc *rpc_ins)
 
 struct monitor_rpc *monitor_rpc_new(struct stellar_monitor *stm, struct module_manager *mod_mgr)
 {
-    module_manager_polling_subscribe(mod_mgr, module_rpc_worker_thread_polling_cb, (void *)stm);
+    module_manager_register_polling_node(mod_mgr, module_rpc_worker_thread_polling_cb, (void *)stm);
     return stm_rpc_new();
 }
 

@@ -530,7 +530,7 @@ struct module *packet_manager_on_init(struct module_manager *mod_mgr)
     {
         return NULL;
     }
-    module_manager_polling_subscribe(mod_mgr, on_polling, pkt_mgr);
+    module_manager_register_polling_node(mod_mgr, on_polling, pkt_mgr);
 
     struct module *pkt_mgr_mod = module_new(PACKET_MANAGER_MODULE_NAME, NULL);
     if (pkt_mgr_mod == NULL)
