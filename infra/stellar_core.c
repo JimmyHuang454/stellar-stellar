@@ -80,7 +80,7 @@ static void *worker_thread(void *arg)
         }
         packet_io_clean(pkt_io, thread_id);
 
-        stellar_polling_dispatch(mod_mgr);
+        module_manager_polling_dispatch(mod_mgr);
 
         if (nr_recv == 0)
         {
@@ -168,7 +168,7 @@ struct stellar *stellar_new(const char *toml_file)
         goto error_out;
     }
 
-    st->mod_mgr = module_manager_new(toml_file, st->thread_num, st->mq_schema, st->logger);
+    st->mod_mgr = module_manager_new_with_toml(toml_file, st->thread_num, st->mq_schema, st->logger);
     if (st->mod_mgr == NULL)
     {
         CORE_LOG_ERROR("unable to create packet manager");

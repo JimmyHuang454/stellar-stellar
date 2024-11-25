@@ -8,6 +8,8 @@ include(Package)
 add_definitions(-D_GNU_SOURCE)
 set(CMAKE_CXX_STANDARD 11)
 set(CMAKE_C_STANDARD 11)
+set(CMAKE_C_STANDARD_REQUIRED ON)
+set(CMAKE_C_EXTENSIONS ON)
 
 # set warning as error
 add_compile_options(-Wall -Wextra -Werror)
