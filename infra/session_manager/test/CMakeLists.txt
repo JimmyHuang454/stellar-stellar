@@ -151,4 +151,4 @@ gtest_discover_tests(gtest_sess_mgr_scan)
 
 gtest_discover_tests(gtest_case_tcp_fast_open)
 
-file(COPY ./metrics/ DESTINATION ./metrics/)
+file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/metrics/)

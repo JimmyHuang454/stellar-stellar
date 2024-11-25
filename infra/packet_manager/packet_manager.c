@@ -337,7 +337,6 @@ int packet_manager_claim_packet(struct packet_manager *pkt_mgr, uint16_t thread_
     assert(pkt_mgr);
     assert(thread_id < pkt_mgr->thread_num);
     assert(pkt);
-    assert(cb);
     struct packet_manager_rte *pkt_mgr_rte = pkt_mgr->rte[thread_id];
 
     if (packet_is_claim(pkt))

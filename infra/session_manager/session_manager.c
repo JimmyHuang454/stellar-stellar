@@ -1,6 +1,7 @@
 #include <assert.h>
 
 #include "utils_internal.h"
+#include "tcp_reassembly.h"
 #include "session_internal.h"
 #include "session_manager.h"
 #include "session_manager_log.h"
@@ -17,6 +18,7 @@ struct session_manager
 {
      int pkt_ex_to_get_sess;
      int pkt_ex_to_free_sess;
+     int pkt_ex_to_tcp_segment;
      struct exdata_schema *ex_sche;
 
      int stat_idx[SESS_MGR_STAT_MAX];
@@ -26,12 +28,6 @@ struct session_manager
      struct module_manager *mod_mgr;
      struct packet_manager *pkt_mgr;
 };
-
-__thread int __thread_pkt_ex_to_get_sess = 0;
-
-/******************************************************************************
- * session manager sche
- ******************************************************************************/
 
 static void free_session(int idx, void *ex_ptr, void *arg)
 {
@@ -54,6 +50,18 @@ static void free_session(int idx, void *ex_ptr, void *arg)
      }
 }
 
+static void free_tcp_segment(int idx, void *ex_ptr, void *arg)
+{
+     struct tcp_segment *segs = (struct tcp_segment *)ex_ptr;
+     while (segs)
+     {
+          struct session *sess = (struct session *)tcp_segment_get_user_data(segs);
+          struct tcp_segment *next = segs->next;
+          session_free_tcp_segment(sess, segs);
+          segs = next;
+     }
+}
+
 static void notify_sess_closed_by_pseudo_pkt(struct session_manager *sess_mgr, int thread_id, struct session *sess)
 {
      struct packet *pseudo = NULL;
@@ -70,125 +78,12 @@ static void notify_sess_closed_by_pseudo_pkt(struct session_manager *sess_mgr, i
      }
 
      assert(pseudo);
+     packet_tag_set(pseudo, PKT_TAG_KEY_SESS, PKT_TAG_VAL_SESS_FREE);
      packet_set_type(pseudo, PACKET_TYPE_PSEUDO);
      packet_set_action(pseudo, PACKET_ACTION_DROP);
      packet_set_exdata(pseudo, sess_mgr->pkt_ex_to_free_sess, sess);
      packet_manager_schedule_packet(pkt_mgr, thread_id, pseudo, PACKET_STAGE_FORWARD);
      SESSION_MANAGER_LOG_INFO("notify session %lu %s closed by pseudo packet: %p", session_get_id(sess), session_get_readable_addr(sess), pseudo);
-}
-
-static void on_packet_forward(struct packet *pkt, void *args)
-{
-     struct session_manager *sess_mgr = (struct session_manager *)args;
-     int thread_id = module_manager_get_thread_id(sess_mgr->mod_mgr);
-     struct session_manager_rte *sess_mgr_rte = session_manager_get_rte(sess_mgr, thread_id);
-
-     /*
-      * We use the system's real time instead of monotonic time for the following reasons:
-      *     -> Session creation/closure times require real time (e.g., for logging session activities).
-      *     -> Session ID generation relies on real time        (e.g., for reverse calculating session creation time from the session ID).
-      *
-      * Note: Modifying the system time will affect the timing wheel, impacting session expiration, and TCP reassembly expiration.
-      * Suggestion: After modifying the system time, restart the service to ensure consistent timing.
-      */
-     uint64_t now_ms = clock_get_real_time_ms();
-
-     struct tuple6 key;
-     struct session *sess = session_manager_rte_lookup_session_by_packet(sess_mgr_rte, pkt);
-     if (sess == NULL)
-     {
-          if (packet_get_type(pkt) == PACKET_TYPE_RAW)
-          {
-               sess = session_manager_rte_new_session(sess_mgr_rte, pkt, now_ms);
-               if (sess)
-               {
-                    session_set_user_data(sess, exdata_runtime_new(sess_mgr->ex_sche));
-               }
-          }
-          else
-          {
-               // TODO new session by pseudo packet
-          }
-     }
-     else
-     {
-          if (packet_get_type(pkt) == PACKET_TYPE_PSEUDO)
-          {
-               session_set_current_packet(sess, pkt);
-               packet_get_innermost_tuple6(pkt, &key);
-               if (tuple6_cmp(session_get_tuple6(sess), &key) == 0)
-               {
-                    session_set_flow_type(sess, FLOW_TYPE_C2S);
-                    sess->stats[FLOW_TYPE_C2S][STAT_PSEUDO_PACKETS_RECEIVED]++;
-                    sess->stats[FLOW_TYPE_C2S][STAT_PSEUDO_BYTES_RECEIVED] += packet_get_raw_len(pkt);
-               }
-               else
-               {
-                    session_set_flow_type(sess, FLOW_TYPE_S2C);
-                    sess->stats[FLOW_TYPE_S2C][STAT_PSEUDO_PACKETS_RECEIVED]++;
-                    sess->stats[FLOW_TYPE_S2C][STAT_PSEUDO_BYTES_RECEIVED] += packet_get_raw_len(pkt);
-               }
-          }
-          else
-          {
-               session_manager_rte_update_session(sess_mgr_rte, sess, pkt, now_ms);
-          }
-     }
-
-     packet_set_exdata(pkt, sess_mgr->pkt_ex_to_get_sess, sess);
-
-     while ((sess = session_manager_rte_get_evicted_session(sess_mgr_rte)))
-     {
-          notify_sess_closed_by_pseudo_pkt(sess_mgr, thread_id, sess);
-     }
-}
-
-static void on_packet_output(struct packet *pkt, void *args)
-{
-     struct session_manager *sess_mgr = (struct session_manager *)args;
-     int thread_id = module_manager_get_thread_id(sess_mgr->mod_mgr);
-     struct session_manager_rte *sess_mgr_rte = session_manager_get_rte(sess_mgr, thread_id);
-
-     struct session *sess = (struct session *)packet_get_exdata(pkt, sess_mgr->pkt_ex_to_get_sess);
-     if (sess)
-     {
-          struct tuple6 key;
-          enum flow_type flow = FLOW_TYPE_NONE;
-          packet_get_innermost_tuple6(pkt, &key);
-          if (tuple6_cmp(session_get_tuple6(sess), &key) == 0)
-          {
-               flow = FLOW_TYPE_C2S;
-          }
-          else
-          {
-               flow = FLOW_TYPE_S2C;
-          }
-
-          int is_pseudo = (packet_get_type(pkt) == PACKET_TYPE_PSEUDO);
-          uint16_t len = packet_get_raw_len(pkt);
-          switch (packet_get_action(pkt))
-          {
-          case PACKET_ACTION_DROP:
-               session_inc_stat(sess, flow, (is_pseudo ? STAT_PSEUDO_PACKETS_DROPPED : STAT_RAW_PACKETS_DROPPED), 1);
-               session_inc_stat(sess, flow, (is_pseudo ? STAT_PSEUDO_BYTES_DROPPED : STAT_RAW_BYTES_DROPPED), len);
-               break;
-          case PACKET_ACTION_FORWARD:
-               session_inc_stat(sess, flow, (is_pseudo ? STAT_PSEUDO_PACKETS_TRANSMITTED : STAT_RAW_PACKETS_TRANSMITTED), 1);
-               session_inc_stat(sess, flow, (is_pseudo ? STAT_PSEUDO_BYTES_TRANSMITTED : STAT_RAW_BYTES_TRANSMITTED), len);
-               break;
-          default:
-               assert(0);
-               break;
-          }
-
-          session_set_current_packet(sess, NULL);
-          session_set_flow_type(sess, FLOW_TYPE_NONE);
-     }
-
-     if (packet_get_origin(pkt) == NULL)
-     {
-          session_manager_rte_record_duplicated_packet(sess_mgr_rte, pkt);
-     }
 }
 
 static void on_polling(struct module_manager *mod_mgr, void *args)
@@ -236,27 +131,147 @@ static void on_polling(struct module_manager *mod_mgr, void *args)
  * session manager
  ******************************************************************************/
 
-void session_manager_free(struct session_manager *sess_mgr)
+void session_manager_on_packet_forward(struct packet *pkt, void *args)
 {
-     if (sess_mgr)
+     struct session_manager *sess_mgr = (struct session_manager *)args;
+     int thread_id = module_manager_get_thread_id(sess_mgr->mod_mgr);
+     struct session_manager_rte *sess_mgr_rte = session_manager_get_rte(sess_mgr, thread_id);
+
+     /*
+      * We use the system's real time instead of monotonic time for the following reasons:
+      *     -> Session creation/closure times require real time (e.g., for logging session activities).
+      *     -> Session ID generation relies on real time        (e.g., for reverse calculating session creation time from the session ID).
+      *
+      * Note: Modifying the system time will affect the timing wheel, impacting session expiration, and TCP reassembly expiration.
+      * Suggestion: After modifying the system time, restart the service to ensure consistent timing.
+      */
+     uint64_t now_ms = clock_get_real_time_ms();
+
+     struct tuple6 key;
+     struct session *sess = session_manager_rte_lookup_session_by_packet(sess_mgr_rte, pkt);
+     if (sess == NULL)
      {
-          if (sess_mgr->ex_sche)
+          if (packet_get_type(pkt) == PACKET_TYPE_RAW)
           {
-               exdata_schema_free(sess_mgr->ex_sche);
+               sess = session_manager_rte_new_session(sess_mgr_rte, pkt, now_ms);
+               if (sess)
+               {
+                    session_set_user_data(sess, exdata_runtime_new(sess_mgr->ex_sche));
+                    packet_tag_set(pkt, PKT_TAG_KEY_SESS, PKT_TAG_VAL_SESS_NEW);
+               }
           }
-          if (sess_mgr->fs)
+          else
           {
-               fieldstat_easy_free(sess_mgr->fs);
+               // TODO new session by pseudo packet
           }
-          if (sess_mgr->cfg)
+     }
+     else
+     {
+          if (packet_get_type(pkt) == PACKET_TYPE_PSEUDO)
           {
-               session_manager_cfg_free(sess_mgr->cfg);
+               session_set_current_packet(sess, pkt);
+               packet_get_innermost_tuple6(pkt, &key);
+               if (tuple6_cmp(session_get_tuple6(sess), &key) == 0)
+               {
+                    session_set_flow_type(sess, FLOW_TYPE_C2S);
+                    sess->stats[FLOW_TYPE_C2S][STAT_PSEUDO_PACKETS_RECEIVED]++;
+                    sess->stats[FLOW_TYPE_C2S][STAT_PSEUDO_BYTES_RECEIVED] += packet_get_raw_len(pkt);
+               }
+               else
+               {
+                    session_set_flow_type(sess, FLOW_TYPE_S2C);
+                    sess->stats[FLOW_TYPE_S2C][STAT_PSEUDO_PACKETS_RECEIVED]++;
+                    sess->stats[FLOW_TYPE_S2C][STAT_PSEUDO_BYTES_RECEIVED] += packet_get_raw_len(pkt);
+               }
+               packet_tag_set(pkt, PKT_TAG_KEY_SESS, PKT_TAG_VAL_SESS_CTRL_MSG);
           }
-          free(sess_mgr);
+          else
+          {
+               session_manager_rte_update_session(sess_mgr_rte, sess, pkt, now_ms);
+               packet_tag_set(pkt, PKT_TAG_KEY_SESS, 0);
+          }
+     }
+
+     packet_set_exdata(pkt, sess_mgr->pkt_ex_to_get_sess, sess);
+
+     if (sess && session_get_type(sess) == SESSION_TYPE_TCP)
+     {
+          struct tcp_segment *prev = NULL;
+          struct tcp_segment *next = NULL;
+          while ((next = session_get_tcp_segment(sess)))
+          {
+               tcp_segment_set_user_data(next, sess);
+               if (prev == NULL)
+               {
+                    prev = next;
+                    prev->next = NULL;
+                    packet_set_exdata(pkt, sess_mgr->pkt_ex_to_tcp_segment, prev);
+                    packet_tag_set(pkt, PKT_TAG_KEY_SESS, PKT_TAG_VAL_SESS_TCP_STREAM);
+               }
+               else
+               {
+                    prev->next = next;
+                    prev = next;
+                    prev->next = NULL;
+               }
+          }
+     }
+
+     while ((sess = session_manager_rte_get_evicted_session(sess_mgr_rte)))
+     {
+          notify_sess_closed_by_pseudo_pkt(sess_mgr, thread_id, sess);
      }
 }
 
-static struct session_manager *session_manager_new(struct packet_manager *pkt_mgr, const char *toml_file)
+void session_manager_on_packet_output(struct packet *pkt, void *args)
+{
+     struct session_manager *sess_mgr = (struct session_manager *)args;
+     int thread_id = module_manager_get_thread_id(sess_mgr->mod_mgr);
+     struct session_manager_rte *sess_mgr_rte = session_manager_get_rte(sess_mgr, thread_id);
+
+     struct session *sess = (struct session *)packet_get_exdata(pkt, sess_mgr->pkt_ex_to_get_sess);
+     if (sess)
+     {
+          struct tuple6 key;
+          enum flow_type flow = FLOW_TYPE_NONE;
+          packet_get_innermost_tuple6(pkt, &key);
+          if (tuple6_cmp(session_get_tuple6(sess), &key) == 0)
+          {
+               flow = FLOW_TYPE_C2S;
+          }
+          else
+          {
+               flow = FLOW_TYPE_S2C;
+          }
+
+          int is_pseudo = (packet_get_type(pkt) == PACKET_TYPE_PSEUDO);
+          uint16_t len = packet_get_raw_len(pkt);
+          switch (packet_get_action(pkt))
+          {
+          case PACKET_ACTION_DROP:
+               session_inc_stat(sess, flow, (is_pseudo ? STAT_PSEUDO_PACKETS_DROPPED : STAT_RAW_PACKETS_DROPPED), 1);
+               session_inc_stat(sess, flow, (is_pseudo ? STAT_PSEUDO_BYTES_DROPPED : STAT_RAW_BYTES_DROPPED), len);
+               break;
+          case PACKET_ACTION_FORWARD:
+               session_inc_stat(sess, flow, (is_pseudo ? STAT_PSEUDO_PACKETS_TRANSMITTED : STAT_RAW_PACKETS_TRANSMITTED), 1);
+               session_inc_stat(sess, flow, (is_pseudo ? STAT_PSEUDO_BYTES_TRANSMITTED : STAT_RAW_BYTES_TRANSMITTED), len);
+               break;
+          default:
+               assert(0);
+               break;
+          }
+
+          session_set_current_packet(sess, NULL);
+          session_set_flow_type(sess, FLOW_TYPE_NONE);
+     }
+
+     if (packet_get_origin(pkt) == NULL)
+     {
+          session_manager_rte_record_duplicated_packet(sess_mgr_rte, pkt);
+     }
+}
+
+struct session_manager *session_manager_new(struct packet_manager *pkt_mgr, const char *toml_file)
 {
      struct session_manager *sess_mgr = calloc(1, sizeof(struct session_manager));
      if (sess_mgr == NULL)
@@ -289,12 +304,12 @@ static struct session_manager *session_manager_new(struct packet_manager *pkt_mg
           goto error_out;
      }
 
-     if (packet_manager_register_node(pkt_mgr, "session_manager", PACKET_STAGE_FORWARD, PKT_TAG_KEY_IPPROTO, PKT_TAG_VAL_IPPROTO_TCP | PKT_TAG_VAL_IPPROTO_UDP, on_packet_forward, sess_mgr))
+     if (packet_manager_register_node(pkt_mgr, "session_manager", PACKET_STAGE_FORWARD, PKT_TAG_KEY_IPPROTO, PKT_TAG_VAL_IPPROTO_TCP | PKT_TAG_VAL_IPPROTO_UDP, session_manager_on_packet_forward, sess_mgr))
      {
           SESSION_MANAGER_LOG_ERROR("failed to subscribe PACKET_STAGE_FORWARD");
           goto error_out;
      }
-     if (packet_manager_register_node(pkt_mgr, "session_manager", PACKET_STAGE_OUTPUT, PKT_TAG_KEY_IPPROTO, PKT_TAG_VAL_IPPROTO_TCP | PKT_TAG_VAL_IPPROTO_UDP, on_packet_output, sess_mgr))
+     if (packet_manager_register_node(pkt_mgr, "session_manager", PACKET_STAGE_OUTPUT, PKT_TAG_KEY_IPPROTO, PKT_TAG_VAL_IPPROTO_TCP | PKT_TAG_VAL_IPPROTO_UDP, session_manager_on_packet_output, sess_mgr))
      {
           SESSION_MANAGER_LOG_ERROR("failed to subscribe PACKET_STAGE_OUTPUT");
           goto error_out;
@@ -321,6 +336,13 @@ static struct session_manager *session_manager_new(struct packet_manager *pkt_mg
           goto error_out;
      }
 
+     sess_mgr->pkt_ex_to_tcp_segment = packet_manager_new_packet_exdata_index(pkt_mgr, "pkt_ex_key_for_tcp_stream", free_tcp_segment, sess_mgr);
+     if (sess_mgr->pkt_ex_to_tcp_segment == -1)
+     {
+          SESSION_MANAGER_LOG_ERROR("failed to create packet exdata index");
+          goto error_out;
+     }
+
      sess_mgr->pkt_mgr = pkt_mgr;
      return sess_mgr;
 
@@ -329,32 +351,51 @@ error_out:
      return NULL;
 }
 
+void session_manager_free(struct session_manager *sess_mgr)
+{
+     if (sess_mgr)
+     {
+          if (sess_mgr->ex_sche)
+          {
+               exdata_schema_free(sess_mgr->ex_sche);
+          }
+          if (sess_mgr->fs)
+          {
+               fieldstat_easy_free(sess_mgr->fs);
+          }
+          if (sess_mgr->cfg)
+          {
+               session_manager_cfg_free(sess_mgr->cfg);
+          }
+          free(sess_mgr);
+     }
+}
+
+struct session_manager_cfg *session_manager_get_cfg(const struct session_manager *sess_mgr)
+{
+     assert(sess_mgr);
+     return sess_mgr->cfg;
+}
+
+struct session_manager_rte *session_manager_get_rte(const struct session_manager *sess_mgr, uint16_t thread_id)
+{
+     assert(sess_mgr);
+     if (thread_id < sess_mgr->cfg->thread_num)
+     {
+          return sess_mgr->rte[thread_id];
+     }
+     else
+     {
+          return NULL;
+     }
+}
+
 int session_manager_new_session_exdata_index(struct session_manager *sess_mgr, const char *name, exdata_free *func, void *arg)
 {
      assert(sess_mgr);
      assert(name);
      assert(func);
      return exdata_schema_new_index(sess_mgr->ex_sche, name, func, arg);
-}
-
-struct session *session_manager_lookup_session_by_packet(struct session_manager *sess_mgr, uint16_t thread_id, const struct packet *pkt)
-{
-     struct session_manager_rte *rte = session_manager_get_rte(sess_mgr, thread_id);
-     if (rte == NULL)
-     {
-          return NULL;
-     }
-     return session_manager_rte_lookup_session_by_packet(rte, pkt);
-}
-
-struct session *session_manager_lookup_session_by_id(struct session_manager *sess_mgr, uint16_t thread_id, uint64_t sess_id)
-{
-     struct session_manager_rte *rte = session_manager_get_rte(sess_mgr, thread_id);
-     if (rte == NULL)
-     {
-          return NULL;
-     }
-     return session_manager_rte_lookup_session_by_id(rte, sess_id);
 }
 
 int session_manager_init(struct session_manager *sess_mgr, uint16_t thread_id)
@@ -399,6 +440,36 @@ void session_manager_clean(struct session_manager *sess_mgr, uint16_t thread_id)
      }
 
      session_manager_rte_free(rte);
+}
+
+struct session *session_manager_lookup_session_by_packet(struct session_manager *sess_mgr, uint16_t thread_id, const struct packet *pkt)
+{
+     struct session_manager_rte *rte = session_manager_get_rte(sess_mgr, thread_id);
+     if (rte == NULL)
+     {
+          return NULL;
+     }
+     return session_manager_rte_lookup_session_by_packet(rte, pkt);
+}
+
+struct session *session_manager_lookup_session_by_id(struct session_manager *sess_mgr, uint16_t thread_id, uint64_t sess_id)
+{
+     struct session_manager_rte *rte = session_manager_get_rte(sess_mgr, thread_id);
+     if (rte == NULL)
+     {
+          return NULL;
+     }
+     return session_manager_rte_lookup_session_by_id(rte, sess_id);
+}
+
+struct session *packet_exdata_to_session(const struct session_manager *sess_mgr, const struct packet *pkt)
+{
+     return (struct session *)packet_get_exdata(pkt, sess_mgr->pkt_ex_to_get_sess);
+}
+
+struct tcp_segment *packet_exdata_to_tcp_segment(const struct session_manager *sess_mgr, const struct packet *pkt)
+{
+     return (struct tcp_segment *)packet_get_exdata(pkt, sess_mgr->pkt_ex_to_tcp_segment);
 }
 
 /******************************************************************************
@@ -457,7 +528,6 @@ struct module *session_manager_on_thread_init(struct module_manager *mod_mgr, in
      struct session_manager *sess_mgr = module_get_ctx(mod);
      assert(sess_mgr);
 
-     __thread_pkt_ex_to_get_sess = sess_mgr->pkt_ex_to_get_sess;
      if (session_manager_init(sess_mgr, thread_id) != 0)
      {
           SESSION_MANAGER_LOG_ERROR("failed to int session_manager_init");
@@ -477,28 +547,4 @@ void session_manager_on_thread_exit(struct module_manager *mod_mgr, int thread_i
           assert(thread_id < (int)sess_mgr->cfg->thread_num);
           session_manager_clean(sess_mgr, thread_id);
      }
-}
-
-struct session_manager_rte *session_manager_get_rte(struct session_manager *sess_mgr, uint16_t thread_id)
-{
-     assert(sess_mgr);
-     if (thread_id < sess_mgr->cfg->thread_num)
-     {
-          return sess_mgr->rte[thread_id];
-     }
-     else
-     {
-          return NULL;
-     }
-}
-
-struct session_manager_cfg *session_manager_get_cfg(struct session_manager *sess_mgr)
-{
-     assert(sess_mgr);
-     return sess_mgr->cfg;
-}
-
-struct session *packet_exdata_to_session(struct packet *pkt)
-{
-     return (struct session *)packet_get_exdata(pkt, __thread_pkt_ex_to_get_sess);
 }

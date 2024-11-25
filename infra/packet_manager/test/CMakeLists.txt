@@ -85,4 +85,4 @@ gtest_discover_tests(gtest_packet_pool)
 gtest_discover_tests(gtest_packet_manager)
 
 file(COPY ../../../conf/ DESTINATION ./conf/)
-file(COPY ./metrics/ DESTINATION ./metrics/)
+file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/metrics/)

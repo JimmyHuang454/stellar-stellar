@@ -59,6 +59,7 @@ global:
 	session_manager_lookup_session_by_packet;
 	session_manager_lookup_session_by_id;
 	packet_exdata_to_session;
+	packet_exdata_to_tcp_segment;
 
 	session_monitor_on_init;
 	session_monitor_on_exit;
