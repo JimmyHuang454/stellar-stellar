@@ -3,6 +3,67 @@
 #include <string.h>
 #include <unistd.h>
 
+
+typedef struct nmx_pool_large_s nmx_pool_large_t;
+
+struct nmx_pool_large_s {
+    nmx_pool_large_t *next;
+    void *alloc;
+};
+
+typedef struct {
+    unsigned char *last;
+    unsigned char *end;
+    nmx_pool_t *next;
+    unsigned int failed;
+} nmx_pool_data_t;
+
+struct nmx_pool_s {
+
+    nmx_pool_data_t d;
+    size_t max;
+    nmx_pool_t *current;
+    nmx_pool_large_t *large;
+};
+
+#define nmx_free          free
+
+#define nmx_align_ptr(p, a)                                                   \
+    (unsigned char *) (((unsigned long ) (p) + ((unsigned long ) a - 1)) & ~((unsigned long ) a - 1))
+
+void * nmx_alloc(size_t size)
+{
+    void  *p;
+    p = malloc(size);
+    return p;
+}
+
+
+void *nmx_calloc(size_t size)
+{
+    void  *p;
+    p = nmx_alloc(size);
+    if (p) {
+        memset(p,0,size);
+    }
+    return p;
+}
+
+void *nmx_realloc(void *p, size_t size)
+{
+    if(p) {
+        return realloc (p, size);
+    }
+    return NULL;
+}
+
+void *nmx_memalign(size_t alignment, size_t size)
+{
+    void  *p=NULL;
+    posix_memalign(&p, alignment, size);
+    return p;
+}
+
 size_t nmx_pagesize = 0;
 
 //#define nmx_MAX_ALLOC_FROM_POOL  (nmx_pagesize - 1)
@@ -11,10 +72,13 @@ size_t nmx_pagesize = 0;
 
 #define NMX_POOL_ALIGNMENT       16
 
+
 static void *nmx_palloc_block(nmx_pool_t *pool, size_t size);
 static void *nmx_palloc_large(nmx_pool_t *pool, size_t size);
 
-nmx_pool_t *nmx_create_pool(size_t size)
+
+nmx_pool_t *
+nmx_create_pool(size_t size)
 {
     nmx_pool_t  *p;
 
@@ -37,7 +101,9 @@ nmx_pool_t *nmx_create_pool(size_t size)
     return p;
 }
 
-void nmx_destroy_pool(nmx_pool_t *pool)
+
+void
+nmx_destroy_pool(nmx_pool_t *pool)
 {
     nmx_pool_t          *p, *n;
     nmx_pool_large_t    *l;
@@ -58,7 +124,9 @@ void nmx_destroy_pool(nmx_pool_t *pool)
     }
 }
 
-void nmx_reset_pool(nmx_pool_t *pool)
+
+void
+nmx_reset_pool(nmx_pool_t *pool)
 {
     nmx_pool_t        *p;
     nmx_pool_large_t  *l;
@@ -78,7 +146,9 @@ void nmx_reset_pool(nmx_pool_t *pool)
     pool->large = NULL;
 }
 
-void *nmx_palloc(nmx_pool_t *pool, size_t size)
+
+void *
+nmx_palloc(nmx_pool_t *pool, size_t size)
 {
     unsigned char      *m;
     nmx_pool_t  *p;
@@ -103,14 +173,18 @@ void *nmx_palloc(nmx_pool_t *pool, size_t size)
         return nmx_palloc_block(pool, size);
     }
 
+
+
     return nmx_palloc_large(pool, size);
 }
 
 
-void *nmx_pnalloc(nmx_pool_t *pool, size_t size)
+void *
+nmx_pnalloc(nmx_pool_t *pool, size_t size)
 {
     unsigned char      *m;
     nmx_pool_t  *p;
+
 
     if (size <= pool->max) {
 
@@ -131,6 +205,7 @@ void *nmx_pnalloc(nmx_pool_t *pool, size_t size)
 
         return nmx_palloc_block(pool, size);
     }
+
 
     return nmx_palloc_large(pool, size);
 }
@@ -171,6 +246,7 @@ nmx_palloc_block(nmx_pool_t *pool, size_t size)
     return m;
 }
 
+
 static void *
 nmx_palloc_large(nmx_pool_t *pool,size_t size)
 {
@@ -209,7 +285,9 @@ nmx_palloc_large(nmx_pool_t *pool,size_t size)
     return p;
 }
 
-void *nmx_pmemalign(nmx_pool_t *pool, size_t size, size_t alignment)
+
+void *
+nmx_pmemalign(nmx_pool_t *pool, size_t size, size_t alignment)
 {
     void              *p;
     nmx_pool_large_t  *large;
@@ -232,7 +310,9 @@ void *nmx_pmemalign(nmx_pool_t *pool, size_t size, size_t alignment)
     return p;
 }
 
-int nmx_pfree(nmx_pool_t *pool, void *p)
+
+int
+nmx_pfree(nmx_pool_t *pool, void *p)
 {
     nmx_pool_large_t  *l;
 
@@ -249,7 +329,8 @@ int nmx_pfree(nmx_pool_t *pool, void *p)
     return 0;
 }
 
-void *nmx_pcalloc(nmx_pool_t *pool, size_t size)
+void *
+nmx_pcalloc(nmx_pool_t *pool, size_t size)
 {
     void *p;
 

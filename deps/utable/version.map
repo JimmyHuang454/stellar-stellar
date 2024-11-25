@@ -1,0 +1,6 @@
+{
+  global: 
+	utable_*;
+  local:
+    *;  /* Hide all other symbols */
+};

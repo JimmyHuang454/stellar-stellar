@@ -46,6 +46,7 @@ if (CMAKE_CXX_CPPCHECK)
             "--suppress=internalAstError"
             "--suppress=integerOverflow"
             "--suppress=*:${CMAKE_SOURCE_DIR}/infra/monitor/stellar-dump/*"
+            "--suppress=redundantInitialization"
     )
     set(CMAKE_C_CPPCHECK ${CMAKE_CXX_CPPCHECK})
 else()

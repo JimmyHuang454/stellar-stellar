@@ -1,37 +1,14 @@
-#ifndef __nmx_palloc_H_
-#define __nmx_palloc_H_
+#pragma once
 
 #include <stdlib.h>
-
-#include "nmx_alloc.h"
-
-typedef struct nmx_pool_large_s nmx_pool_large_t;
-typedef struct nmx_pool_s nmx_pool_t;
-
-struct nmx_pool_large_s {
-    nmx_pool_large_t *next;
-    void *alloc;
-};
-
-typedef struct {
-    unsigned char *last;
-    unsigned char *end;
-    nmx_pool_t *next;
-    unsigned int failed;
-} nmx_pool_data_t;
-
-struct nmx_pool_s {
-
-    nmx_pool_data_t d;
-    size_t max;
-    nmx_pool_t *current;
-    nmx_pool_large_t *large;
-};
 
 /*  ======================================
  *  ++++++++  Library Open API  ++++++++++
  *  ======================================
  */
+
+struct nmx_pool_s;
+typedef struct nmx_pool_s nmx_pool_t;
 
 void *nmx_alloc (size_t size);
 
@@ -55,4 +32,4 @@ void *nmx_pmemalign (nmx_pool_t *pool, size_t size, size_t alignment);
 
 int nmx_pfree (nmx_pool_t *pool, void *p);
 
-#endif //nmx_palloc.h_H_
+
