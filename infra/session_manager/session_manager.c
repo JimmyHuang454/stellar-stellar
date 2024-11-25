@@ -498,6 +498,7 @@ struct module *session_manager_on_init(struct module_manager *mod_mgr)
      {
           return NULL;
      }
+     sess_mgr->mod_mgr = mod_mgr;
      module_manager_register_polling_node(mod_mgr, on_polling, sess_mgr);
 
      struct module *sess_mgr_mod = module_new(SESSION_MANAGER_MODULE_NAME, NULL);
