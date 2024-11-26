@@ -74,6 +74,7 @@ global:
 	stellar_loopbreak;
 	stellar_get_logger;
 	stellar_reload_log_level;
+	stellar_get_module_manager;
 
 	log_print;
 	log_check_level;
@@ -86,7 +87,8 @@ global:
 
     lpi_plus_init;
     lpi_plus_exit;
-	lpi_plus_appid_subscribe;
+	lpi_plus_appid2name;
+	packet_exdata_to_lpip_appid;
 
 	monitor_on_init;
 	monitor_on_exit;

@@ -3,7 +3,10 @@ global:
 extern "C" {
         lpi_plus_init;
         lpi_plus_exit;
-        lpi_plus_appid_subscribe;
+        lpi_plus_on_packet;
+        module_to_lpi_plus;
+        lpi_plus_appid2name;
+        packet_exdata_to_lpip_appid;
 	GIT_VERSION_*;
 };
 

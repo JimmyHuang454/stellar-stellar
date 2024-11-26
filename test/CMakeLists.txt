@@ -1,7 +1,7 @@
 #add_subdirectory(packet_inject)
 add_subdirectory(packet_tool)
 #add_subdirectory(session_debugger)
-#add_subdirectory(lpi_plus)
+add_subdirectory(lpi_plus)
 #add_subdirectory(decoders/http)
 #add_subdirectory(decoders/socks)
 #add_subdirectory(decoders/stratum)
