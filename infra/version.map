@@ -47,7 +47,6 @@ global:
 	session_get_timestamp;
 	session_get_stat;
 	session_get_readable_addr;
-	session_set_discard;
 	session_get_exdata;
 	session_set_exdata;
 
@@ -58,6 +57,7 @@ global:
 	session_manager_new_session_exdata_index;
 	session_manager_lookup_session_by_packet;
 	session_manager_lookup_session_by_id;
+	session_manager_discard_session;
 	packet_exdata_to_session;
 	packet_exdata_to_tcp_segment;
 
