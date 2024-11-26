@@ -16,7 +16,7 @@ struct node
     uint64_t interested_tag_key_bits;
     uint64_t interested_tag_val_bits;
     on_packet_callback *node_entry;
-    void *arg;
+    struct module *mod;
 };
 
 #define MAX_NODE_PER_STAGE 128
@@ -174,7 +174,7 @@ int packet_manager_new_packet_exdata_index(struct packet_manager *pkt_mgr, const
 int packet_manager_register_node(struct packet_manager *pkt_mgr, const char *name, enum packet_stage stage,
                                  uint64_t interested_tag_key_bits,
                                  uint64_t interested_tag_val_bits,
-                                 on_packet_callback *node_entry, void *arg)
+                                 on_packet_callback *node_entry, struct module *mod)
 {
     assert(pkt_mgr);
     assert(stage < PACKET_STAGE_MAX);
@@ -192,7 +192,7 @@ int packet_manager_register_node(struct packet_manager *pkt_mgr, const char *nam
     node->interested_tag_key_bits = interested_tag_key_bits;
     node->interested_tag_val_bits = interested_tag_val_bits;
     node->node_entry = node_entry;
-    node->arg = arg;
+    node->mod = mod;
 
     nodes->used++;
     return 0;
@@ -302,7 +302,7 @@ void packet_manager_dispatch(struct packet_manager *pkt_mgr, uint16_t thread_id)
                 if ((pkt_tag_key_bits & node->interested_tag_key_bits) &&
                     (pkt_tag_val_bits & node->interested_tag_val_bits))
                 {
-                    node->node_entry(pkt, node->arg);
+                    node->node_entry(pkt, node->mod);
                 }
             }
 

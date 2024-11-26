@@ -146,8 +146,8 @@ int session_manager_new_session_exdata_index(struct session_manager *sess_mgr, c
 struct session *session_manager_lookup_session_by_packet(struct session_manager *sess_mgr, uint16_t thread_id, const struct packet *pkt);
 struct session *session_manager_lookup_session_by_id(struct session_manager *sess_mgr, uint16_t thread_id, uint64_t sess_id);
 
-void session_manager_on_packet_forward(struct packet *pkt, void *args);
-void session_manager_on_packet_output(struct packet *pkt, void *args);
+void session_manager_on_packet_forward(struct packet *pkt, struct module *mod);
+void session_manager_on_packet_output(struct packet *pkt, struct module *mod);
 
 struct module *session_manager_on_init(struct module_manager *mod_mgr);
 void session_manager_on_exit(struct module_manager *mod_mgr, struct module *mod);

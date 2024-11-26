@@ -131,9 +131,9 @@ static void on_polling(struct module_manager *mod_mgr, void *args)
  * session manager
  ******************************************************************************/
 
-void session_manager_on_packet_forward(struct packet *pkt, void *args)
+void session_manager_on_packet_forward(struct packet *pkt, struct module *mod)
 {
-     struct session_manager *sess_mgr = (struct session_manager *)args;
+     struct session_manager *sess_mgr = (struct session_manager *)module_get_ctx(mod);
      int thread_id = module_manager_get_thread_id(sess_mgr->mod_mgr);
      struct session_manager_rte *sess_mgr_rte = session_manager_get_rte(sess_mgr, thread_id);
 
@@ -223,9 +223,9 @@ void session_manager_on_packet_forward(struct packet *pkt, void *args)
      }
 }
 
-void session_manager_on_packet_output(struct packet *pkt, void *args)
+void session_manager_on_packet_output(struct packet *pkt, struct module *mod)
 {
-     struct session_manager *sess_mgr = (struct session_manager *)args;
+     struct session_manager *sess_mgr = (struct session_manager *)module_get_ctx(mod);
      int thread_id = module_manager_get_thread_id(sess_mgr->mod_mgr);
      struct session_manager_rte *sess_mgr_rte = session_manager_get_rte(sess_mgr, thread_id);
 
