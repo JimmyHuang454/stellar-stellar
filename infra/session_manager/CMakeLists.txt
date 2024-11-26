@@ -14,6 +14,6 @@ add_library(session_manager
 target_include_directories(session_manager PUBLIC ${CMAKE_CURRENT_LIST_DIR})
 target_include_directories(session_manager PUBLIC ${CMAKE_SOURCE_DIR}/infra/)
 target_include_directories(session_manager PUBLIC ${CMAKE_SOURCE_DIR}/include)
-target_link_libraries(session_manager timeout packet_manager tcp_reassembly mq exdata fieldstat4 monitor)
+target_link_libraries(session_manager timeout packet_manager tcp_reassembly exdata fieldstat4 monitor)
 
 add_subdirectory(test)

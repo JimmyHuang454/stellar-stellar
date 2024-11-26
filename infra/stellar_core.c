@@ -35,7 +35,6 @@ struct stellar
     uint64_t need_exit;
     struct logger *logger;
     struct packet_io *pkt_io;
-    struct mq_schema *mq_schema;
     struct module_manager *mod_mgr;
     struct thread threads[MAX_THREAD_NUM];
 };
@@ -51,7 +50,6 @@ static void *worker_thread(void *arg)
     struct stellar *st = thread->st;
     struct packet_io *pkt_io = st->pkt_io;
     struct module_manager *mod_mgr = st->mod_mgr;
-    struct mq_runtime *mq_rt = mq_runtime_new(st->mq_schema);
     struct module *pkt_mgr_mod = module_manager_get_module(mod_mgr, PACKET_MANAGER_MODULE_NAME);
     struct packet_manager *pkt_mgr = module_to_packet_manager(pkt_mgr_mod);
 
@@ -59,7 +57,7 @@ static void *worker_thread(void *arg)
     prctl(PR_SET_NAME, (unsigned long long)thread_name, NULL, NULL, NULL);
 
     __thread_local_logger = st->logger;
-    module_manager_register_thread(mod_mgr, thread_id, mq_rt);
+    module_manager_register_thread(mod_mgr, thread_id);
 
     ATOMIC_SET(&thread->is_runing, 1);
     CORE_LOG_FATAL("worker thread %d runing", thread_id);
@@ -90,7 +88,6 @@ static void *worker_thread(void *arg)
     CORE_LOG_FATAL("worker thread %d cleaning", thread_id);
 
     module_manager_unregister_thread(mod_mgr, thread_id);
-    mq_runtime_free(mq_rt);
 
     ATOMIC_SET(&thread->is_runing, 0);
     CORE_LOG_FATAL("worker thread %d exit", thread_id);
@@ -218,14 +215,7 @@ struct stellar *stellar_new(const char *toml_file)
         goto error_out;
     }
 
-    st->mq_schema = mq_schema_new();
-    if (st->mq_schema == NULL)
-    {
-        CORE_LOG_ERROR("unable to create mq schema");
-        goto error_out;
-    }
-
-    st->mod_mgr = module_manager_new(mod_hooks, count_of(mod_hooks),st->thread_num, toml_file, st->mq_schema, st->logger);
+    st->mod_mgr = module_manager_new(mod_hooks, count_of(mod_hooks),st->thread_num, toml_file, st->logger);
     if (st->mod_mgr == NULL)
     {
         CORE_LOG_ERROR("unable to create packet manager");
@@ -287,7 +277,6 @@ void stellar_free(struct stellar *st)
     {
         packet_io_free(st->pkt_io);
         module_manager_free(st->mod_mgr);
-        mq_schema_free(st->mq_schema);
 
         CORE_LOG_FATAL("stellar exit\n");
         log_free(st->logger);
