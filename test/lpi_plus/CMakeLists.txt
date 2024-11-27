@@ -19,6 +19,7 @@ add_test(NAME ${TEST_NAME}.SETUP COMMAND sh -c "
                                             mkdir -p ${CMAKE_CURRENT_BINARY_DIR}/plugin &&
                                             mkdir -p ${CMAKE_CURRENT_BINARY_DIR}/log &&
                                             mkdir -p ${CMAKE_CURRENT_BINARY_DIR}/tsgconf &&
+                                            mkdir -p ${CMAKE_CURRENT_BINARY_DIR}/metrics &&
                                             cp ${CMAKE_SOURCE_DIR}/conf/stellar.toml ${CMAKE_CURRENT_BINARY_DIR}/conf/ &&
                                             cp ${CMAKE_CURRENT_SOURCE_DIR}/test_config/tsg_l7_protocol.conf ${CMAKE_CURRENT_BINARY_DIR}/tsgconf/ &&
                                             tomlq -t -i  '.packet_io.pcap_path=\"-\"'  ${CMAKE_CURRENT_BINARY_DIR}/conf/stellar.toml &&
