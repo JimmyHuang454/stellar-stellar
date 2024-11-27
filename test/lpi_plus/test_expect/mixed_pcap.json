@@ -34,59 +34,59 @@
  		"STREAM_DIR":	"DOUBLE",
  		"name":	"APP_PROTO_IDENTIFY_RESULT_5"
  	}, {
- 		"Tuple4":	"117.145.115.74:37855-218.31.124.234:21121-6-0",
-		"STREAM_TYPE":	"TCP",
- 		"l7_label_id":	[45],
- 		"l7_label_name":	["FTP"],
- 		"STREAM_DIR":	"DOUBLE",
- 		"name":	"APP_PROTO_IDENTIFY_RESULT_6"
- 	}, {
  		"Tuple4":	"196.188.12.179:54776-192.185.31.244:110-6-0",
  		"STREAM_TYPE":	"TCP",
  		"l7_label_id":	[147],
  		"l7_label_name":	["POP3"],
  		"STREAM_DIR":	"C2S",
- 		"name":	"APP_PROTO_IDENTIFY_RESULT_7"
+ 		"name":	"APP_PROTO_IDENTIFY_RESULT_6"
  	}, {
  		"Tuple4":	"196.189.57.105:14636-68.232.159.216:25-6-0",
  		"STREAM_TYPE":	"TCP",
  		"l7_label_id":	[186],
  		"l7_label_name":	["SMTP"],
  		"STREAM_DIR":	"C2S",
- 		"name":	"APP_PROTO_IDENTIFY_RESULT_8"
+ 		"name":	"APP_PROTO_IDENTIFY_RESULT_7"
  	}, {
  		"Tuple4":	"196.190.160.6:20997-64.225.54.152:25-6-0",
  		"STREAM_TYPE":	"TCP",
  		"l7_label_id":	[186],
  		"l7_label_name":	["SMTP"],
  		"STREAM_DIR":	"C2S",
- 		"name":	"APP_PROTO_IDENTIFY_RESULT_9"
+ 		"name":	"APP_PROTO_IDENTIFY_RESULT_8"
  	}, {
  		"Tuple4":	"196.188.3.8:50020-82.98.178.159:110-6-0",
  		"STREAM_TYPE":	"TCP",
  		"l7_label_id":	[147],
  		"l7_label_name":	["POP3"],
  		"STREAM_DIR":	"C2S",
- 		"name":	"APP_PROTO_IDENTIFY_RESULT_10"
+ 		"name":	"APP_PROTO_IDENTIFY_RESULT_9"
  	}, {
  		"Tuple4":	"196.189.45.189:1440-40.101.92.178:587-6-0",
  		"STREAM_TYPE":	"TCP",
  		"l7_label_id":	[186],
  		"l7_label_name":	["SMTP"],
  		"STREAM_DIR":	"C2S",
- 		"name":	"APP_PROTO_IDENTIFY_RESULT_11"
+ 		"name":	"APP_PROTO_IDENTIFY_RESULT_10"
  	}, {
  		"Tuple4":	"196.191.120.240:37943-81.19.77.166:587-6-0",
  		"STREAM_TYPE":	"TCP",
  		"l7_label_id":	[186],
  		"l7_label_name":	["SMTP"],
  		"STREAM_DIR":	"C2S",
- 		"name":	"APP_PROTO_IDENTIFY_RESULT_12"
+ 		"name":	"APP_PROTO_IDENTIFY_RESULT_11"
  	}, {
  		"Tuple4":	"39.144.206.199:22005-117.156.19.31:8000-17-0",
  		"STREAM_TYPE":	"UDP",
  		"l7_label_id":	[201, 174, 175],
  		"l7_label_name":	["STUN", "RTCP", "RTP"],
+ 		"STREAM_DIR":	"S2C",
+ 		"name":	"APP_PROTO_IDENTIFY_RESULT_12"
+ 	}, {
+ 		"Tuple4":	"117.145.115.74:37855-218.31.124.234:21121-6-0",
+ 		"STREAM_TYPE":	"TCP",
+ 		"l7_label_id":	[45],
+ 		"l7_label_name":	["FTP"],
  		"STREAM_DIR":	"S2C",
  		"name":	"APP_PROTO_IDENTIFY_RESULT_13"
  	}, {

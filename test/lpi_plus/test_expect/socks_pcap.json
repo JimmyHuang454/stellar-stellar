@@ -111,142 +111,142 @@
  		"STREAM_DIR":	"DOUBLE",
  		"name":	"APP_PROTO_IDENTIFY_RESULT_16"
  	}, {
- 		"Tuple4":	"192.168.122.100:62395-192.168.122.202:1080-6-0",
- 		"STREAM_TYPE":	"TCP",
- 		"l7_label_id":	[8005, 45],
- 		"l7_label_name":	["SOCKS", "FTP"],
- 		"STREAM_DIR":	"DOUBLE",
- 		"name":	"APP_PROTO_IDENTIFY_RESULT_17"
- 	}, {
- 		"Tuple4":	"192.168.122.100:50259-192.168.122.202:1080-6-0",
- 		"STREAM_TYPE":	"TCP",
- 		"l7_label_id":	[8005, 67],
- 		"l7_label_name":	["SOCKS", "HTTP"],
- 		"STREAM_DIR":	"DOUBLE",
- 		"name":	"APP_PROTO_IDENTIFY_RESULT_18"
- 	}, {
  		"Tuple4":	"10.0.0.1:1637-10.0.0.2:21477-6-0",
  		"STREAM_TYPE":	"TCP",
  		"l7_label_id":	[8005, 67],
  		"l7_label_name":	["SOCKS", "HTTP"],
  		"STREAM_DIR":	"DOUBLE",
- 		"name":	"APP_PROTO_IDENTIFY_RESULT_19"
+ 		"name":	"APP_PROTO_IDENTIFY_RESULT_17"
  	}, {
  		"Tuple4":	"10.0.0.1:54263-10.0.0.2:8855-6-0",
  		"STREAM_TYPE":	"TCP",
  		"l7_label_id":	[67],
  		"l7_label_name":	["HTTP"],
  		"STREAM_DIR":	"DOUBLE",
- 		"name":	"APP_PROTO_IDENTIFY_RESULT_20"
+ 		"name":	"APP_PROTO_IDENTIFY_RESULT_18"
  	}, {
  		"Tuple4":	"10.0.0.2:53709-10.0.0.1:1080-6-0",
  		"STREAM_TYPE":	"TCP",
  		"l7_label_id":	[186],
  		"l7_label_name":	["SMTP"],
  		"STREAM_DIR":	"DOUBLE",
- 		"name":	"APP_PROTO_IDENTIFY_RESULT_21"
+ 		"name":	"APP_PROTO_IDENTIFY_RESULT_19"
  	}, {
  		"Tuple4":	"10.180.156.185:54068-10.180.156.249:1080-6-0",
  		"STREAM_TYPE":	"TCP",
  		"l7_label_id":	[8005],
  		"l7_label_name":	["SOCKS"],
  		"STREAM_DIR":	"DOUBLE",
- 		"name":	"APP_PROTO_IDENTIFY_RESULT_22"
+ 		"name":	"APP_PROTO_IDENTIFY_RESULT_20"
  	}, {
  		"Tuple4":	"10.180.156.185:54069-10.180.156.249:1080-6-0",
  		"STREAM_TYPE":	"TCP",
  		"l7_label_id":	[8005],
  		"l7_label_name":	["SOCKS"],
  		"STREAM_DIR":	"DOUBLE",
- 		"name":	"APP_PROTO_IDENTIFY_RESULT_23"
+ 		"name":	"APP_PROTO_IDENTIFY_RESULT_21"
  	}, {
  		"Tuple4":	"10.180.156.185:54072-10.180.156.249:1080-6-0",
  		"STREAM_TYPE":	"TCP",
  		"l7_label_id":	[8005, 67],
  		"l7_label_name":	["SOCKS", "HTTP"],
  		"STREAM_DIR":	"DOUBLE",
- 		"name":	"APP_PROTO_IDENTIFY_RESULT_24"
+ 		"name":	"APP_PROTO_IDENTIFY_RESULT_22"
  	}, {
  		"Tuple4":	"10.180.156.185:53554-10.180.156.249:1080-6-0",
  		"STREAM_TYPE":	"TCP",
  		"l7_label_id":	[8005, 199],
  		"l7_label_name":	["SOCKS", "SSL"],
  		"STREAM_DIR":	"DOUBLE",
- 		"name":	"APP_PROTO_IDENTIFY_RESULT_25"
+ 		"name":	"APP_PROTO_IDENTIFY_RESULT_23"
  	}, {
  		"Tuple4":	"10.180.156.185:53555-10.180.156.249:1080-6-0",
  		"STREAM_TYPE":	"TCP",
  		"l7_label_id":	[8005, 199],
  		"l7_label_name":	["SOCKS", "SSL"],
  		"STREAM_DIR":	"DOUBLE",
- 		"name":	"APP_PROTO_IDENTIFY_RESULT_26"
+ 		"name":	"APP_PROTO_IDENTIFY_RESULT_24"
  	}, {
  		"Tuple4":	"10.180.156.185:53556-10.180.156.249:1080-6-0",
  		"STREAM_TYPE":	"TCP",
  		"l7_label_id":	[8005, 199],
  		"l7_label_name":	["SOCKS", "SSL"],
  		"STREAM_DIR":	"DOUBLE",
- 		"name":	"APP_PROTO_IDENTIFY_RESULT_27"
+ 		"name":	"APP_PROTO_IDENTIFY_RESULT_25"
  	}, {
  		"Tuple4":	"192.168.122.100:58811-8.8.8.8:53-17-0",
  		"STREAM_TYPE":	"UDP",
  		"l7_label_id":	[32],
  		"l7_label_name":	["DNS"],
  		"STREAM_DIR":	"DOUBLE",
- 		"name":	"APP_PROTO_IDENTIFY_RESULT_28"
+ 		"name":	"APP_PROTO_IDENTIFY_RESULT_26"
  	}, {
  		"Tuple4":	"ff02::1:2:547-fe80::424:6d4c:9a85:337d:546-17-0",
  		"STREAM_TYPE":	"UDP",
  		"l7_label_id":	[29],
  		"l7_label_name":	["DHCP"],
  		"STREAM_DIR":	"S2C",
- 		"name":	"APP_PROTO_IDENTIFY_RESULT_29"
+ 		"name":	"APP_PROTO_IDENTIFY_RESULT_27"
  	}, {
  		"Tuple4":	"192.168.122.100:58117-8.8.8.8:53-17-0",
  		"STREAM_TYPE":	"UDP",
  		"l7_label_id":	[32],
  		"l7_label_name":	["DNS"],
  		"STREAM_DIR":	"DOUBLE",
- 		"name":	"APP_PROTO_IDENTIFY_RESULT_30"
+ 		"name":	"APP_PROTO_IDENTIFY_RESULT_28"
  	}, {
  		"Tuple4":	"192.168.122.100:50258-184.50.87.123:80-6-0",
  		"STREAM_TYPE":	"TCP",
  		"l7_label_id":	[67],
  		"l7_label_name":	["HTTP"],
  		"STREAM_DIR":	"DOUBLE",
- 		"name":	"APP_PROTO_IDENTIFY_RESULT_31"
+ 		"name":	"APP_PROTO_IDENTIFY_RESULT_29"
  	}, {
  		"Tuple4":	"192.168.122.100:52837-8.8.8.8:53-17-0",
  		"STREAM_TYPE":	"UDP",
  		"l7_label_id":	[32],
  		"l7_label_name":	["DNS"],
  		"STREAM_DIR":	"DOUBLE",
- 		"name":	"APP_PROTO_IDENTIFY_RESULT_32"
+ 		"name":	"APP_PROTO_IDENTIFY_RESULT_30"
  	}, {
  		"Tuple4":	"192.168.122.100:50262-74.125.235.196:443-6-0",
  		"STREAM_TYPE":	"TCP",
  		"l7_label_id":	"UNKNOWN",
  		"STREAM_DIR":	"C2S",
- 		"name":	"APP_PROTO_IDENTIFY_RESULT_33"
+ 		"name":	"APP_PROTO_IDENTIFY_RESULT_31"
  	}, {
  		"Tuple4":	"192.168.122.100:57617-8.8.8.8:53-17-0",
  		"STREAM_TYPE":	"UDP",
  		"l7_label_id":	[32],
  		"l7_label_name":	["DNS"],
  		"STREAM_DIR":	"DOUBLE",
- 		"name":	"APP_PROTO_IDENTIFY_RESULT_34"
+ 		"name":	"APP_PROTO_IDENTIFY_RESULT_32"
  	}, {
  		"Tuple4":	"192.168.122.100:138-192.168.122.255:138-17-0",
  		"STREAM_TYPE":	"UDP",
  		"l7_label_id":	[129],
  		"l7_label_name":	["NETBIOS"],
  		"STREAM_DIR":	"C2S",
- 		"name":	"APP_PROTO_IDENTIFY_RESULT_35"
+ 		"name":	"APP_PROTO_IDENTIFY_RESULT_33"
+ 	}, {
+ 		"Tuple4":	"192.168.122.100:62395-192.168.122.202:1080-6-0",
+ 		"STREAM_TYPE":	"TCP",
+ 		"l7_label_id":	[8005, 45],
+ 		"l7_label_name":	["SOCKS", "FTP"],
+ 		"STREAM_DIR":	"C2S",
+ 		"name":	"APP_PROTO_IDENTIFY_RESULT_34"
  	}, {
  		"Tuple4":	"192.168.122.100:137-192.168.122.255:137-17-0",
  		"STREAM_TYPE":	"UDP",
  		"l7_label_id":	[129],
  		"l7_label_name":	["NETBIOS"],
+ 		"STREAM_DIR":	"C2S",
+ 		"name":	"APP_PROTO_IDENTIFY_RESULT_35"
+ 	}, {
+ 		"Tuple4":	"192.168.122.100:50259-192.168.122.202:1080-6-0",
+ 		"STREAM_TYPE":	"TCP",
+ 		"l7_label_id":	[8005, 67],
+ 		"l7_label_name":	["SOCKS", "HTTP"],
  		"STREAM_DIR":	"C2S",
  		"name":	"APP_PROTO_IDENTIFY_RESULT_36"
  	}, {

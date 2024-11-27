@@ -27,14 +27,14 @@
  		"STREAM_DIR":	"C2S",
  		"name":	"APP_PROTO_IDENTIFY_RESULT_4"
  	}, {
- 		"Tuple4":	"124.88.175.201:18091-8.8.8.8:53-6-0",
+ 		"Tuple4":	"124.88.175.201:18088-8.8.8.8:53-6-0",
  		"STREAM_TYPE":	"TCP",
  		"l7_label_id":	[32],
  		"l7_label_name":	["DNS"],
  		"STREAM_DIR":	"C2S",
  		"name":	"APP_PROTO_IDENTIFY_RESULT_5"
  	}, {
- 		"Tuple4":	"124.88.175.201:18088-8.8.8.8:53-6-0",
+ 		"Tuple4":	"124.88.175.201:18091-8.8.8.8:53-6-0",
  		"STREAM_TYPE":	"TCP",
  		"l7_label_id":	[32],
  		"l7_label_name":	["DNS"],
