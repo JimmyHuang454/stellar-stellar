@@ -6,6 +6,7 @@ add_library(session_manager
     session_dabloom.c
     session_transition.c
     session_monitor.c
+    session_debugger.c
     session_manager.c
     session_manager_cfg.c
     session_manager_rte.c

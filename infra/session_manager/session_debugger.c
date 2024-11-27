@@ -160,7 +160,7 @@ static void session_debugger_exdata_free(struct session_debugger_exdata *exdata)
     }
 }
 
-static void session_debugger_exdata_free_callback(int idx, void *ex_ptr, void *arg)
+static void session_debugger_exdata_free_cb(int idx, void *ex_ptr, void *arg)
 {
     __attribute__((unused)) struct session_debugger *dbg = (struct session_debugger *)arg;
     assert(idx == dbg->sess_exdata_idx);
@@ -168,9 +168,14 @@ static void session_debugger_exdata_free_callback(int idx, void *ex_ptr, void *a
     session_debugger_exdata_free((struct session_debugger_exdata *)ex_ptr);
 }
 
-static void on_session_closed(struct session *sess, void *arg)
+static void session_debugger_on_session_new(struct session_debugger *dbg, struct session *sess)
 {
-    struct session_debugger *dbg = (struct session_debugger *)arg;
+    struct session_debugger_exdata *exdata = session_debugger_exdata_new(dbg, sess);
+    session_set_exdata(sess, dbg->sess_exdata_idx, exdata);
+}
+
+static void session_debugger_on_session_free(struct session_debugger *dbg, struct session *sess)
+{
     struct session_debugger_exdata *exdata = (struct session_debugger_exdata *)session_get_exdata(sess, dbg->sess_exdata_idx);
 
     char buff[PATH_MAX] = {0};
@@ -201,85 +206,12 @@ static void on_session_closed(struct session *sess, void *arg)
     session_debugger_log(exdata->dbg->fd, "session %lu %s statistics:\n%s", session_get_id(exdata->sess), session_get_readable_addr(exdata->sess), buff);
 }
 
-static void on_session_message(struct session *sess, enum session_state state, struct packet *pkt, void *arg)
+static void session_debugger_on_tcp_payload(struct session_debugger *dbg, struct session *sess, const char *tcp_payload, uint32_t tcp_payload_len)
 {
-    struct session_debugger *dbg = (struct session_debugger *)arg;
-
-    if (state == SESSION_STATE_CLOSED)
-    {
-        on_session_closed(sess, dbg);
-        assert(pkt == NULL);
-        return;
-    }
-
-    int is_pseudo = (packet_get_type(pkt) == PACKET_TYPE_PSEUDO);
-    char buff[PATH_MAX];
     enum flow_type flow = session_get_flow_type(sess);
-    assert(flow == FLOW_TYPE_C2S || flow == FLOW_TYPE_S2C);
     struct session_debugger_exdata *exdata = (struct session_debugger_exdata *)session_get_exdata(sess, dbg->sess_exdata_idx);
-    if (exdata == NULL)
-    {
-        exdata = session_debugger_exdata_new(dbg, sess);
-        session_set_exdata(sess, dbg->sess_exdata_idx, exdata);
-    }
-
-    if (flow == FLOW_TYPE_C2S)
-    {
-        if (is_pseudo)
-        {
-            exdata->c2s_rx_ctrl_pkts++;
-            exdata->c2s_rx_ctrl_bytes += packet_get_raw_len(pkt);
-        }
-        else
-        {
-            exdata->c2s_rx_data_pkts++;
-            exdata->c2s_rx_data_bytes += packet_get_raw_len(pkt);
-        }
-    }
-    else
-    {
-        if (is_pseudo)
-        {
-            exdata->s2c_rx_ctrl_pkts++;
-            exdata->s2c_rx_ctrl_bytes += packet_get_raw_len(pkt);
-        }
-        else
-        {
-            exdata->s2c_rx_data_pkts++;
-            exdata->s2c_rx_data_bytes += packet_get_raw_len(pkt);
-        }
-    }
-
-    memset(buff, 0, sizeof(buff));
-    session_to_str(sess, 1, buff, sizeof(buff) - 1);
-    session_debugger_log(dbg->fd, "on %s %s packet: %s", session_type_to_str(session_get_type(sess)), (is_pseudo ? "pseudo" : "data"), buff);
-
-    memset(buff, 0, sizeof(buff));
-    packet_dump_str(pkt, buff, sizeof(buff) - 1);
-    session_debugger_log(dbg->fd, "rx %s %s packet\n%s", session_type_to_str(session_get_type(sess)), (is_pseudo ? "pseudo" : "data"), buff);
-
-    pthread_spin_lock(&dbg->lock);
-    packet_dump_hex(pkt, dbg->fd);
-    pthread_spin_unlock(&dbg->lock);
-}
-
-static void on_tcp_payload_message(struct session *sess, enum session_state state, const char *tcp_payload, uint32_t tcp_payload_len, void *arg)
-{
-    struct session_debugger *dbg = (struct session_debugger *)arg;
-
-    if (state == SESSION_STATE_CLOSED)
-    {
-        assert(tcp_payload == NULL);
-        assert(tcp_payload_len == 0);
-        return;
-    }
 
     char buff[PATH_MAX];
-    enum flow_type flow = session_get_flow_type(sess);
-    assert(flow == FLOW_TYPE_C2S || flow == FLOW_TYPE_S2C);
-    struct session_debugger_exdata *exdata = (struct session_debugger_exdata *)session_get_exdata(sess, dbg->sess_exdata_idx);
-    assert(exdata);
-
     memset(buff, 0, sizeof(buff));
     session_to_str(sess, 1, buff, sizeof(buff) - 1);
     session_debugger_log(dbg->fd, "on TCP stream: %s", buff);
@@ -306,22 +238,12 @@ static void on_tcp_payload_message(struct session *sess, enum session_state stat
     pthread_spin_unlock(&dbg->lock);
 }
 
-static void on_udp_payload_message(struct session *sess, enum session_state state, struct packet *pkt, void *arg)
+static void session_debugger_on_udp_payload(struct session_debugger *dbg, struct session *sess, struct packet *pkt)
 {
-    struct session_debugger *dbg = (struct session_debugger *)arg;
-
-    if (state == SESSION_STATE_CLOSED)
-    {
-        assert(pkt == NULL);
-        return;
-    }
+    enum flow_type flow = session_get_flow_type(sess);
+    struct session_debugger_exdata *exdata = (struct session_debugger_exdata *)session_get_exdata(sess, dbg->sess_exdata_idx);
 
     char buff[PATH_MAX];
-    enum flow_type flow = session_get_flow_type(sess);
-    assert(flow == FLOW_TYPE_C2S || flow == FLOW_TYPE_S2C);
-    struct session_debugger_exdata *exdata = (struct session_debugger_exdata *)session_get_exdata(sess, dbg->sess_exdata_idx);
-    assert(exdata);
-
     const char *udp_payload = packet_get_payload_data(pkt);
     uint32_t udp_payload_len = packet_get_payload_len(pkt);
     if (udp_payload_len == 0)
@@ -351,6 +273,100 @@ static void on_udp_payload_message(struct session *sess, enum session_state stat
         exdata->s2c_rx_udp_bytes += udp_payload_len;
     }
     pthread_spin_unlock(&dbg->lock);
+}
+
+void session_debugger_on_packet_forward(struct packet *pkt, struct module *mod)
+{
+    struct session_debugger *dbg = module_get_ctx(mod);
+    assert(dbg);
+    struct session_manager *sess_mgr = dbg->sess_mgr;
+
+    struct session *sess = packet_exdata_to_session(sess_mgr, pkt);
+    if (sess == NULL)
+    {
+        assert(0);
+        return;
+    }
+
+    uint64_t pkt_tag_key = 0;
+    uint64_t pkt_tag_val = 0;
+    packet_tag_get(pkt, &pkt_tag_key, &pkt_tag_val);
+
+    if (!(pkt_tag_key & PKT_TAG_KEY_SESS))
+    {
+        assert(0);
+        return;
+    }
+
+    if (pkt_tag_val & PKT_TAG_VAL_SESS_FREE)
+    {
+        session_debugger_on_session_free(dbg, sess);
+        return;
+    }
+
+    if (pkt_tag_val & PKT_TAG_VAL_SESS_NEW)
+    {
+        session_debugger_on_session_new(dbg, sess);
+    }
+
+    struct session_debugger_exdata *exdata = (struct session_debugger_exdata *)session_get_exdata(sess, dbg->sess_exdata_idx);
+    enum flow_type flow = session_get_flow_type(sess);
+    assert(flow == FLOW_TYPE_C2S || flow == FLOW_TYPE_S2C);
+
+    int is_pseudo = (packet_get_type(pkt) == PACKET_TYPE_PSEUDO);
+    if (flow == FLOW_TYPE_C2S)
+    {
+        if (is_pseudo)
+        {
+            exdata->c2s_rx_ctrl_pkts++;
+            exdata->c2s_rx_ctrl_bytes += packet_get_raw_len(pkt);
+        }
+        else
+        {
+            exdata->c2s_rx_data_pkts++;
+            exdata->c2s_rx_data_bytes += packet_get_raw_len(pkt);
+        }
+    }
+    else
+    {
+        if (is_pseudo)
+        {
+            exdata->s2c_rx_ctrl_pkts++;
+            exdata->s2c_rx_ctrl_bytes += packet_get_raw_len(pkt);
+        }
+        else
+        {
+            exdata->s2c_rx_data_pkts++;
+            exdata->s2c_rx_data_bytes += packet_get_raw_len(pkt);
+        }
+    }
+
+    char buff[PATH_MAX];
+    memset(buff, 0, sizeof(buff));
+    session_to_str(sess, 1, buff, sizeof(buff) - 1);
+    session_debugger_log(dbg->fd, "on %s %s packet: %s", session_type_to_str(session_get_type(sess)), (is_pseudo ? "pseudo" : "data"), buff);
+
+    memset(buff, 0, sizeof(buff));
+    packet_dump_str(pkt, buff, sizeof(buff) - 1);
+    session_debugger_log(dbg->fd, "rx %s %s packet\n%s", session_type_to_str(session_get_type(sess)), (is_pseudo ? "pseudo" : "data"), buff);
+
+    pthread_spin_lock(&dbg->lock);
+    packet_dump_hex(pkt, dbg->fd);
+    pthread_spin_unlock(&dbg->lock);
+
+    if (session_get_type(sess) == SESSION_TYPE_TCP)
+    {
+        struct tcp_segment *seg = packet_exdata_to_tcp_segment(sess_mgr, pkt);
+        while (seg)
+        {
+            session_debugger_on_tcp_payload(dbg, sess, seg->data, seg->len);
+            seg = seg->next;
+        }
+    }
+    else
+    {
+        session_debugger_on_udp_payload(dbg, sess, pkt);
+    }
 }
 
 static void session_debugger_free(struct session_debugger *dbg)
@@ -386,36 +402,10 @@ static struct session_debugger *session_debugger_new(struct session_manager *ses
         goto error_out;
     }
 
-    dbg->sess_exdata_idx = session_manager_new_session_exdata_index(dbg->sess_mgr, "session_debugger_exdata", session_debugger_exdata_free_callback, dbg);
+    dbg->sess_exdata_idx = session_manager_new_session_exdata_index(dbg->sess_mgr, "session_debugger_exdata", session_debugger_exdata_free_cb, dbg);
     if (dbg->sess_exdata_idx == -1)
     {
         session_debugger_log(STDERR_FILENO, "new session exdata index failed\n");
-        goto error_out;
-    }
-
-    if (session_manager_subscribe_tcp(sess_mgr, on_session_message, dbg) == -1)
-    {
-        session_debugger_log(STDERR_FILENO, "subscribe tcp failed\n");
-        goto error_out;
-    }
-    if (session_manager_subscribe_udp(sess_mgr, on_session_message, dbg) == -1)
-    {
-        session_debugger_log(STDERR_FILENO, "subscribe udp failed\n");
-        goto error_out;
-    }
-    if (session_manager_subscribe_control_packet(sess_mgr, on_session_message, dbg) == -1)
-    {
-        session_debugger_log(STDERR_FILENO, "subscribe control packet failed\n");
-        goto error_out;
-    }
-    if (session_manager_subscribe_tcp_stream(sess_mgr, on_tcp_payload_message, dbg) == -1)
-    {
-        session_debugger_log(STDERR_FILENO, "subscribe tcp stream failed\n");
-        goto error_out;
-    }
-    if (session_manager_subscribe_udp(sess_mgr, on_udp_payload_message, dbg) == -1)
-    {
-        session_debugger_log(STDERR_FILENO, "subscribe udp failed\n");
         goto error_out;
     }
 
@@ -432,12 +422,22 @@ error_out:
 
 struct module *session_debugger_on_init(struct module_manager *mod_mgr)
 {
-    assert(mod_mgr);
-    struct module *sess_mgr_mod = module_manager_get_module(mod_mgr, SESSION_MANAGER_MODULE_NAME);
-    struct session_manager *sess_mgr = module_to_session_manager(sess_mgr_mod);
+    struct session_manager *sess_mgr = module_to_session_manager(module_manager_get_module(mod_mgr, SESSION_MANAGER_MODULE_NAME));
     assert(sess_mgr);
     struct logger *logger = module_manager_get_logger(mod_mgr);
     assert(logger);
+    const char *toml = module_manager_get_toml_path(mod_mgr);
+    assert(toml);
+
+    uint64_t enable = 0;
+    if (load_toml_integer_config(toml, "session_debugger.enable", &enable, 0, 1) != 0)
+    {
+        return NULL;
+    }
+    if (enable == 0)
+    {
+        return NULL;
+    }
 
     struct session_debugger *dbg = session_debugger_new(sess_mgr, logger);
     if (dbg == NULL)
@@ -445,13 +445,12 @@ struct module *session_debugger_on_init(struct module_manager *mod_mgr)
         return NULL;
     }
 
-    struct module *dbg_mod = module_new("session_debugger", NULL);
+    struct module *dbg_mod = module_new(SESSION_DEBUGGER_MODULE_NAME, dbg);
     if (dbg_mod == NULL)
     {
         session_debugger_free(dbg);
         return NULL;
     }
-    module_set_ctx(dbg_mod, dbg);
 
     STELLAR_LOG_FATAL(dbg->logger, "session debugger", "session_debugger init")
 

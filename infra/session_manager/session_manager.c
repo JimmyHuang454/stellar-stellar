@@ -81,6 +81,7 @@ static void notify_sess_closed_by_pseudo_pkt(struct session_manager *sess_mgr, i
      packet_tag_set(pseudo, PKT_TAG_KEY_SESS, PKT_TAG_VAL_SESS_FREE);
      packet_set_type(pseudo, PACKET_TYPE_PSEUDO);
      packet_set_action(pseudo, PACKET_ACTION_DROP);
+     packet_set_exdata(pseudo, sess_mgr->pkt_ex_to_get_sess, sess);
      packet_set_exdata(pseudo, sess_mgr->pkt_ex_to_free_sess, sess);
      packet_manager_schedule_packet(pkt_mgr, thread_id, pseudo, PACKET_STAGE_FORWARD);
      SESSION_MANAGER_LOG_INFO("notify session %lu %s closed by pseudo packet: %p", session_get_id(sess), session_get_readable_addr(sess), pseudo);
@@ -145,29 +146,13 @@ void session_manager_on_packet_forward(struct packet *pkt, struct module *mod)
       * Note: Modifying the system time will affect the timing wheel, impacting session expiration, and TCP reassembly expiration.
       * Suggestion: After modifying the system time, restart the service to ensure consistent timing.
       */
-     uint64_t now_ms = clock_get_real_time_ms();
-
+     uint64_t now_ms = 0;
      struct tuple6 key;
-     struct session *sess = session_manager_rte_lookup_session_by_packet(sess_mgr_rte, pkt);
-     if (sess == NULL)
+     struct session *sess = NULL;
+     if (packet_get_type(pkt) == PACKET_TYPE_PSEUDO)
      {
-          if (packet_get_type(pkt) == PACKET_TYPE_RAW)
-          {
-               sess = session_manager_rte_new_session(sess_mgr_rte, pkt, now_ms);
-               if (sess)
-               {
-                    session_set_user_data(sess, exdata_runtime_new(sess_mgr->ex_sche));
-                    packet_tag_set(pkt, PKT_TAG_KEY_SESS, PKT_TAG_VAL_SESS_NEW);
-               }
-          }
-          else
-          {
-               // TODO new session by pseudo packet
-          }
-     }
-     else
-     {
-          if (packet_get_type(pkt) == PACKET_TYPE_PSEUDO)
+          sess = packet_exdata_to_session(sess_mgr, pkt);
+          if (sess || (sess = session_manager_rte_lookup_session_by_packet(sess_mgr_rte, pkt)))
           {
                session_set_current_packet(sess, pkt);
                packet_get_innermost_tuple6(pkt, &key);
@@ -183,16 +168,34 @@ void session_manager_on_packet_forward(struct packet *pkt, struct module *mod)
                     sess->stats[FLOW_TYPE_S2C][STAT_PSEUDO_PACKETS_RECEIVED]++;
                     sess->stats[FLOW_TYPE_S2C][STAT_PSEUDO_BYTES_RECEIVED] += packet_get_raw_len(pkt);
                }
-               packet_tag_set(pkt, PKT_TAG_KEY_SESS, PKT_TAG_VAL_SESS_CTRL_MSG);
+               packet_tag_set(pkt, PKT_TAG_KEY_SESS, PKT_TAG_VAL_SESS_PSEUDOPKT);
+               packet_set_exdata(pkt, sess_mgr->pkt_ex_to_get_sess, sess);
           }
           else
           {
-               session_manager_rte_update_session(sess_mgr_rte, sess, pkt, now_ms);
-               packet_tag_set(pkt, PKT_TAG_KEY_SESS, 0);
+               // TODO new session by pseudo packet
           }
      }
-
-     packet_set_exdata(pkt, sess_mgr->pkt_ex_to_get_sess, sess);
+     else
+     {
+          now_ms = clock_get_real_time_ms();
+          sess = session_manager_rte_lookup_session_by_packet(sess_mgr_rte, pkt);
+          if (sess || (sess = session_manager_rte_new_session(sess_mgr_rte, pkt, now_ms)))
+          {
+               if (session_get_user_data(sess) == NULL)
+               {
+                    session_set_user_data(sess, exdata_runtime_new(sess_mgr->ex_sche));
+                    packet_tag_set(pkt, PKT_TAG_KEY_SESS, PKT_TAG_VAL_SESS_NEW);
+               }
+               session_manager_rte_update_session(sess_mgr_rte, sess, pkt, now_ms);
+               packet_tag_set(pkt, PKT_TAG_KEY_SESS, PKT_TAG_VAL_SESS_RAWPKT);
+               packet_set_exdata(pkt, sess_mgr->pkt_ex_to_get_sess, sess);
+          }
+          else
+          {
+               // miss sess
+          }
+     }
 
      if (sess && session_get_type(sess) == SESSION_TYPE_TCP)
      {

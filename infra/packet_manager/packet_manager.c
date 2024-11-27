@@ -255,6 +255,32 @@ struct packet *packet_manager_egress(struct packet_manager *pkt_mgr, uint16_t th
     }
 }
 
+static void packet_tag_set_ip_proto(struct packet *pkt)
+{
+    uint64_t pkt_tag_key_bits = 0;
+    packet_tag_get(pkt, &pkt_tag_key_bits, NULL);
+    if (pkt_tag_key_bits & PKT_TAG_KEY_IPPROTO)
+    {
+        return;
+    }
+
+    switch (packet_get_ip_proto(pkt))
+    {
+    case IPPROTO_TCP:
+        packet_tag_set(pkt, PKT_TAG_KEY_IPPROTO, PKT_TAG_VAL_IPPROTO_TCP);
+        break;
+    case IPPROTO_UDP:
+        packet_tag_set(pkt, PKT_TAG_KEY_IPPROTO, PKT_TAG_VAL_IPPROTO_UDP);
+        break;
+    case IPPROTO_ICMP: /* fall through */
+    case IPPROTO_ICMPV6:
+        packet_tag_set(pkt, PKT_TAG_KEY_IPPROTO, PKT_TAG_VAL_IPPROTO_ICMP);
+        break;
+    default:
+        break;
+    }
+}
+
 void packet_manager_dispatch(struct packet_manager *pkt_mgr, uint16_t thread_id)
 {
     uint64_t pkt_tag_key_bits = 0;
@@ -272,22 +298,7 @@ void packet_manager_dispatch(struct packet_manager *pkt_mgr, uint16_t thread_id)
         while ((pkt = TAILQ_FIRST(&pkt_mgr_rte->queue[pkt_mgr_rte->curr_stage])))
         {
             packet_set_stage(pkt, pkt_mgr_rte->curr_stage);
-            switch (packet_get_ip_proto(pkt))
-            {
-            case IPPROTO_TCP:
-                packet_tag_set(pkt, PKT_TAG_KEY_IPPROTO, PKT_TAG_VAL_IPPROTO_TCP);
-                break;
-            case IPPROTO_UDP:
-                packet_tag_set(pkt, PKT_TAG_KEY_IPPROTO, PKT_TAG_VAL_IPPROTO_UDP);
-                break;
-            case IPPROTO_ICMP: /* fall through */
-            case IPPROTO_ICMPV6:
-                packet_tag_set(pkt, PKT_TAG_KEY_IPPROTO, PKT_TAG_VAL_IPPROTO_ICMP);
-                break;
-            default:
-                break;
-            }
-
+            packet_tag_set_ip_proto(pkt); // schedule packet may not set ip proto tag, so we need to set it here
             packet_set_claim(pkt, false);
             pkt_mgr_rte->claim_cb = NULL;
             pkt_mgr_rte->claim_arg = NULL;

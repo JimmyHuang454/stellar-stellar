@@ -61,6 +61,9 @@ global:
 	packet_exdata_to_session;
 	packet_exdata_to_tcp_segment;
 
+	session_debugger_on_init;
+	session_debugger_on_exit;
+
 	session_monitor_on_init;
 	session_monitor_on_exit;
 

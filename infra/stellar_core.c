@@ -132,13 +132,13 @@ static void stellar_thread_join(struct stellar *st)
 #include "stellar/lpi_plus.h"
 
 struct module_hooks mod_hooks[] = {
-                                {monitor_on_init, monitor_on_exit, NULL, NULL},
-                                {packet_manager_on_init, packet_manager_on_exit, packet_manager_on_thread_init, packet_manager_on_thread_exit},
-                                {session_manager_on_init, session_manager_on_exit, session_manager_on_thread_init, session_manager_on_thread_exit},
-                                {session_monitor_on_init, session_monitor_on_exit, NULL, NULL},
-                                {lpi_plus_init, lpi_plus_exit, NULL, NULL},
-                                };
-
+    {monitor_on_init, monitor_on_exit, NULL, NULL},
+    {packet_manager_on_init, packet_manager_on_exit, packet_manager_on_thread_init, packet_manager_on_thread_exit},
+    {session_manager_on_init, session_manager_on_exit, session_manager_on_thread_init, session_manager_on_thread_exit},
+    {session_debugger_on_init, session_debugger_on_exit, NULL, NULL},
+    {session_monitor_on_init, session_monitor_on_exit, NULL, NULL},
+    {lpi_plus_init, lpi_plus_exit, NULL, NULL},
+};
 
 struct packet_node_spec
 {
@@ -150,36 +150,38 @@ struct packet_node_spec
     on_packet_callback *cb;
 };
 
-
 struct packet_node_spec packet_nodes[] = {
-    {SESSION_MANAGER_MODULE_NAME, "session_manager",PACKET_STAGE_FORWARD, PKT_TAG_KEY_IPPROTO, PKT_TAG_VAL_IPPROTO_TCP | PKT_TAG_VAL_IPPROTO_UDP, session_manager_on_packet_forward},
-    {SESSION_MANAGER_MODULE_NAME, "session_manager",PACKET_STAGE_OUTPUT, PKT_TAG_KEY_IPPROTO, PKT_TAG_VAL_IPPROTO_TCP | PKT_TAG_VAL_IPPROTO_UDP, session_manager_on_packet_output},
-    {LPI_PLUS_MODULE_NAME, "lpi_plus",PACKET_STAGE_FORWARD, PKT_TAG_KEY_IPPROTO, PKT_TAG_VAL_IPPROTO_TCP | PKT_TAG_VAL_IPPROTO_UDP, lpi_plus_on_packet},
+    // PACKET_STAGE_FORWARD
+    {SESSION_MANAGER_MODULE_NAME, "session_manager", PACKET_STAGE_FORWARD, PKT_TAG_KEY_IPPROTO, PKT_TAG_VAL_IPPROTO_TCP | PKT_TAG_VAL_IPPROTO_UDP, session_manager_on_packet_forward},
+    {SESSION_DEBUGGER_MODULE_NAME, "session_debugger", PACKET_STAGE_FORWARD, PKT_TAG_KEY_SESS, PKT_TAG_VAL_SESS_ALL, session_debugger_on_packet_forward},
+    {LPI_PLUS_MODULE_NAME, "lpi_plus", PACKET_STAGE_FORWARD, PKT_TAG_KEY_IPPROTO, PKT_TAG_VAL_IPPROTO_TCP | PKT_TAG_VAL_IPPROTO_UDP, lpi_plus_on_packet},
+    // PACKET_STAGE_OUTPUT
+    {SESSION_MANAGER_MODULE_NAME, "session_manager", PACKET_STAGE_OUTPUT, PKT_TAG_KEY_IPPROTO, PKT_TAG_VAL_IPPROTO_TCP | PKT_TAG_VAL_IPPROTO_UDP, session_manager_on_packet_output},
 };
 
 
 static int register_packet_node_for_module(struct module_manager *mod_mgr, struct packet_node_spec *specs, size_t n_specs)
 {
     struct module *pkt_mgr_mod = module_manager_get_module(mod_mgr, PACKET_MANAGER_MODULE_NAME);
-    struct packet_manager *pkt_mgr = module_to_packet_manager(pkt_mgr_mod);   
+    struct packet_manager *pkt_mgr = module_to_packet_manager(pkt_mgr_mod);
 
     struct module *mod = NULL;
 
-    for(size_t i=0; i < n_specs; i++)
+    for (size_t i = 0; i < n_specs; i++)
     {
-        mod= module_manager_get_module(mod_mgr, specs[i].module_name);
-        if(mod == NULL)
+        mod = module_manager_get_module(mod_mgr, specs[i].module_name);
+        if (mod == NULL)
         {
             CORE_LOG_FATAL("%s unable to get module %s", __FUNCTION__, specs[i].module_name);
             continue;
         }
-        if(packet_manager_register_node(pkt_mgr, 
-                                specs[i].node_name, 
-                                specs[i].stage, 
-                                specs[i].interested_tag_key_bits, 
-                                specs[i].interested_tag_val_bits, 
-                                specs[i].cb, 
-                                mod)<0)
+        if (packet_manager_register_node(pkt_mgr,
+                                         specs[i].node_name,
+                                         specs[i].stage,
+                                         specs[i].interested_tag_key_bits,
+                                         specs[i].interested_tag_val_bits,
+                                         specs[i].cb,
+                                         mod) < 0)
         {
             CORE_LOG_FATAL("%s failed to register node:%s for module:%s in stage:%d", __FUNCTION__, specs[i].node_name, specs[i].module_name, specs[i].stage);
         }
@@ -221,7 +223,7 @@ struct stellar *stellar_new(const char *toml_file)
         goto error_out;
     }
 
-    st->mod_mgr = module_manager_new(mod_hooks, count_of(mod_hooks),st->thread_num, toml_file, st->logger);
+    st->mod_mgr = module_manager_new(mod_hooks, count_of(mod_hooks), st->thread_num, toml_file, st->logger);
     if (st->mod_mgr == NULL)
     {
         CORE_LOG_ERROR("unable to create packet manager");

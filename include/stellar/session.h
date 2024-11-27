@@ -146,13 +146,18 @@ struct session *session_manager_lookup_session_by_packet(struct session_manager 
 struct session *session_manager_lookup_session_by_id(struct session_manager *sess_mgr, uint16_t thread_id, uint64_t sess_id);
 void session_manager_discard_session(struct session_manager *sess_mgr, uint16_t thread_id, struct session *sess);
 
-void session_manager_on_packet_forward(struct packet *pkt, struct module *mod);
-void session_manager_on_packet_output(struct packet *pkt, struct module *mod);
-
 struct module *session_manager_on_init(struct module_manager *mod_mgr);
 void session_manager_on_exit(struct module_manager *mod_mgr, struct module *mod);
 struct module *session_manager_on_thread_init(struct module_manager *mod_mgr, int thread_id, struct module *mod);
 void session_manager_on_thread_exit(struct module_manager *mod_mgr, int thread_id, struct module *mod);
+
+void session_manager_on_packet_forward(struct packet *pkt, struct module *mod);
+void session_manager_on_packet_output(struct packet *pkt, struct module *mod);
+
+#define SESSION_DEBUGGER_MODULE_NAME "session_debugger_module"
+struct module *session_debugger_on_init(struct module_manager *mod_mgr);
+void session_debugger_on_exit(struct module_manager *mod_mgr, struct module *mod);
+void session_debugger_on_packet_forward(struct packet *pkt, struct module *mod);
 
 struct module *session_monitor_on_init(struct module_manager *mod_mgr);
 void session_monitor_on_exit(struct module_manager *mod_mgr, struct module *mod);

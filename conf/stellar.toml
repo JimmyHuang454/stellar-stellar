@@ -73,3 +73,5 @@
     cli_request_timeout = 3         # second
     pktdump_task_max_num = 3
 
+[session_debugger]
+    enable = 0 # range: [0, 1]

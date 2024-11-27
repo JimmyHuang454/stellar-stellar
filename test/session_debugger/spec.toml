@@ -1,4 +1,0 @@
-[[module]]
-path = "./module/libsession_debugger.so"
-init = "session_debugger_on_init"
-exit = "session_debugger_on_exit"
