@@ -968,6 +968,12 @@ void *packet_get_exdata(const struct packet *pkt, int idx)
     return exdata_get(exdata_rt, idx);
 }
 
+void packet_tag_clean(struct packet *pkt)
+{
+    pkt->tag_key_bits = 0;
+    pkt->tag_val_bits = 0;
+}
+
 void packet_tag_set(struct packet *pkt, uint64_t key_bits, uint64_t val_bits)
 {
     pkt->tag_key_bits |= key_bits;

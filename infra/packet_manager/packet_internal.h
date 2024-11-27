@@ -185,6 +185,8 @@ struct packet_origin *packet_get_origin(struct packet *pkt);
 
 void packet_set_stage(struct packet *pkt, enum packet_stage stage);
 
+void packet_tag_clean(struct packet *pkt);
+
 const char *packet_stage_to_str(enum packet_stage stage);
 
 #ifdef __cplusplus

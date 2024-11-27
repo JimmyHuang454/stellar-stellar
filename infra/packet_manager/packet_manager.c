@@ -229,6 +229,7 @@ void packet_manager_ingress(struct packet_manager *pkt_mgr, uint16_t thread_id, 
 {
     struct packet_manager_rte *pkt_mgr_rte = pkt_mgr->rte[thread_id];
     packet_set_user_data(pkt, exdata_runtime_new(pkt_mgr->ex_sche));
+    packet_tag_clean(pkt);
 
     pkt_mgr_rte->stat.pkts_ingress++;
     pkt_mgr_rte->stat.queue[PACKET_STAGE_PREROUTING].pkts_in++;
@@ -257,13 +258,6 @@ struct packet *packet_manager_egress(struct packet_manager *pkt_mgr, uint16_t th
 
 static void packet_tag_set_ip_proto(struct packet *pkt)
 {
-    uint64_t pkt_tag_key_bits = 0;
-    packet_tag_get(pkt, &pkt_tag_key_bits, NULL);
-    if (pkt_tag_key_bits & PKT_TAG_KEY_IPPROTO)
-    {
-        return;
-    }
-
     switch (packet_get_ip_proto(pkt))
     {
     case IPPROTO_TCP:
@@ -437,6 +431,7 @@ struct packet *packet_manager_build_tcp_packet(struct packet_manager *pkt_mgr, u
     }
     pkt_mgr_rte->stat.queue[pkt_mgr_rte->curr_stage].pkts_build_tcp_succ++;
     packet_set_user_data(pkt, exdata_runtime_new(pkt_mgr->ex_sche));
+    packet_tag_clean(pkt);
 
     return pkt;
 }
@@ -453,6 +448,7 @@ struct packet *packet_manager_build_udp_packet(struct packet_manager *pkt_mgr, u
     }
     pkt_mgr_rte->stat.queue[pkt_mgr_rte->curr_stage].pkts_build_udp_succ++;
     packet_set_user_data(pkt, exdata_runtime_new(pkt_mgr->ex_sche));
+    packet_tag_clean(pkt);
 
     return pkt;
 }
@@ -469,6 +465,7 @@ struct packet *packet_manager_build_l3_packet(struct packet_manager *pkt_mgr, ui
     }
     pkt_mgr_rte->stat.queue[pkt_mgr_rte->curr_stage].pkts_build_l3_succ++;
     packet_set_user_data(pkt, exdata_runtime_new(pkt_mgr->ex_sche));
+    packet_tag_clean(pkt);
 
     return pkt;
 }
@@ -484,6 +481,7 @@ struct packet *packet_manager_dup_packet(struct packet_manager *pkt_mgr, uint16_
     }
     pkt_mgr_rte->stat.queue[pkt_mgr_rte->curr_stage].pkts_dup_succ++;
     packet_set_user_data(pkt, exdata_runtime_new(pkt_mgr->ex_sche));
+    packet_tag_clean(pkt);
 
     return pkt;
 }

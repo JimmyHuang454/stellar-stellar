@@ -103,7 +103,6 @@ static int ring_buffer_push(struct ring_buffer *ring, void *data)
 {
     if (__sync_val_compare_and_swap(&ring->buff[ring->tail], 0, data) != 0)
     {
-        PACKET_IO_LOG_ERROR("ring buffer is full, retry later");
         return -1;
     }
 
