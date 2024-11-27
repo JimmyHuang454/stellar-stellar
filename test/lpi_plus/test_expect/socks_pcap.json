@@ -113,15 +113,15 @@
  	}, {
  		"Tuple4":	"192.168.122.100:62395-192.168.122.202:1080-6-0",
  		"STREAM_TYPE":	"TCP",
- 		"l7_label_id":	[45],
- 		"l7_label_name":	["FTP"],
+ 		"l7_label_id":	[8005, 45],
+ 		"l7_label_name":	["SOCKS", "FTP"],
  		"STREAM_DIR":	"DOUBLE",
  		"name":	"APP_PROTO_IDENTIFY_RESULT_17"
  	}, {
  		"Tuple4":	"192.168.122.100:50259-192.168.122.202:1080-6-0",
  		"STREAM_TYPE":	"TCP",
- 		"l7_label_id":	[67],
- 		"l7_label_name":	["HTTP"],
+ 		"l7_label_id":	[8005, 67],
+ 		"l7_label_name":	["SOCKS", "HTTP"],
  		"STREAM_DIR":	"DOUBLE",
  		"name":	"APP_PROTO_IDENTIFY_RESULT_18"
  	}, {

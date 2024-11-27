@@ -35,8 +35,9 @@
  		"name":	"APP_PROTO_IDENTIFY_RESULT_5"
  	}, {
  		"Tuple4":	"117.145.115.74:37855-218.31.124.234:21121-6-0",
- 		"STREAM_TYPE":	"TCP",
- 		"l7_label_id":	"UNKNOWN",
+		"STREAM_TYPE":	"TCP",
+ 		"l7_label_id":	[45],
+ 		"l7_label_name":	["FTP"],
  		"STREAM_DIR":	"DOUBLE",
  		"name":	"APP_PROTO_IDENTIFY_RESULT_6"
  	}, {

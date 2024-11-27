@@ -1,4 +1,4 @@
-add_executable(gtest_lpip gtest_lpip_main.cpp gtest_lpip_module.c)
+add_executable(gtest_lpip test_result_validator.c gtest_lpip_main.cpp )
 
 target_include_directories(gtest_lpip PRIVATE ${CMAKE_SOURCE_DIR}/deps/)
 target_include_directories(gtest_lpip PRIVATE ${CMAKE_SOURCE_DIR}/decoders/)

@@ -7,159 +7,165 @@
 #pragma GCC diagnostic ignored "-Wunused-parameter"
 
 #include <stdio.h>
-#include <time.h>
 #include <unistd.h>
 #include <assert.h>
-
 #include <gtest/gtest.h>
+#include <stdlib.h>
+#include <time.h>
+
+
+#include "test_result_validator.h"
 
 #include "stellar/stellar.h"
+#include "stellar/module.h"
+#include "stellar/session.h"
+#include "stellar/utils.h"
 
-#include "cJSON.h"
-#include "gtest_lpip.h"
+#include "stellar/lpi_plus.h"
 
 
-struct gtest_json_result
+struct test_lpip_env
 {
-    cJSON *test_json_root;
-    cJSON *expect_json_root;
-    int result_count;
+    struct module_manager *mod_mgr;
+    struct session_manager *sess_mgr;
+	struct test_result_validator *result;
+    struct lpi_plus *lpip;
+    int l7_exdata_idx;
+    int session_num;
 };
 
-static struct gtest_json_result *gtest_result_new(const char *expect_json_path)
+struct test_lpip_env env;
+
+#ifndef MAX_APPID_NUM
+#define MAX_APPID_NUM 8
+#endif
+
+struct test_lpip_exdata
 {
-	struct gtest_json_result *para = (struct gtest_json_result *)calloc(1, sizeof(struct gtest_json_result));
-	if(expect_json_path==NULL)
-	{
-		para->expect_json_root=cJSON_CreateArray();
-		return para;
-	}
+    int appid[MAX_APPID_NUM];
+    size_t appid_num;
+    struct session *sess;
+};
 
-	FILE *file = fopen(expect_json_path, "rb");
-    if(file)
-	{
-        fseek(file, 0, SEEK_END);
-        long filesize = ftell(file);
-        rewind(file);
-        char *buffer = (char *)calloc(filesize + 1, 1);
-		fread(buffer, 1, filesize, file);
 
-		para->expect_json_root=cJSON_Parse(buffer);
-		
-		free(buffer);
-		fclose(file);
+static void gtest_lpip_exdata_free(int idx __attribute__((unused)), void *ex_ptr, void *arg)
+{
+    struct test_lpip_exdata *test_appid_exdata=(struct test_lpip_exdata *)ex_ptr;
+
+    if(test_appid_exdata ==NULL)return;
+
+    cJSON *ctx = cJSON_CreateObject();
+    cJSON_AddStringToObject(ctx, "Tuple4", session_get_readable_addr(test_appid_exdata->sess));
+    enum session_type type = session_get_type(test_appid_exdata->sess);
+    if (type == SESSION_TYPE_TCP)
+    {
+        cJSON_AddStringToObject(ctx, "STREAM_TYPE", "TCP");
     }
-	para->result_count=1;//count start from 1
-    return para;
+    if (type == SESSION_TYPE_UDP)
+    {
+        cJSON_AddStringToObject(ctx, "STREAM_TYPE", "UDP");
+    }
+    if (test_appid_exdata->appid_num > 0)
+    {
+        const char *proto_names[MAX_APPID_NUM] = {};
+        for (unsigned int i = 0; i < test_appid_exdata->appid_num; i++)
+        {
+            proto_names[i] = lpi_plus_appid2name(env.lpip ,test_appid_exdata->appid[i]);
+        }
+        cJSON *label_ids = cJSON_CreateIntArray(test_appid_exdata->appid, test_appid_exdata->appid_num);
+        cJSON_AddItemToObject(ctx, "l7_label_id", label_ids);
+        cJSON *label_names = cJSON_CreateStringArray(proto_names, test_appid_exdata->appid_num);
+        cJSON_AddItemToObject(ctx, "l7_label_name", label_names);
+    }
+    else
+    {
+        cJSON_AddStringToObject(ctx, "l7_label_id", "UNKNOWN");
+    }
+    unsigned char dir_flag;
+    int is_symmetric = session_is_symmetric(test_appid_exdata->sess, &dir_flag);
+    if (is_symmetric)
+    {
+        cJSON_AddStringToObject(ctx, "STREAM_DIR", "DOUBLE");
+    }
+    else if (dir_flag == SESSION_SEEN_C2S_FLOW)
+    {
+        cJSON_AddStringToObject(ctx, "STREAM_DIR", "C2S");
+    }
+    else if (dir_flag == SESSION_SEEN_S2C_FLOW)
+    {
+        cJSON_AddStringToObject(ctx, "STREAM_DIR", "S2C");
+    }
+    else
+    {
+        assert(0);
+    }
+    char result_name[128] = "";
+    env.session_num++;
+    sprintf(result_name, "APP_PROTO_IDENTIFY_RESULT_%d", env.session_num);
+    cJSON_AddStringToObject(ctx, "name", result_name);
+
+	test_result_validator_add_actual(env.result, ctx);
+    free(test_appid_exdata);
+    return;
 }
 
-static int gtest_result_compare(struct gtest_json_result *para)
+
+void gtest_lpip_on_packet(struct packet *pkt, struct module *mod)
 {
-	if(cJSON_GetArraySize(para->test_json_root)!=cJSON_GetArraySize(para->expect_json_root))
-	{
-		char *load_json_str = cJSON_Print(para->expect_json_root);
-		printf("LOAD Raw:\n%s\n", load_json_str);
-		free(load_json_str);
-		char *result_json_str = cJSON_Print(para->test_json_root);
-		printf("TEST Raw:\n%s\n", result_json_str);
-		free(result_json_str);		
-		return -1;
-	}
-	int compare_ret = cJSON_Compare(para->expect_json_root, para->test_json_root, 0);
-	if (compare_ret != 1)
-	{
-		char *load_json_str = cJSON_Print(para->expect_json_root);
-		printf("LOAD Raw:\n%s\n", load_json_str);
-		free(load_json_str);
-		char *result_json_str = cJSON_Print(para->test_json_root);
-		printf("TEST Raw:\n%s\n", result_json_str);
-		free(result_json_str);
+    struct session *sess=packet_exdata_to_session(env.sess_mgr, pkt);
+    if(sess==NULL)return;
+    struct test_lpip_exdata *test_appid_exdata=(struct test_lpip_exdata *)session_get_exdata(sess, env.l7_exdata_idx);
+    if (test_appid_exdata==NULL)
+    {
+        test_appid_exdata = CALLOC(struct test_lpip_exdata, 1);
+        test_appid_exdata->sess=sess;
+        session_set_exdata(sess, env.l7_exdata_idx, test_appid_exdata);
+    }
 
-		cJSON *t_load = para->expect_json_root->child, *t_test = para->test_json_root->child;
-		while (t_load != NULL)
-		{
-			// print first diff item, then return;
-			if(1 != cJSON_Compare(t_load, t_test, 0))
-			{
-				load_json_str = cJSON_Print(t_load);
-				printf("LOAD Diff:\n%s\n", load_json_str);
-				free(load_json_str);
-				result_json_str = cJSON_Print(t_test);
-				printf("TEST Diff:\n%s\n", result_json_str);
-				free(result_json_str);
-				return -1;
-			}
-			t_load = t_load->next;
-			t_test = t_test->next;
-
-		}
-	}
-	return compare_ret;
+    size_t appid_num=0;
+    int32_t *appid = packet_exdata_to_lpip_appid(env.lpip, pkt,  &appid_num);
+    if(appid_num>0 && appid!=NULL)
+    {
+       test_appid_exdata->appid_num=appid_num;
+       memcpy(test_appid_exdata->appid, appid, sizeof(*appid)*appid_num);
+    }
+    return;
 }
-
-static void gtest_result_free(struct gtest_json_result *para)
-{
-	if(para)
-	{
-		if(para->test_json_root)cJSON_Delete(para->test_json_root);
-		if(para->expect_json_root)cJSON_Delete(para->expect_json_root);	
-		free(para);
-	}	
-	return;
-}
-
 
 /**********************************************
  * GTEST MAIN *
  **********************************************/
 
-#include "stellar/packet.h"
-
-extern "C" void gtest_lpip_on_packet(struct packet *pkt, struct module *mod);
-
 int main(int argc, char ** argv)
 {
 	::testing::InitGoogleTest(&argc, argv);
 
-	//EXPECT_EQ(argc, 2);
-
 	printf("Usage: ./[gtest_main] [/path/to/expect_json]\n");
 
-	char *expect_json_path=argv[1];
-	struct gtest_json_result *g_test_para = gtest_result_new(expect_json_path);
+	env.result = test_result_validator_new(argv[1]);
 	
 	struct stellar *st=stellar_new("./conf/stellar.toml");
 
-	struct module_manager *mod_mgr=stellar_get_module_manager(st);
+	env.mod_mgr=stellar_get_module_manager(st);
 
-	struct module *pkt_mgr_mod=module_manager_get_module(mod_mgr, PACKET_MANAGER_MODULE_NAME);
+	// init gtest module
+    struct module *lpip_mod = module_manager_get_module(env.mod_mgr, LPI_PLUS_MODULE_NAME);
+    env.lpip=module_to_lpi_plus(lpip_mod);
+    struct module *sess_mgr_mod=module_manager_get_module(env.mod_mgr, SESSION_MANAGER_MODULE_NAME);
+    env.sess_mgr = module_to_session_manager(sess_mgr_mod);
+    env.l7_exdata_idx = session_manager_new_session_exdata_index(env.sess_mgr, "EXDATA_L7", gtest_lpip_exdata_free, &env);
 
+
+	struct module *pkt_mgr_mod=module_manager_get_module(env.mod_mgr, PACKET_MANAGER_MODULE_NAME);
 	struct packet_manager *pkt_mgr=module_to_packet_manager(pkt_mgr_mod);
 
-	struct module *gtest_lpip_mod=gtest_lpip_module_init(mod_mgr);
+	packet_manager_register_node(pkt_mgr, "GTEST_LPIP", PACKET_STAGE_FORWARD, PKT_TAG_KEY_IPPROTO, PKT_TAG_VAL_IPPROTO_TCP | PKT_TAG_VAL_IPPROTO_UDP, gtest_lpip_on_packet, NULL);
 
-	packet_manager_register_node(pkt_mgr, "LPI_PLUS", PACKET_STAGE_FORWARD, PKT_TAG_KEY_IPPROTO, PKT_TAG_VAL_IPPROTO_TCP | PKT_TAG_VAL_IPPROTO_UDP, gtest_lpip_on_packet, gtest_lpip_mod);
-
-	stellar_test_result_setup();
-
-	EXPECT_TRUE(st!=NULL);
 	stellar_run(st);
-
 	stellar_free(st);
 
-	gtest_lpip_module_exit(mod_mgr, gtest_lpip_mod);
-
-	char *test_result_json=stellar_test_result_json_export();
-	g_test_para->test_json_root=cJSON_Parse(test_result_json);
-	free(test_result_json);
-
-
-    EXPECT_TRUE(g_test_para->expect_json_root != NULL && g_test_para->test_json_root != NULL);
-	EXPECT_EQ(gtest_result_compare(g_test_para), 1);    
-
-	gtest_result_free(g_test_para);
-
-	stellar_test_result_cleanup();
+	EXPECT_EQ(test_result_validator_compare(env.result), 1);    
+	test_result_validator_free(env.result);
 
 	return ::testing::Test::HasFailure() ? 1 : 0;
 }
