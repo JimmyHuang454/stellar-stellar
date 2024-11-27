@@ -47,8 +47,10 @@ if (CMAKE_CXX_CPPCHECK)
             "--suppress=unreachableCode"
             "--suppress=internalAstError"
             "--suppress=integerOverflow"
-            "--suppress=*:${CMAKE_SOURCE_DIR}/infra/monitor/stellar-dump/*"
             "--suppress=redundantInitialization"
+            "--suppress=*:${CMAKE_SOURCE_DIR}/infra/monitor/stellar-dump/*"
+            "--suppress=*:${CMAKE_SOURCE_DIR}/decoders/lpi_plus/libprotoident/*"
+            "--suppress=*:${CMAKE_SOURCE_DIR}/deps/*"
     )
     set(CMAKE_C_CPPCHECK ${CMAKE_CXX_CPPCHECK})
 else()
