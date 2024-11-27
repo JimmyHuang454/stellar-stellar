@@ -170,8 +170,8 @@ static int register_packet_node_for_module(struct module_manager *mod_mgr, struc
         mod= module_manager_get_module(mod_mgr, specs[i].module_name);
         if(mod == NULL)
         {
-            CORE_LOG_ERROR("unable to get module %s", specs[i].module_name);
-            return -1;
+            CORE_LOG_FATAL("%s unable to get module %s", __FUNCTION__, specs[i].module_name);
+            continue;
         }
         if(packet_manager_register_node(pkt_mgr, 
                                 specs[i].node_name, 
@@ -181,8 +181,11 @@ static int register_packet_node_for_module(struct module_manager *mod_mgr, struc
                                 specs[i].cb, 
                                 mod)<0)
         {
-            CORE_LOG_ERROR("failed to subscribe PACKET_STAGE_FORWARD");
-            return -1;
+            CORE_LOG_FATAL("%s failed to register node:%s for module:%s in stage:%d", __FUNCTION__, specs[i].node_name, specs[i].module_name, specs[i].stage);
+        }
+        else 
+        {
+            CORE_LOG_FATAL("%s success to register node:%s for module:%s in stage:%d", __FUNCTION__, specs[i].node_name, specs[i].module_name, specs[i].stage);
         }
     }
     return 0;
