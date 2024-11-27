@@ -8,7 +8,6 @@ target_link_libraries(
   gtest_exdata
   exdata
   gtest
-  gmock
 )
 
 include(GoogleTest)

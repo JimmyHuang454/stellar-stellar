@@ -1,32 +1,26 @@
 include(ExternalProject)
 
 # GoogleTest
-ExternalProject_Add(googletest
-        PREFIX googletest
-        URL ${CMAKE_CURRENT_SOURCE_DIR}/googletest-release-1.8.0.tar.gz
-        URL_MD5 16877098823401d1bf2ed7891d7dce36
-        CMAKE_ARGS
-                -DCMAKE_INSTALL_PREFIX=<INSTALL_DIR>
-                -DCMAKE_BUILD_TYPE=${CMAKE_BUILD_TYPE}
-)
+ExternalProject_Add(googletest PREFIX googletest
+        URL ${CMAKE_CURRENT_SOURCE_DIR}/googletest-release-1.10.0.tgz
+        DOWNLOAD_EXTRACT_TIMESTAMP ON
+        URL_MD5 ad777f4af22026493ea2782c611b8809
+        CMAKE_ARGS -DCMAKE_INSTALL_PREFIX=<INSTALL_DIR> -DCMAKE_BUILD_TYPE=RELWITHDEBINFO
+        BUILD_IN_SOURCE 1
+        BUILD_COMMAND make)
 
 ExternalProject_Get_Property(googletest INSTALL_DIR)
 file(MAKE_DIRECTORY ${INSTALL_DIR}/include)
-
 add_library(gtest STATIC IMPORTED GLOBAL)
 add_dependencies(gtest googletest)
-set_property(TARGET gtest PROPERTY IMPORTED_LOCATION ${INSTALL_DIR}/lib/libgtest.a)
+set_property(TARGET gtest PROPERTY IMPORTED_LOCATION ${INSTALL_DIR}/lib64/libgtest.a)
 set_property(TARGET gtest PROPERTY INTERFACE_INCLUDE_DIRECTORIES ${INSTALL_DIR}/include)
 set_property(TARGET gtest PROPERTY INTERFACE_LINK_LIBRARIES pthread)
-
-add_library(gmock STATIC IMPORTED GLOBAL)
-add_dependencies(gmock googletest)
-set_property(TARGET gmock PROPERTY IMPORTED_LOCATION ${INSTALL_DIR}/lib/libgmock.a)
-set_property(TARGET gmock PROPERTY INTERFACE_INCLUDE_DIRECTORIES ${INSTALL_DIR}/include)
 
 #libcjson-1.7.17
 ExternalProject_Add(cjson PREFIX cjson
                         URL ${CMAKE_CURRENT_SOURCE_DIR}/libcjson_v1.7.17.tar.gz
+                        DOWNLOAD_EXTRACT_TIMESTAMP ON
                         URL_MD5 4b2ab12cf065c079004aa44495ade04a
                         CONFIGURE_COMMAND ""
                         BUILD_COMMAND make
@@ -45,6 +39,7 @@ set_property(TARGET cjson-static PROPERTY INTERFACE_INCLUDE_DIRECTORIES ${INSTAL
 #llhttp-9.1.3
 ExternalProject_Add(llhttp PREFIX llhttp
                     URL ${CMAKE_CURRENT_SOURCE_DIR}/llhttp-release-v9.2.1.tar.gz
+                    DOWNLOAD_EXTRACT_TIMESTAMP ON
                     URL_MD5 355ecc90e622035e3e1693a96a0c233b
 		    CMAKE_ARGS -DCMAKE_INSTALL_PREFIX=<INSTALL_DIR> -DBUILD_STATIC_LIBS=ON -DCMAKE_BUILD_TYPE=${CMAKE_BUILD_TYPE} -DCMAKE_C_FLAGS="-fPIC")
 ExternalProject_Get_Property(llhttp INSTALL_DIR)
@@ -60,6 +55,7 @@ set_property(TARGET llhttp-static  PROPERTY IMPORTED_LOCATION ${INSTALL_DIR}/lib
 #brotli-v1.0.9
 ExternalProject_Add(brotli PREFIX brotli
                     URL ${CMAKE_CURRENT_SOURCE_DIR}/brotli-v1.0.9.tar.gz
+                    DOWNLOAD_EXTRACT_TIMESTAMP ON
                     URL_MD5 c2274f0c7af8470ad514637c35bcee7d
 		    CMAKE_ARGS -DCMAKE_INSTALL_PREFIX=<INSTALL_DIR> -DCMAKE_BUILD_TYPE=${CMAKE_BUILD_TYPE})
 ExternalProject_Get_Property(brotli INSTALL_DIR)
@@ -84,6 +80,7 @@ set_property(TARGET brotli-enc-static PROPERTY IMPORTED_LOCATION ${INSTALL_DIR}/
 ExternalProject_Add(libevent
         PREFIX libevent
         URL ${CMAKE_CURRENT_SOURCE_DIR}/libevent-2.1.12-stable.tar.gz
+        DOWNLOAD_EXTRACT_TIMESTAMP ON
         URL_MD5 b5333f021f880fe76490d8a799cd79f4
         CMAKE_ARGS -DEVENT__DISABLE_OPENSSL=ON -DEVENT__DISABLE_BENCHMARK=ON  -DBUILD_TESTING=OFF -DEVENT__DISABLE_TESTS=ON -DEVENT__LIBRARY_TYPE=BOTH -DCMAKE_C_FLAGS="-fPIC"
                 -DCMAKE_INSTALL_PREFIX=<INSTALL_DIR>
