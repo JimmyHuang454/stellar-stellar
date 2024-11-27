@@ -112,6 +112,7 @@ branch_build_release_for_x86_64_rocky8:
     name: "stellar-branch_build-$CI_COMMIT_REF_NAME-release"
     paths:
       - build/*    
+    expire_in: 1h  
   except:
     - /^develop-.*$/i
     - /^release-.*$/i
@@ -137,6 +138,7 @@ develop_build_release_for_x86_64_rocky8:
     name: "stellar-develop_build-$CI_COMMIT_REF_NAME-release"
     paths:
       - build/*        
+    expire_in: 1h    
   only:
     - /^develop-.*$/i
     - /^release-.*$/i
@@ -156,6 +158,7 @@ release_build_release_for_x86_64_rocky8:
     name: "stellar-release_build-$CI_COMMIT_REF_NAME-release"
     paths:
       - build/*
+    expire_in: 1h    
   only:
     - tags
 
@@ -184,6 +187,7 @@ branch_build_release_for_aarch64_rocky9:
     name: "stellar-branch_build-$CI_COMMIT_REF_NAME-release"
     paths:
       - build/*    
+    expire_in: 1h    
   except:
     - /^develop-.*$/i
     - /^release-.*$/i
@@ -209,6 +213,7 @@ develop_build_release_for_aarch64_rocky9:
     name: "stellar-develop_build-$CI_COMMIT_REF_NAME-release"
     paths:
       - build/*        
+    expire_in: 1h    
   only:
     - /^develop-.*$/i
     - /^release-.*$/i
@@ -228,6 +233,7 @@ release_build_release_for_aarch64_rocky9:
     name: "stellar-release_build-$CI_COMMIT_REF_NAME-release"
     paths:
       - build/*
+    expire_in: 1h    
   only:
     - tags
 
@@ -255,6 +261,8 @@ test_for_x86_64_rocky8:
 test_for_aarch64_rocky9:
   extends: .setup_test_env
   image: $BUILD_IMAGE_AARCH64_ROCKY9
+  variables:    
+    MRZCPD: mrzcpd  
   dependencies:
     - branch_build_release_for_aarch64_rocky9
     - develop_build_release_for_aarch64_rocky9
