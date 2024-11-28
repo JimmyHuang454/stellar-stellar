@@ -44,7 +44,7 @@ stages:
     -DASAN_OPTION=$ASAN_OPTION 
     -DCMAKE_INSTALL_PREFIX=$INSTALL_PREFIX 
     ..
-  - make -j4 VERBOSE=1
+  - make -j4
 
 ###############################################################################
 # cppcheck
@@ -102,11 +102,6 @@ build:
     BUILD_TYPE: "RelWithDebInfo"  
     ASAN_OPTION: "OFF"
   script: *build_script
-  artifacts:
-    name: "artifacts-${CI_COMMIT_REF_NAME}-${TAG}-${BUILD_TYPE}"
-    paths:
-      - build/infra/*.rpm
-    when: on_success
 ###############################################################################
 # test
 ###############################################################################
@@ -115,6 +110,7 @@ test:
   parallel:
     matrix:
       - <<: *predefined_matrix_x86_64_el8  
+        ASAN_OPTION: "ADDRESS"
       - <<: *predefined_matrix_aarch64_el9  
   image: $BUILD_IMAGE
   tags:
@@ -124,7 +120,6 @@ test:
   before_script: *everything_before_script
   variables:
     BUILD_TYPE: "Debug"  
-    ASAN_OPTION: "ADDRESS"  
   script: 
     - *build_script
     - ctest -V
