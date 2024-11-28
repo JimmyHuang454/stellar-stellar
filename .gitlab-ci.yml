@@ -10,14 +10,14 @@ stages:
   - test
   - upload
 
-.predefined_matrix_x86_64: &predefined_matrix_x86_64
+.predefined_matrix_x86_64_el8: &predefined_matrix_x86_64_el8
   TAG: "tsg-os-builder-el8"
   BUILD_IMAGE: "git.mesalab.cn:7443/mesa_platform/build-env:rocky8-for-stellar"
   MRZCPD: "mrzcpd-corei7"
   PULP3_REPO_NAME: "stellar-stable-x86_64.el8"
   PULP3_DIST_NAME: "stellar-stable-x86_64.el8"  
 
-.predefined_matrix_aarch64: &predefined_matrix_aarch64
+.predefined_matrix_aarch64_el9: &predefined_matrix_aarch64_el9
   TAG: "tsg-os-builder-aarch64"
   BUILD_IMAGE: "git.mesalab.cn:7443/mesa_platform/build-env:rocky9-aarch64"
   MRZCPD: "mrzcpd"
@@ -53,8 +53,8 @@ cppcheck:
   stage: cppcheck
   parallel:
     matrix:
-      - <<: *predefined_matrix_x86_64  
-      - <<: *predefined_matrix_aarch64  
+      - <<: *predefined_matrix_x86_64_el8  
+      - <<: *predefined_matrix_aarch64_el9  
   image: $BUILD_IMAGE
   tags:
     - $TAG
@@ -92,8 +92,8 @@ build:
   stage: build
   parallel:
     matrix:
-      - <<: *predefined_matrix_x86_64  
-      - <<: *predefined_matrix_aarch64  
+      - <<: *predefined_matrix_x86_64_el8  
+      - <<: *predefined_matrix_aarch64_el9  
   image: $BUILD_IMAGE
   tags:
     - $TAG
@@ -103,7 +103,7 @@ build:
     ASAN_OPTION: "OFF"
   script: *build_script
   artifacts:
-    name: "build-artifacts-${CI_COMMIT_REF_NAME}-${TAG}-${BUILD_TYPE}"
+    name: "artifacts-${CI_COMMIT_REF_NAME}-${TAG}-${BUILD_TYPE}"
     paths:
       - build/infra/*.rpm
     when: on_success
@@ -114,8 +114,8 @@ test:
   stage: test
   parallel:
     matrix:
-      - <<: *predefined_matrix_x86_64  
-      - <<: *predefined_matrix_aarch64  
+      - <<: *predefined_matrix_x86_64_el8  
+      - <<: *predefined_matrix_aarch64_el9  
   image: $BUILD_IMAGE
   tags:
     - $TAG
@@ -136,8 +136,8 @@ upload:
   stage: upload
   parallel:
     matrix:
-      - <<: *predefined_matrix_x86_64  
-      - <<: *predefined_matrix_aarch64  
+      - <<: *predefined_matrix_x86_64_el8  
+      - <<: *predefined_matrix_aarch64_el9  
   image: $BUILD_IMAGE
   tags:
     - $TAG
