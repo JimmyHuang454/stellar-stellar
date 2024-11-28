@@ -14,6 +14,15 @@ set(CMAKE_C_EXTENSIONS ON)
 # set warning as error
 add_compile_options(-Wall -Wextra -Werror)
 
+
+if(${CMAKE_VERSION} VERSION_GREATER_EQUAL "3.24")
+    set(DOWNLOAD_TIMESTAMP_ARG DOWNLOAD_EXTRACT_TIMESTAMP ON)
+else()
+    set(DOWNLOAD_TIMESTAMP_ARG)
+endif()
+
+message(STATUS "Download timestamp arg: ${DOWNLOAD_TIMESTAMP_ARG}")
+
 if(NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE "RelWithDebInfo" CACHE STRING "Build type (default: RelWithDebInfo)" FORCE)
 endif()
